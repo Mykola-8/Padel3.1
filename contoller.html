@@ -1224,7 +1224,7 @@
 </script>
 <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
-        import { getDatabase, ref, set, get, push, onValue, remove, update, goOffline, goOnline } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
+        import { getDatabase, ref, set as __fbSet, get, push, onValue, remove, update as __fbUpdate, goOffline, goOnline } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
         import { getStorage, ref as sRef, uploadBytes, getDownloadURL } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-storage.js";
 
         const firebaseConfig = {
@@ -1240,6 +1240,10 @@
         const app = initializeApp(firebaseConfig); const db = getDatabase(app);
         let courtId = "1", databasePath = `padel/courts/court_${courtId}`, matchRef = ref(db, databasePath), unsubscribeCurrentOnValue = null;
         const pointSequence = ['0', '15', '30', '40', 'AD'];
+        // ЗАХИСТ: поки стан корту не прийшов з бази, у корт нічого не пишемо (інакше порожній/стандартний стан затирає налаштування — вступне табло тощо)
+        let __courtLoaded = false;
+        const set = (p, v) => { if (typeof matchRef !== 'undefined' && p === matchRef && !__courtLoaded) { console.warn('[guard] запис корту відкладено: стан ще не завантажено'); return Promise.resolve(); } return __fbSet(p, v); };
+        const update = (p, o) => { if (typeof matchRef !== 'undefined' && p === matchRef && !__courtLoaded) return Promise.resolve(); return __fbUpdate(p, o); };
         let state = {}, stateHistory = [], statsTimeout = null, gameStartTimestamp = Date.now(), allPlayersData = {};
 
         const serverOrder = [
@@ -1632,10 +1636,10 @@
         function initCourtConnection() {
             const urlParams = new URLSearchParams(window.location.search); courtId = urlParams.get('court') || (() => { try { return localStorage.getItem('padelLastCourt'); } catch (e) { return null; } })() || "1"; try { localStorage.setItem('padelLastCourt', String(courtId)); } catch (e) {}
             document.getElementById('court-selector').value = courtId; try { updateModalCourtBadge(); } catch (e) {} databasePath = `padel/courts/court_${courtId}`;
-            matchRef = ref(db, databasePath); stateHistory = []; try { window.__csConn && window.__csConn(); } catch (e) {}
+            matchRef = ref(db, databasePath); __courtLoaded = false; stateHistory = []; try { window.__csConn && window.__csConn(); } catch (e) {}
             if (unsubscribeCurrentOnValue) unsubscribeCurrentOnValue();
             unsubscribeCurrentOnValue = onValue(matchRef, (snapshot) => {
-                const data = snapshot.val(); if (data) { state = data; try { window.__wlPub && window.__wlPub(); } catch (e) {} mergeGlobalSponsors(); mergeGlobalBars(); mergeGlobalQr(); mergeGlobalRanking(); mergeGlobalGroups(); mergeGlobalPlayoff(); try { [['rk', globalRanking], ['gr', globalGroups], ['po', globalPlayoff]].forEach(([k, g]) => { if (gLoaded[k] && !g && ccGet(k) !== window.__EC) catReset(k); }); } catch (e) {} mergeGlobalIntro(); renderUI(); try { bootGlobals(); } catch (e) {} try { window.__accOnState && window.__accOnState(); } catch (e) {} try { window.__csOnState && window.__csOnState(); } catch (e) {} try { window.__mirrorSync && window.__mirrorSync(); } catch (e) {} } else { if (isHelper) return; resetMatchWithoutConfirm(); }
+                __courtLoaded = true; const data = snapshot.val(); if (data) { state = data; try { window.__wlPub && window.__wlPub(); } catch (e) {} mergeGlobalSponsors(); mergeGlobalBars(); mergeGlobalQr(); mergeGlobalRanking(); mergeGlobalGroups(); mergeGlobalPlayoff(); try { [['rk', globalRanking], ['gr', globalGroups], ['po', globalPlayoff]].forEach(([k, g]) => { if (gLoaded[k] && !g && ccGet(k) !== window.__EC) catReset(k); }); } catch (e) {} mergeGlobalIntro(); renderUI(); try { bootGlobals(); } catch (e) {} try { window.__accOnState && window.__accOnState(); } catch (e) {} try { window.__csOnState && window.__csOnState(); } catch (e) {} try { window.__mirrorSync && window.__mirrorSync(); } catch (e) {} } else { if (isHelper) return; resetMatchWithoutConfirm(); }
             });
         }
         window.switchCourt = function(v) {
@@ -3185,6 +3189,7 @@ function __clearTournamentName() {
             if (icIsMaster()) {
                 lastIcSig = JSON.stringify(icContent());
                 if (!globalIntro || globalIntro.v !== 2) syncIntroGlobal(true);   // перший запуск / міграція зі старого формату
+                else if (__courtLoaded) { const cs = icContent(); if (IC_GLOBAL_KEYS.some(k => JSON.stringify(globalIntro[k] === undefined ? '' : globalIntro[k]) !== JSON.stringify(cs[k]))) syncIntroGlobal(true); }   // корт №1 — джерело правди: шаблон на інших кортах = його налаштування
                 return;
             }
             if (!c.own && globalIntro) IC_GLOBAL_KEYS.forEach(k => { if (globalIntro[k] !== undefined) c[k] = globalIntro[k]; });
