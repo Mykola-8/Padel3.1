@@ -1630,7 +1630,7 @@
         window.closeModalSettings = function() { const m = document.getElementById('settings-modal'); if (!m || !m.classList.contains('open')) return; m.classList.remove('open'); const g = document.getElementById('nav-gear'); if (g) g.classList.remove('active'); const t = document.querySelector('.tab-content.active'); if (t) { const b = Array.from(document.querySelectorAll('.nav-btn')).find(x => (x.getAttribute('onclick') || '').indexOf("'" + t.id + "'") >= 0); if (b) b.classList.add('active'); } }
 
         function initCourtConnection() {
-            const urlParams = new URLSearchParams(window.location.search); courtId = urlParams.get('court') || "1";
+            const urlParams = new URLSearchParams(window.location.search); courtId = urlParams.get('court') || (() => { try { return localStorage.getItem('padelLastCourt'); } catch (e) { return null; } })() || "1"; try { localStorage.setItem('padelLastCourt', String(courtId)); } catch (e) {}
             document.getElementById('court-selector').value = courtId; try { updateModalCourtBadge(); } catch (e) {} databasePath = `padel/courts/court_${courtId}`;
             matchRef = ref(db, databasePath); stateHistory = []; try { window.__csConn && window.__csConn(); } catch (e) {}
             if (unsubscribeCurrentOnValue) unsubscribeCurrentOnValue();
