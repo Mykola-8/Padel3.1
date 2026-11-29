@@ -4815,11 +4815,21 @@ function __clearTournamentName() {
                     '<div style="display:flex; align-items:center; gap:8px;"><b style="font-size:12px;">Корт ' + (i + 1) + '</b><label style="font-size:11px; color:#ccc; display:flex; align-items:center; gap:4px;"><input type="checkbox" data-ci="' + i + ':on"' + (x.on !== false ? ' checked' : '') + '> показувати</label>' +
                     '<span style="flex:1"></span><span style="font-size:10px; color:#9ca3af;">фон назви</span><input type="color" data-ci="' + i + ':tBg" value="' + esc2(x.tBg || d.tBg) + '" style="width:34px; height:26px; padding:0;"><span style="font-size:10px; color:#9ca3af;">фон команд</span><input type="color" data-ci="' + i + ':dBg" value="' + esc2(x.dBg || d.dBg) + '" style="width:34px; height:26px; padding:0;"></div>' +
                     '<input type="text" data-ci="' + i + ':t" value="' + esc2(x.t) + '" placeholder="Назва корту" style="' + inp + ' font-weight:700;">' +
-                    '<textarea data-ci="' + i + ':d" rows="2" placeholder="Команди / опис (Enter = новий рядок)" style="' + inp + ' resize:vertical; font-family:inherit;">' + esc2(x.d) + '</textarea></div>').join('');
+                    (() => { const ls = String(x.d == null ? '' : x.d).split('\n'); return '<input type="text" list="cib-dl" data-ci="' + i + ':l1" value="' + esc2(ls[0] || '') + '" placeholder="▾ Команда 1 — обрати зі списку або вписати" style="' + inp + '">' +
+                        '<input type="text" list="cib-dl" data-ci="' + i + ':l2" value="' + esc2(ls.slice(1).join('\n')) + '" placeholder="▾ Команда 2 — обрати зі списку або вписати" style="' + inp + '"></div>'; })()).join('') + '<datalist id="cib-dl">' + teamOpts() + '</datalist>';
             }
+            function teamOpts() {
+                const seen = {}, out = [];
+                const add = t => { const n = String((t && t.n) || '').replace(/\s+/g, ' ').trim(); if (n && !seen[n.toLowerCase()]) { seen[n.toLowerCase()] = 1; out.push(n); } };
+                try { [__G.rk.men, __G.rk.mm, __G.rk.women, state && state.teamRanking].forEach(r => rkTeamsArr(r && r.teams).forEach(add)); } catch (e) {}
+                return out.map(n => '<option value="' + esc2(n) + '">').join('');
+            }
+            $('cib-rows').addEventListener('focusin', e => { if (e.target && e.target.getAttribute && /:l[12]$/.test(e.target.getAttribute('data-ci') || '')) { const dl = $('cib-dl'); if (dl) { const h = teamOpts(); if (dl.innerHTML !== h) dl.innerHTML = h; } } });
             $('cib-rows').addEventListener('input', e => {
                 const t = e.target, a = t.getAttribute && t.getAttribute('data-ci'); if (!a) return; const [i, k] = a.split(':'), cs = arrOf(d.courts).slice(); if (!cs[+i]) return;
-                cs[+i] = Object.assign({}, cs[+i], { [k]: k === 'on' ? t.checked : t.value }); d.courts = cs; save(false);
+                if (k === 'l1' || k === 'l2') { const row = t.closest('div'), a1 = row.querySelector('[data-ci$=":l1"]'), a2 = row.querySelector('[data-ci$=":l2"]'); cs[+i] = Object.assign({}, cs[+i], { d: (a1.value + (a2.value !== '' ? '\n' + a2.value : '')) }); }
+                else cs[+i] = Object.assign({}, cs[+i], { [k]: k === 'on' ? t.checked : t.value });
+                d.courts = cs; save(false);
             });
             function refresh(force) {
                 F.forEach(f => { const el = $('cib-f-' + f.k); if (!el) return; if (document.activeElement !== el) el.value = d[f.k] === undefined ? DEF[f.k] : d[f.k]; const lv = $('cib-f-' + f.k + '-v'); if (lv) lv.innerText = (d[f.k] === undefined ? DEF[f.k] : d[f.k]) + (f.u || ''); });
