@@ -4847,8 +4847,9 @@ function __clearTournamentName() {
             });
             refresh(true);
             const apply = v => { if (card.contains(document.activeElement) || Date.now() - dirty < 3000) return; d = Object.assign({}, JSON.parse(JSON.stringify(DEF)), v); if (v && v.bgOp === undefined) { if (d.tBg === '#7ac143') d.tBg = DEF.tBg; if (d.dBg === '#0d4a26') d.dBg = DEF.dBg; arrOf(d.courts).forEach(x => { if (x && x.tBg === '#7ac143') delete x.tBg; if (x && x.dBg === '#0d4a26') delete x.dBg; }); } refresh(true); };
-            const mirror = () => { const m = state && state.ciCfg; if (!m || prim || !loaded || JSON.stringify(m) === JSON.stringify(d)) return; apply(m); };
+            let sec = null; const mirror = () => { const m = sec || (state && state.ciCfg); if (!m || prim || !loaded || JSON.stringify(m) === JSON.stringify(d)) return; apply(m); };
             { const pm = window.__mirrorSync; window.__mirrorSync = () => { if (pm) pm(); try { mirror(); } catch (e) {} }; }
+            onValue(ref(db, 'padel/courts/_courtinfo'), s => { sec = s.val(); if (loaded && !prim) mirror(); }, () => {});
             onValue(ref(db, 'padel/courtinfo'), snap => { const v = snap.val(); loaded = true; prim = !!v; if (!v) { mirror(); return; } apply(v); }, () => { loaded = true; mirror(); });
             setTimeout(() => { loaded = true; }, 3000);
         })();
