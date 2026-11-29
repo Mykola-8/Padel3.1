@@ -1623,6 +1623,20 @@
         #match-intro-wrap[data-mi-layout=duel] .m2-panel > .m2-team.m2-tl { justify-content: flex-start; } #match-intro-wrap[data-mi-layout=duel] .m2-panel > .m2-team.m2-tl .m2-nm { text-align: left; }
         #match-intro-wrap[data-mi-layout=duel] .m2-panel > .m2-team.m2-tr .m2-nm { text-align: right; }
         #match-intro-wrap[data-mi-layout] .m2-vs { justify-content: center; }
+        /* ===== Рахунок фіналу (2–5 сетів) у всіх варіантах «Хто грає» ===== */
+        .fsc { display: none; align-items: stretch; justify-content: center; gap: .5em; font-size: var(--fz, 16px); font-weight: 900; }
+        .fsc.on { display: flex; }
+        .fsc .fs-set { display: flex; flex-direction: column; min-width: 1.9em; border-radius: .35em; overflow: hidden; background: rgba(0,0,0,.55); border: 2px solid var(--fs-acc, #ffd400); box-shadow: 0 .2em .6em rgba(0,0,0,.4); }
+        .fsc .fs-set b { display: block; text-align: center; padding: .12em .3em; color: #fff; line-height: 1.15; font-style: normal; }
+        .fsc .fs-set b + b { border-top: 1px solid rgba(255,255,255,.25); }
+        .fsc .fs-set b.w { background: var(--fs-acc, #ffd400); color: #111; }
+        .fsc-c { --fz: min(3.2cqw, 12cqh); }
+        .fsc-m { --fz: calc(5.2cqh * var(--mi-ns, 1)); margin-top: 1cqh; }
+        .fsc-p { --fz: min(3.4cqw, 7cqh); position: absolute; left: 50%; bottom: 1.2cqh; transform: translateX(-50%); }
+        #match-intro-wrap.has-sc .mi-vs, #match-intro-wrap.has-sc .m2-vs, #match-intro-wrap.has-sc .p-vs { display: none; }
+        #match-intro-wrap[data-mi-layout=poster].has-sc .p-names { height: 14cqh; }
+        #match-intro-wrap[data-mi-layout=poster].has-sc .p-txt { bottom: 27cqh; }
+        #match-intro-wrap { --fs-acc: var(--p-acc, var(--m2-acc, #ffd400)); }
         /* ===== Варіант 4: ПОСТЕР ===== */
         .mi3 { display: none; }
         #match-intro-wrap[data-mi-layout=poster] .mi3 { display: block; position: absolute; inset: 0; overflow: hidden; background: var(--p-b, #0b1a45); font-family: inherit; }
@@ -2750,7 +2764,7 @@
                 <div class="m2-panel">
                     <div class="m2-top"><img id="m2-logo" alt=""><div class="m2-title" id="m2-title"></div></div>
                     <div class="m2-team m2-tl"><img class="m2-fc" id="m2-t1-fc" alt=""><div class="m2-nm" id="m2-t1-nm"></div></div>
-                    <div class="m2-vs"><i></i><b id="m2-vs">VS</b><i></i></div>
+                    <div class="m2-vs"><i></i><b id="m2-vs">VS</b><i></i></div><div class="fsc fsc-m" id="m2-sc"></div>
                     <div class="m2-team m2-tr"><img class="m2-fc" id="m2-t2-fc" alt=""><div class="m2-nm" id="m2-t2-nm"></div></div>
                     <div class="m2-plate" id="m2-plate"></div>
                     <div class="m2-ft" id="m2-ft"></div>
@@ -2764,7 +2778,7 @@
                 <div class="p-title" id="p-title"></div>
                 <div class="p-logos"><img id="p-logo-l" alt=""><img id="p-logo-r" alt=""></div>
                 <div class="p-txt"><div class="p-sub" id="p-sub"></div><div class="p-big" id="p-big"></div><div class="p-meta"><span id="p-date"></span><img id="p-flag" alt=""><span id="p-country"></span></div></div>
-                <div class="p-names"><div class="p-n" id="p-n1"></div><div class="p-vs" id="p-vs"></div><div class="p-n" id="p-n2"></div></div>
+                <div class="p-names"><div class="p-n" id="p-n1"></div><div class="p-vs" id="p-vs"></div><div class="fsc fsc-p" id="p-sc"></div><div class="p-n" id="p-n2"></div></div>
             </div>
             <div class="mi-body">
                 <div class="mi-team mi-left">
@@ -2776,7 +2790,7 @@
                 </div>
                 <div class="mi-center">
                     <div class="mi-round" id="mi-round"></div>
-                    <div class="mi-vs" id="mi-vs">VS</div>
+                    <div class="mi-vs" id="mi-vs">VS</div><div class="fsc fsc-c" id="mi-sc"></div>
                     <div class="mi-date" id="mi-date"></div>
                 </div>
                 <div class="mi-team mi-right">
@@ -3772,6 +3786,19 @@
                 const pl = document.getElementById('m2-plate'); if (pl) { pl.textContent = mi.round || ''; pl.classList.toggle('on', !!mi.round); }
                 const ft = document.getElementById('m2-ft'); if (ft) { ft.innerHTML = (LAY === 'duel' ? (() => { const w = String(mi.title || '').trim().split(/\s+/).filter(Boolean); const k = Math.ceil(w.length / 2); return w.length > 2 ? esc2(w.slice(0, k).join(' ')) + '<br>' + esc2(w.slice(k).join(' ')) : esc2(w.join(' ')); })() : ''); ft.classList.toggle('on', LAY === 'duel' && !!mi.title); }
                 const sb = document.getElementById('m2-sub'); if (sb) { const t = [mi.court, mi.date].filter(Boolean).join(' · '); sb.textContent = t; sb.classList.toggle('on', !!t); }
+            }
+            {
+                const fin = mi.fin || {}, on = String(fin.on) === 'on'; const n = Math.max(2, Math.min(5, parseInt(fin.n) || 3));
+                let html = '', any = false;
+                for (let i = 1; i <= n; i++) {
+                    const a = String(fin['s' + i + 'a'] == null ? '' : fin['s' + i + 'a']).trim(), b = String(fin['s' + i + 'b'] == null ? '' : fin['s' + i + 'b']).trim();
+                    if (a === '' && b === '') continue; any = true;
+                    const na = parseFloat(a), nb = parseFloat(b);
+                    html += '<div class="fs-set"><b' + (na > nb ? ' class="w"' : '') + '>' + (a || '0').replace(/[&<>"]/g, '') + '</b><b' + (nb > na ? ' class="w"' : '') + '>' + (b || '0').replace(/[&<>"]/g, '') + '</b></div>';
+                }
+                const show = on && any;
+                ['mi-sc', 'm2-sc', 'p-sc'].forEach(id => { const el = document.getElementById(id); if (!el) return; if (el.innerHTML !== html) el.innerHTML = html; el.classList.toggle('on', show); });
+                wrap.classList.toggle('has-sc', show);
             }
             const miDur = Math.max(0.1, Math.min(3, (parseInt(g(mi.animDur, 6)) || 6) / 10));
             wrap.setAttribute('data-anim', g(mi.anim, 'slide'));
