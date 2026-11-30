@@ -1237,7 +1237,7 @@
 </script>
 <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
-        import { getDatabase, ref, set as __fbSet, get, push, onValue, remove, update as __fbUpdate, goOffline, goOnline } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
+        import { getDatabase, ref as __fbRef, set as __fbSet, get as __fbGet, push, onValue as __fbOn, remove, update as __fbUpdate, goOffline, goOnline } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
         import { getStorage, ref as sRef, uploadBytes, getDownloadURL } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-storage.js";
 
         const firebaseConfig = {
@@ -1251,12 +1251,69 @@
         };
 
         const app = initializeApp(firebaseConfig); const db = getDatabase(app);
+
+        // ===== «М'ЯКЕ ОЧИЩЕННЯ»: якщо правила Firebase не дозволяють видаляти спільні розділи padel/<назва>, їх позначають у padel/courts/_cleared і всі екрани бачать їх порожніми =====
+        const __CL = {}, __clSubs = [], __NOSNAP = { val: () => null, exists: () => false, hasChildren: () => false, forEach: () => false, child: () => __NOSNAP, key: null };
+        const __topKey = r => { const m = r && typeof r.__p === 'string' && r.__p.match(/^padel\/([^\/]+)$/); return m && m[1] !== 'courts' && m[1] !== 'access' ? m[1] : null; };
+        const __filt = (key, snap) => { const t = __CL[key]; if (!t) return snap; try { const v = snap.val(); if (v && typeof v === 'object' && Number(v.ts) > t) return snap; } catch (e) {} return __NOSNAP; };
+        const ref = (d, p) => { const r = __fbRef(d, p); try { r.__p = p; } catch (e) {} return r; };
+        const onValue = (r, cb, ec) => {
+            const k = __topKey(r); if (!k) return __fbOn(r, cb, ec);
+            const sub = { k, cb, last: null }; __clSubs.push(sub);
+            return __fbOn(r, s => { sub.last = s; cb(__filt(k, s)); }, ec);
+        };
+        const get = async r => { const s = await __fbGet(r), k = __topKey(r); return k ? __filt(k, s) : s; };
+        try { __fbOn(__fbRef(db, 'padel/courts/_cleared'), s => { const v = s.val() || {}; Object.keys(__CL).forEach(k => delete __CL[k]); Object.keys(v).forEach(k => { __CL[k] = Number(v[k]) || 1; }); __clSubs.forEach(x => { if (x.last) { try { x.cb(__filt(x.k, x.last)); } catch (e) {} } }); }, () => {}); } catch (e) {}
+
+        // ===== КАРТИНКИ → STORAGE ПРИ ЗБЕРЕЖЕННІ: будь-яке велике фото (data:image) стискається (WebP ≤1000 px), вантажиться у Firebase Storage, у базу йде лише посилання =====
+        const __IMGMIN = 20000, __IMGMAP = new Map(); let __stor = null; try { __stor = getStorage(app); } catch (e) { }
+        const __IMGLS = 'imgUpMap'; let __imgLs = {}; try { __imgLs = JSON.parse(localStorage.getItem(__IMGLS) || '{}') || {}; } catch (e) { }
+        const __h53 = (s) => { let h1 = 0xdeadbeef, h2 = 0x41c6ce57; for (let i = 0; i < s.length; i++) { const ch = s.charCodeAt(i); h1 = Math.imul(h1 ^ ch, 2654435761); h2 = Math.imul(h2 ^ ch, 1597334677); } h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909); h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909); return s.length.toString(36) + '_' + (4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(36); };
+        const __isBig = s => typeof s === 'string' && s.length > __IMGMIN && s.startsWith('data:image/');
+        const __scan = (v, out, d) => { if (__isBig(v)) { out.push(v); return; } if (v && typeof v === 'object' && (d || 0) < 14) for (const k in v) __scan(v[k], out, (d || 0) + 1); };
+        const __rep = (v, d) => { if (__isBig(v)) return __IMGMAP.get(v) || v; if (v && typeof v === 'object' && (d || 0) < 14) { if (Array.isArray(v)) return v.map(x => __rep(x, (d || 0) + 1)); const o = {}; for (const k in v) o[k] = __rep(v[k], (d || 0) + 1); return o; } return v; };
+        const __blobToUrl = b => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = rej; r.readAsDataURL(b); });
+        let __imgWarned = false;
+        async function __imgUp(du) {
+            const key = __h53(du); if (__imgLs[key]) return __imgLs[key];
+            const type = (du.slice(5, du.indexOf(';')) || 'image/png').toLowerCase();
+            let blob = null;
+            try {
+                if (/svg|gif/.test(type)) blob = await (await fetch(du)).blob();
+                else {
+                    const img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = du; });
+                    const k = Math.min(1, 1000 / Math.max(img.naturalWidth || 1, img.naturalHeight || 1)), cv = document.createElement('canvas');
+                    cv.width = Math.max(1, Math.round(img.naturalWidth * k)); cv.height = Math.max(1, Math.round(img.naturalHeight * k)); cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
+                    blob = await new Promise(r => cv.toBlob(r, 'image/webp', 0.82));
+                    if (!blob || blob.type !== 'image/webp') blob = await new Promise(r => cv.toBlob(r, type === 'image/jpeg' ? 'image/jpeg' : 'image/png', 0.82));
+                }
+            } catch (e) { blob = null; }
+            const small = blob && blob.size * 1.37 < du.length ? blob : null;   // стиснене менше за оригінал?
+            try {
+                if (!__stor) throw new Error('no storage');
+                const up = blob || await (await fetch(du)).blob(), ext = (up.type.split('/')[1] || 'png').replace('jpeg', 'jpg').replace('+xml', '');
+                const r = await Promise.race([uploadBytes(sRef(__stor, 'media/img/' + key + '.' + ext), up, { contentType: up.type, cacheControl: 'public,max-age=31536000' }), new Promise((_, rj) => setTimeout(() => rj(new Error('timeout')), 15000))]);
+                const url = await getDownloadURL(r.ref); __imgLs[key] = url;
+                try { const ks = Object.keys(__imgLs); if (ks.length > 600) delete __imgLs[ks[0]]; localStorage.setItem(__IMGLS, JSON.stringify(__imgLs)); } catch (e) { }
+                return url;
+            } catch (e) {
+                if (!__imgWarned) { __imgWarned = true; try { window.__say && window.__say('⚠️ Фото не вдалося завантажити у Storage (' + ((e && (e.code || e.message)) || e) + '). Збережено стисненим у базі. Перевірте Firebase → Storage → Rules: для media/** потрібен запис.'); } catch (e2) { } }
+                try { return small ? await __blobToUrl(small) : du; } catch (e3) { return du; }
+            }
+        }
+        window.__imgUp = __imgUp;
+        // обгортка запису: пропускає як є, якщо великих картинок немає; інакше (спершу) замінює їх на посилання
+        function __wr(v, doWrite) {
+            const out = []; __scan(v, out); if (!out.length) return doWrite(v);
+            const need = [...new Set(out)].filter(s => !__IMGMAP.has(s)); if (!need.length) return doWrite(__rep(v));
+            return Promise.all(need.map(async s => { __IMGMAP.set(s, await __imgUp(s)); })).then(() => doWrite(__rep(v)));
+        }
         let courtId = "1", databasePath = `padel/courts/court_${courtId}`, matchRef = ref(db, databasePath), unsubscribeCurrentOnValue = null;
         const pointSequence = ['0', '15', '30', '40', 'AD'];
         // ЗАХИСТ: поки стан корту не прийшов з бази, у корт нічого не пишемо (інакше порожній/стандартний стан затирає налаштування — вступне табло тощо)
         let __courtLoaded = false;
-        const set = (p, v) => { if (typeof matchRef !== 'undefined' && p === matchRef && !__courtLoaded) { console.warn('[guard] запис корту відкладено: стан ще не завантажено'); return Promise.resolve(); } return __fbSet(p, v); };
-        const update = (p, o) => { if (typeof matchRef !== 'undefined' && p === matchRef && !__courtLoaded) return Promise.resolve(); return __fbUpdate(p, o); };
+        const set = (p, v) => { if (typeof matchRef !== 'undefined' && p === matchRef && !__courtLoaded) { console.warn('[guard] запис корту відкладено: стан ще не завантажено'); return Promise.resolve(); } return __wr(v, vv => __fbSet(p, vv)).then(x => { const k = __topKey(p); if (k && __CL[k]) { delete __CL[k]; try { __fbSet(__fbRef(db, 'padel/courts/_cleared/' + k), null); } catch (e) {} } return x; }); };
+        const update = (p, o) => { if (typeof matchRef !== 'undefined' && p === matchRef && !__courtLoaded) return Promise.resolve(); return __wr(o, oo => __fbUpdate(p, oo)); };
         let state = {}, stateHistory = [], statsTimeout = null, gameStartTimestamp = Date.now(), allPlayersData = {};
 
         const serverOrder = [
@@ -5053,7 +5110,7 @@ function __clearTournamentName() {
                 const have = keys.filter(k => src[k] && src[k].d).length;
                 if (!keys.length) { host.innerHTML = '<div style="font-size:11px; color:#888;">Список порожній. Додай гравця або імпортуй імена.</div>'; return; }
                 host.innerHTML = keys.map(k => { const v = src[k] || {}, nm = v.n || k;
-                    const th = v.d ? '<img src="' + v.d + '" style="width:48px; height:48px; border-radius:50%; object-fit:cover; object-position:center 22%; border:2px solid #555; flex:0 0 auto;">' : '<div style="width:48px; height:48px; border-radius:50%; background:#333; color:#999; display:flex; align-items:center; justify-content:center; font-size:11px; flex:0 0 auto;">нема</div>';
+                    const th = v.d ? '<img loading="lazy" decoding="async" src="' + v.d + '" style="width:48px; height:48px; border-radius:50%; object-fit:cover; object-position:center 22%; border:2px solid #555; flex:0 0 auto;">' : '<div style="width:48px; height:48px; border-radius:50%; background:#333; color:#999; display:flex; align-items:center; justify-content:center; font-size:11px; flex:0 0 auto;">нема</div>';
                     return '<div data-k="' + esc(k) + '" style="display:flex; align-items:center; gap:8px; background:#1a1a1a; border-radius:8px; padding:6px;">' + th +
                         '<div style="flex:1; min-width:0; font-size:12px; font-weight:700; word-break:break-word;">' + esc(nm) + '</div>' +
                         '<label style="font-size:11px; color:#ccc; display:flex; align-items:center; gap:4px;" title="Дозволено показувати на табло"><input type="checkbox" data-ok ' + (v.ok !== false ? 'checked' : '') + '>дозв.</label>' +
@@ -5411,7 +5468,7 @@ function __clearTournamentName() {
                 if (q('#clr-gl').checked) {
                     GL.forEach(k => { push('padel/' + k, ''); push('padel/courts/_' + k, ''); });
                     Object.keys(rv).forEach(k => { if (k !== 'courts' && k !== 'photos' && k !== 'history' && KEEP.indexOf(k) < 0) push('padel/' + k, ''); });
-                    Object.keys(cv).forEach(k => { if (k.charAt(0) === '_' && k !== '_photos') push('padel/courts/' + k, ''); });
+                    Object.keys(cv).forEach(k => { if (k.charAt(0) === '_' && k !== '_photos' && k !== '_cleared') push('padel/courts/' + k, ''); });
                 }
                 const got = await Promise.all(P.map(x => tryGet(x.p))), items = {}, list = [];
                 P.forEach((x, i) => { if (got[i].ok && (got[i].v === null || got[i].v === undefined)) return; if (got[i].ok) items[x.p] = got[i].v; list.push(x); });
@@ -5434,16 +5491,17 @@ function __clearTournamentName() {
                     const bk = q('#clr-bk').checked;
                     if (!(await window.__ask('Буде БЕЗПОВОРОТНО видалено розділів бази: ' + paths.length + '.\n' + (bk ? 'Копію буде збережено у файл.' : 'Копії НЕ буде!') + '\n\nПродовжити?', 'Очистити'))) { st('Скасовано', '#aaa'); return; }
                     if (bk) { const d = new Date(), p2 = n => String(n).padStart(2, '0'); download({ fmt: 'padel-db-backup', ts: Date.now(), items }, 'padel-backup-' + d.getFullYear() + p2(d.getMonth() + 1) + p2(d.getDate()) + '-' + p2(d.getHours()) + p2(d.getMinutes()) + '.json'); await new Promise(r => setTimeout(r, 600)); }
-                    st('🧹 Видаляю…', '#fa0'); const res = await Promise.all(col.list.map(wipe)); let bad = col.list.filter((x, i) => !res[i].ok);
+                    st('🧹 Видаляю…', '#fa0'); const res = await Promise.all(col.list.map(wipe)); let bad = col.list.filter((x, i) => !res[i].ok), softN = 0;
                     if (bad.length) {   // запасний спосіб: одним пакетним оновленням батьківського вузла (правила інколи дозволяють його, а не окремі шляхи)
                         const top = bad.filter(x => /^padel\/[^\/]+$/.test(x.p));
                         if (top.length) { try { const o = {}; top.forEach(x => { o[x.p.slice(6)] = null; }); await update(ref(db, 'padel'), o); bad = bad.filter(x => top.indexOf(x) < 0); } catch (e) { } }
                         const sub = bad.filter(x => /^padel\/courts\/[^\/]+$/.test(x.p));
                         if (sub.length) { try { const o = {}; sub.forEach(x => { o[x.p.slice(13)] = null; }); await update(ref(db, 'padel/courts'), o); bad = bad.filter(x => sub.indexOf(x) < 0); } catch (e) { } }
-                        const ok2 = {}; col.list.forEach((x, i) => { ok2[x.p] = res[i].ok; });
+                        const top3 = bad.filter(x => /^padel\/[^\/]+$/.test(x.p));   // правила не дозволяють видалення → «м'яке очищення»: розділ позначається порожнім для всіх екранів
+                        if (top3.length) { try { const o = {}, ts = Date.now(); top3.forEach(x => { o[x.p.slice(6)] = ts; }); await update(ref(db, 'padel/courts/_cleared'), o); bad = bad.filter(x => top3.indexOf(x) < 0); softN = top3.length; } catch (e) { } }
                     }
                     if (bad.length) { say('⚠️ Очищено: ' + (paths.length - bad.length) + ' з ' + paths.length + '. Не вдалося (правила Firebase забороняють запис):\n' + bad.map(x => x.p.replace('padel/', '')).join(', ') + '\n\nЦі розділи Firebase не дозволяє видаляти з пульта. Відкрийте Firebase Console → Realtime Database → Rules і дозвольте запис для padel (наприклад "padel": { ".read": true, ".write": true }), після чого натисніть очистку ще раз. Поки що вони лишаються в базі й можуть знову підтягнутись.', '#f66'); if (paths.length - bad.length > 0) setTimeout(() => location.reload(), 6000); return; }
-                    st('✅ Очищено розділів: ' + paths.length + '. Перезавантажую пульт…', '#7c7'); setTimeout(() => location.reload(), 1500);
+                    st('✅ Очищено розділів: ' + paths.length + (softN ? ' (' + softN + ' приховано — Firebase не дозволяє фізичне видалення, але на табло й у пульті вони порожні)' : '') + '. Перезавантажую пульт…', '#7c7'); setTimeout(() => location.reload(), 1500);
                 } catch (e) { say('❌ Не вдалося очистити: ' + ((e && e.message) || e) + '\n(Якщо це PERMISSION_DENIED — правила Firebase забороняють видалення.)', '#f66'); }
             };
             q('#clr-go').onclick = () => run(false); window.__clrRun = run;
@@ -6157,6 +6215,7 @@ rng('radius', 'Скруглення кутів', 0, 60, 1) +
             async function upload(du) {
                 if (!stor) throw new Error('Storage недоступний');
                 const k = hash(du); if (cache[k]) return cache[k];
+                if (/^data:image\//.test(du)) { const u = await __imgUp(du); if (/^https?:/.test(u)) return (cache[k] = u); throw new Error('Storage відхилив файл'); }
                 const blob = await (await fetch(du)).blob();
                 const ext = ((blob.type || 'image/png').split('/')[1] || 'bin').replace('jpeg', 'jpg').replace('+xml', '');
                 const r = await uploadBytes(sRef(stor, 'media/' + k + '.' + ext), blob, { contentType: blob.type, cacheControl: 'public,max-age=31536000' });
