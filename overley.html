@@ -2944,7 +2944,7 @@
     <script>window.__ctOk=function(ct,n){if(ct==null||ct===''||ct==='all')return true;return String(ct).split(/[\s,;]+/).filter(Boolean).indexOf(String(n))>=0;};</script>
 <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
-        import { getDatabase, ref, onValue } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
+        import { getDatabase, ref as __fbRef, onValue as __fbOn } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
 
         const firebaseConfig = {
             apiKey: "AIzaSyDKOG6SqtMdktckIlXHKWoPZKOwME0yr1M",
@@ -2958,6 +2958,18 @@
 
         const app = initializeApp(firebaseConfig);
         const db = getDatabase(app);
+
+        // ===== «М'ЯКЕ ОЧИЩЕННЯ»: якщо правила Firebase не дозволяють видаляти спільні розділи padel/<назва>, їх позначають у padel/courts/_cleared і всі екрани бачать їх порожніми =====
+        const __CL = {}, __clSubs = [], __NOSNAP = { val: () => null, exists: () => false, hasChildren: () => false, forEach: () => false, child: () => __NOSNAP, key: null };
+        const __topKey = r => { const m = r && typeof r.__p === 'string' && r.__p.match(/^padel\/([^\/]+)$/); return m && m[1] !== 'courts' && m[1] !== 'access' ? m[1] : null; };
+        const __filt = (key, snap) => { const t = __CL[key]; if (!t) return snap; try { const v = snap.val(); if (v && typeof v === 'object' && Number(v.ts) > t) return snap; } catch (e) {} return __NOSNAP; };
+        const ref = (d, p) => { const r = __fbRef(d, p); try { r.__p = p; } catch (e) {} return r; };
+        const onValue = (r, cb, ec) => {
+            const k = __topKey(r); if (!k) return __fbOn(r, cb, ec);
+            const sub = { k, cb, last: null }; __clSubs.push(sub);
+            return __fbOn(r, s => { sub.last = s; cb(__filt(k, s)); }, ec);
+        };
+                try { __fbOn(__fbRef(db, 'padel/courts/_cleared'), s => { const v = s.val() || {}; Object.keys(__CL).forEach(k => delete __CL[k]); Object.keys(v).forEach(k => { __CL[k] = Number(v[k]) || 1; }); __clSubs.forEach(x => { if (x.last) { try { x.cb(__filt(x.k, x.last)); } catch (e) {} } }); }, () => {}); } catch (e) {}
 
         const CORNER_SLIDE_LABELS = {
             tiebreak: { en: '⚡ TIEBREAK', ua: '⚡ ТАЙБРЕЙК' },
