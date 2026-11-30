@@ -5434,8 +5434,15 @@ function __clearTournamentName() {
                     const bk = q('#clr-bk').checked;
                     if (!(await window.__ask('Буде БЕЗПОВОРОТНО видалено розділів бази: ' + paths.length + '.\n' + (bk ? 'Копію буде збережено у файл.' : 'Копії НЕ буде!') + '\n\nПродовжити?', 'Очистити'))) { st('Скасовано', '#aaa'); return; }
                     if (bk) { const d = new Date(), p2 = n => String(n).padStart(2, '0'); download({ fmt: 'padel-db-backup', ts: Date.now(), items }, 'padel-backup-' + d.getFullYear() + p2(d.getMonth() + 1) + p2(d.getDate()) + '-' + p2(d.getHours()) + p2(d.getMinutes()) + '.json'); await new Promise(r => setTimeout(r, 600)); }
-                    st('🧹 Видаляю…', '#fa0'); const res = await Promise.all(col.list.map(wipe)), bad = col.list.filter((x, i) => !res[i].ok);
-                    if (bad.length) { say('⚠️ Очищено: ' + (paths.length - bad.length) + ' з ' + paths.length + '. Не вдалося (правила Firebase забороняють запис):\n' + bad.map(x => x.p.replace('padel/', '')).join(', ') + '\n\n' + (res[col.list.indexOf(bad[0])].err || ''), '#f66'); if (paths.length - bad.length > 0) setTimeout(() => location.reload(), 6000); return; }
+                    st('🧹 Видаляю…', '#fa0'); const res = await Promise.all(col.list.map(wipe)); let bad = col.list.filter((x, i) => !res[i].ok);
+                    if (bad.length) {   // запасний спосіб: одним пакетним оновленням батьківського вузла (правила інколи дозволяють його, а не окремі шляхи)
+                        const top = bad.filter(x => /^padel\/[^\/]+$/.test(x.p));
+                        if (top.length) { try { const o = {}; top.forEach(x => { o[x.p.slice(6)] = null; }); await update(ref(db, 'padel'), o); bad = bad.filter(x => top.indexOf(x) < 0); } catch (e) { } }
+                        const sub = bad.filter(x => /^padel\/courts\/[^\/]+$/.test(x.p));
+                        if (sub.length) { try { const o = {}; sub.forEach(x => { o[x.p.slice(13)] = null; }); await update(ref(db, 'padel/courts'), o); bad = bad.filter(x => sub.indexOf(x) < 0); } catch (e) { } }
+                        const ok2 = {}; col.list.forEach((x, i) => { ok2[x.p] = res[i].ok; });
+                    }
+                    if (bad.length) { say('⚠️ Очищено: ' + (paths.length - bad.length) + ' з ' + paths.length + '. Не вдалося (правила Firebase забороняють запис):\n' + bad.map(x => x.p.replace('padel/', '')).join(', ') + '\n\nЦі розділи Firebase не дозволяє видаляти з пульта. Відкрийте Firebase Console → Realtime Database → Rules і дозвольте запис для padel (наприклад "padel": { ".read": true, ".write": true }), після чого натисніть очистку ще раз. Поки що вони лишаються в базі й можуть знову підтягнутись.', '#f66'); if (paths.length - bad.length > 0) setTimeout(() => location.reload(), 6000); return; }
                     st('✅ Очищено розділів: ' + paths.length + '. Перезавантажую пульт…', '#7c7'); setTimeout(() => location.reload(), 1500);
                 } catch (e) { say('❌ Не вдалося очистити: ' + ((e && e.message) || e) + '\n(Якщо це PERMISSION_DENIED — правила Firebase забороняють видалення.)', '#f66'); }
             };
