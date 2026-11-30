@@ -1126,6 +1126,83 @@
         .pb-board[data-anim=slideRight]:not(.on) { transform: translate(calc(-50% + 900px), -50%) scale(var(--pb-s, 1)); }
         .pb-board[data-anim=wipe]:not(.on) { clip-path: inset(0 50% 0 50%); }
         .pb-board[data-anim=wipe].on { clip-path: inset(0 0 0 0); }
+
+        /* ===== ТАБЛО «РЕЗУЛЬТАТ МАТЧУ» (padel/matchresult) ===== */
+        .mr-wrap { position: fixed; left: 0; top: 0; width: 1920px; height: 1080px; transform-origin: 0 0; z-index: 9200; pointer-events: none; font-family: 'Montserrat', sans-serif; opacity: 0; visibility: hidden; transition: opacity .5s ease, visibility 0s linear .5s; }
+        .mr-wrap.on { opacity: 1; visibility: visible; transition: opacity .5s ease; }
+        .mr-board { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%) translate(var(--ox, 0px), var(--oy, 0px)) scale(var(--k, 1)); }
+        .mr-in { transition: transform .6s cubic-bezier(.2,.8,.2,1), opacity .6s ease; }
+        .mr-wrap:not(.on) .mr-a-slide { transform: translateY(80px); } .mr-wrap:not(.on) .mr-a-zoom { transform: scale(.88); } .mr-wrap:not(.on) .mr-a-flip { transform: perspective(1200px) rotateX(-40deg); opacity: 0; }
+        .mr-in { color: var(--tx, #fff); font-weight: 800; text-transform: uppercase; }
+        .mr-in * { box-sizing: border-box; }
+        .mr-in .fl { height: 30px; width: 44px; object-fit: cover; border-radius: 3px; box-shadow: 0 0 0 1px rgba(0,0,0,.25); flex: none; }
+        .mr-in .ss { display: flex; gap: 0; align-items: center; }
+        .mr-in .ss .c { min-width: 1.7em; text-align: center; font-variant-numeric: tabular-nums; }
+        .mr-in .ss .c.w { font-weight: 900; }
+        .mr-in .ss .c:not(.w) { font-weight: 500; opacity: .85; }
+        .mr-in .ln { display: flex; align-items: center; gap: 14px; line-height: 1.15; }
+        .mr-lg { display: flex; align-items: center; gap: 24px; } .mr-lg img { height: 90px; max-width: 280px; object-fit: contain; }
+        /* карточка (як інста-картинка) */
+        .mr-card { width: 1000px; border-radius: 40px; overflow: hidden; background: var(--b); box-shadow: 0 30px 80px rgba(0,0,0,.5); }
+        .mr-card .ph { height: 430px; background: linear-gradient(160deg, var(--a), var(--b)) center/cover no-repeat; display: flex; align-items: stretch; }
+        .mr-card .ph img { flex: 1; min-width: 0; object-fit: cover; object-position: 50% 20%; }
+        .mr-card .hd { background: var(--a); color: var(--aink); display: flex; justify-content: space-between; align-items: center; padding: 22px 44px; font-size: 36px; font-weight: 900; letter-spacing: .01em; gap: 20px; }
+        .mr-card .rows { background: var(--card); color: var(--ink); padding: 14px 44px; }
+        .mr-card .r { display: flex; align-items: center; gap: 22px; padding: 16px 0; }
+        .mr-card .r + .r { border-top: 5px solid var(--a); }
+        .mr-card .sd { font-style: normal; font-weight: 600; font-size: 28px; opacity: .6; width: 70px; }
+        .mr-card .tn { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; font-size: 34px; white-space: nowrap; }
+        .mr-card .ss { font-size: 76px; line-height: 1; gap: 10px; }
+        .mr-card .r:not(.win) .tn { font-weight: 600; } .mr-card .r.win .tn { font-weight: 900; }
+        .mr-card .ft { padding: 18px 44px 24px; display: flex; flex-direction: column; align-items: center; gap: 12px; color: var(--tx); font-size: 26px; letter-spacing: .12em; }
+        /* ТБ «FINALISTS» */
+        .mr-tv { width: 1920px; height: 1080px; position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+        .mr-tv .bgl, .mr-duel .bgl, .mr-min .bgl { position: absolute; inset: 0; z-index: 0; }
+        .mr-tv .bgl { background: radial-gradient(ellipse at 50% 30%, var(--a), var(--b) 75%); } .mr-tv .bgl::after { content: ''; position: absolute; inset: 0; background-image: radial-gradient(rgba(255,255,255,.08) 1px, transparent 1.4px), radial-gradient(rgba(0,0,0,.12) 1px, transparent 1.4px); background-size: 5px 5px, 7px 7px; opacity: .8; }
+        .mr-tv > :not(.bgl) { position: relative; z-index: 1; }
+        .mr-tv .ttl { font-size: 76px; font-weight: 900; letter-spacing: .06em; }
+        .mr-tv .hr { width: 760px; height: 3px; background: var(--tx); opacity: .85; margin: 26px 0 70px; }
+        .mr-tv .tvr { display: flex; flex-direction: column; gap: 34px; width: 1500px; }
+        .mr-tv .r { display: flex; align-items: center; gap: 20px; font-size: 52px; white-space: nowrap; }
+        .mr-tv .r .ar { width: 34px; font-style: normal; font-size: 30px; color: var(--acc); opacity: 0; } .mr-tv .r.win .ar { opacity: 1; }
+        .mr-tv .r .nm { flex: 1; display: flex; align-items: center; gap: 16px; font-weight: 500; } .mr-tv .r.win .nm { font-weight: 800; }
+        .mr-tv .r:not(.win) .nm { opacity: .85; }
+        .mr-tv .ss { font-size: 58px; gap: 12px; }
+        .mr-tv .tn { margin-top: 70px; font-size: 32px; font-weight: 800; letter-spacing: .1em; text-align: center; } .mr-tv .tn small { display: block; margin-top: 10px; font-size: 24px; font-weight: 600; opacity: .8; letter-spacing: .14em; }
+        .mr-tv .lgs { position: absolute !important; right: 70px; top: 50px; } .mr-tv .lgl { position: absolute !important; left: 70px; top: 50px; }
+        /* дуель / постер */
+        .mr-duel { width: 1920px; height: 1080px; position: relative; overflow: hidden; }
+        .mr-duel .bgl { background: linear-gradient(100deg, var(--a) 0 50%, var(--b) 50% 100%); }
+        .mr-duel.poster .bgl { background: var(--b); } .mr-duel.poster .bgl::before { content: ''; position: absolute; inset: 0; background: linear-gradient(135deg, var(--a), color-mix(in srgb, var(--a) 65%, #000)); clip-path: polygon(0 0, 66% 0, 34% 100%, 0 100%); }
+        .mr-duel .sd { position: absolute; top: 120px; bottom: 150px; width: 48%; z-index: 1; display: flex; justify-content: center; align-items: flex-end; }
+        .mr-duel .sd.l { left: 0; } .mr-duel .sd.r { right: 0; }
+        .mr-duel .sd img { height: 100%; max-width: 52%; object-fit: cover; object-position: 50% 15%; -webkit-mask-image: radial-gradient(ellipse 62% 70% at 50% 42%, #000 58%, transparent 100%); mask-image: radial-gradient(ellipse 62% 70% at 50% 42%, #000 58%, transparent 100%); }
+        .mr-duel .sd img + img { margin-left: -7%; }
+        .mr-duel .top { position: absolute; left: 0; right: 0; top: 36px; text-align: center; z-index: 3; }
+        .mr-duel .top .tt { font-size: 40px; font-weight: 900; letter-spacing: .08em; } .mr-duel .top .stg { display: inline-block; margin-top: 10px; background: var(--acc); color: var(--accink); padding: 6px 30px; font-size: 32px; font-weight: 900; border-radius: 8px; letter-spacing: .1em; }
+        .mr-duel .mid { position: absolute; left: 50%; bottom: 150px; transform: translateX(-50%); z-index: 3; display: flex; gap: 14px; }
+        .mr-duel .mid .st { display: flex; flex-direction: column; background: var(--card); color: var(--ink); border-radius: 16px; overflow: hidden; box-shadow: 0 14px 40px rgba(0,0,0,.45); border: 4px solid var(--acc); }
+        .mr-duel .mid .st b { display: block; width: 110px; text-align: center; font-size: 84px; line-height: 1.25; font-weight: 500; } .mr-duel .mid .st b.w { font-weight: 900; background: var(--acc); color: var(--accink); }
+        .mr-duel .nms { position: absolute; left: 0; right: 0; bottom: 44px; display: flex; justify-content: space-between; padding: 0 70px; z-index: 3; font-size: 44px; font-weight: 900; text-shadow: 0 4px 14px rgba(0,0,0,.5); }
+        .mr-duel .nms > div { display: flex; flex-direction: column; gap: 6px; max-width: 36%; } .mr-duel .nms .r { text-align: right; align-items: flex-end; } .mr-duel .nms .win { color: var(--acc); }
+        .mr-duel .nms .ln { gap: 12px; }
+        .mr-duel .lgs { position: absolute; left: 60px; top: 40px; z-index: 3; } .mr-duel .lgr { position: absolute; right: 60px; top: 40px; z-index: 3; }
+        .mr-duel .ft { position: absolute; left: 0; right: 0; bottom: 6px; text-align: center; font-size: 22px; letter-spacing: .18em; opacity: .85; z-index: 3; }
+        /* смуга */
+        .mr-strip { width: 1640px; display: flex; align-items: stretch; border-radius: 22px; overflow: hidden; box-shadow: 0 20px 60px rgba(0,0,0,.5); background: var(--b); }
+        .mr-strip .tag { background: var(--a); color: var(--aink); padding: 26px 38px; display: flex; flex-direction: column; justify-content: center; font-size: 44px; font-weight: 900; min-width: 330px; } .mr-strip .tag small { font-size: 22px; font-weight: 700; margin-top: 6px; opacity: .85; letter-spacing: .06em; }
+        .mr-strip .rows { flex: 1; background: var(--card); color: var(--ink); padding: 12px 36px; display: flex; flex-direction: column; justify-content: center; }
+        .mr-strip .r { display: flex; align-items: center; gap: 18px; padding: 8px 0; font-size: 40px; } .mr-strip .r + .r { border-top: 3px solid var(--a); }
+        .mr-strip .r .nm { flex: 1; display: flex; align-items: center; gap: 14px; font-weight: 600; } .mr-strip .r.win .nm { font-weight: 900; }
+        .mr-strip .ss { font-size: 56px; } .mr-strip .lg { background: var(--b); padding: 0 30px; display: flex; align-items: center; } .mr-strip .lg img { height: 100px; max-width: 220px; object-fit: contain; }
+        /* мінімал */
+        .mr-min { width: 1240px; position: relative; border-radius: 34px; overflow: hidden; padding: 44px 56px 36px; box-shadow: 0 30px 80px rgba(0,0,0,.45); border: 3px solid color-mix(in srgb, var(--acc) 55%, transparent); }
+        .mr-min .bgl { background: linear-gradient(145deg, color-mix(in srgb, var(--b) 88%, #fff 0%), color-mix(in srgb, var(--a) 40%, var(--b))); }
+        .mr-min > :not(.bgl) { position: relative; z-index: 1; }
+        .mr-min .hd { display: flex; justify-content: space-between; font-size: 34px; font-weight: 900; letter-spacing: .08em; color: var(--acc); margin-bottom: 26px; gap: 20px; }
+        .mr-min .r { display: flex; align-items: center; gap: 22px; font-size: 52px; padding: 16px 0; } .mr-min .r + .r { border-top: 2px solid rgba(255,255,255,.25); }
+        .mr-min .r .nm { flex: 1; display: flex; align-items: center; gap: 14px; font-weight: 600; } .mr-min .r.win .nm { font-weight: 900; } .mr-min .r.win .ss .c.w { color: var(--acc); }
+        .mr-min .ss { font-size: 66px; } .mr-min .ft { margin-top: 22px; display: flex; justify-content: space-between; align-items: center; font-size: 24px; letter-spacing: .14em; opacity: .85; }
         .gt-wrap { position: fixed; left: 50%; top: 50%; width: 1920px; height: 1080px; transform-origin: center center; z-index: 9100; pointer-events: none; font-family: 'Montserrat', sans-serif; }
         .gt-plate { position: absolute; left: 0; top: 0; display: flex; align-items: center; gap: 14px; padding: 12px 30px; color: var(--gt-tx, #fff); background: var(--gt-bg, rgba(0,0,0,.7)); border: 3px solid var(--gt-bd, transparent); box-sizing: border-box; white-space: nowrap; font-weight: 800; transform-origin: 0 0; opacity: 0; visibility: hidden; transition: opacity .45s ease, visibility 0s linear .45s; }
         .gt-plate.on { opacity: 1; visibility: visible; transition: opacity .45s ease; }
@@ -2728,6 +2805,7 @@
     <div class="rm-wrap" id="rm-wrap"><div class="rm-board" id="rm-board"><img class="rm-logo off" id="rm-logo" alt=""><div class="rm-title" id="rm-title"></div><div class="rm-colhead" id="rm-colhead">РЕЙТИНГ</div><div class="rm-list" id="rm-list"></div><div class="rr-box" id="rr-box"></div></div></div>
     <div class="st-wrap" id="st-wrap"><div class="st-bg"></div><div class="st-sparks" id="st-sparks"></div><div class="st-streak"></div><div class="st-streak s2"></div><img class="st-logo" id="st-logo" alt=""><video class="st-video" id="st-video" muted playsinline style="display:none"></video></div>
     <div class="wx-wrap" id="wx-wrap"><div class="wx-bar" id="wx-bar"></div></div>
+    <div class="mr-wrap" id="mr-wrap"><div class="mr-board" id="mr-board"><div class="mr-in" id="mr-in"></div></div></div>
     <div class="gt-wrap" id="gt-wrap"><div class="gt-plate sh-pill" id="gt-plate"></div></div>
     <svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="pb-sharp" color-interpolation-filters="sRGB"><feConvolveMatrix id="pb-conv" order="3" preserveAlpha="true" kernelMatrix="0 0 0 0 1 0 0 0 0"/></filter></svg>
     <div class="pb-wrap" id="pb-wrap"><div class="pb-board" id="pb-board" data-anim="fade"><div class="pb-title" id="pb-title"></div><div class="pb-box" id="pb-box"><img id="pb-img" alt=""></div><div class="pb-cap" id="pb-cap"></div></div></div>
@@ -4838,6 +4916,80 @@
         })();
 
 
+        // ===== ТАБЛО «РЕЗУЛЬТАТ МАТЧУ» (padel/matchresult): 6 варіантів, до 7 сетів =====
+        const MR = (function () {
+            const wrap = document.getElementById('mr-wrap'), board = document.getElementById('mr-board'), inn = document.getElementById('mr-in'); if (!wrap || !board || !inn) return {};
+            const courtNum = parseInt((String(databasePath).match(/court_(\d+)/) || [0, 1])[1]) || 1;
+            let gcfg = null, ccfg = null, mcfg = null, mj = '', lastTs = null, showUntil = 0, lastHtml = '', lastSty = '', lastCls = '';
+            const g = (v, d) => (v === undefined || v === null || v === '') ? d : v;
+            const num = (v, d) => { const n = parseFloat(v); return isFinite(n) ? n : d; };
+            const cfg = () => gcfg || ccfg || mcfg || {};
+            const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+            const TH = {
+                lime: ['#c9de3a', '#111d3c', '#c9de3a', '#f3f5ee', '#111d3c', '#ffffff'], orange: ['#ff7a1a', '#0b1a45', '#ffd400', '#fff6ec', '#0b1a45', '#ffffff'],
+                green: ['#16c172', '#06241a', '#d9ff3f', '#effaf4', '#06241a', '#ffffff'], purple: ['#8b3cf0', '#1a0833', '#ff4fa3', '#f6effd', '#1a0833', '#ffffff'],
+                red: ['#e5192d', '#101014', '#ffffff', '#f4f4f4', '#101014', '#ffffff'], blue: ['#1478ff', '#04122e', '#38e1ff', '#eef5ff', '#04122e', '#ffffff'],
+                gold: ['#e8b923', '#0d0d0d', '#ffffff', '#faf5e6', '#0d0d0d', '#ffffff'], teal: ['#0fb5ae', '#0a2540', '#ffd166', '#edfafa', '#0a2540', '#ffffff'],
+                pink: ['#ff3d8b', '#2b0a3d', '#ffe14d', '#fff0f6', '#2b0a3d', '#ffffff'], tvblue: ['#2f6fb5', '#0b3a6e', '#ffffff', '#e9f1fa', '#0b3a6e', '#ffffff'],
+                light: ['#16233f', '#f2f4f8', '#ff6a00', '#ffffff', '#16233f', '#16233f'], midnight: ['#6ee7ff', '#070b1a', '#6ee7ff', '#e8eefc', '#070b1a', '#ffffff']
+            };
+            const lum = h => { let s = String(h || '#000').replace('#', ''); if (s.length === 3) s = s.split('').map(x => x + x).join(''); const n = parseInt(s, 16) || 0, f = v => { v /= 255; return v <= .03928 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4); }; return .2126 * f((n >> 16) & 255) + .7152 * f((n >> 8) & 255) + .0722 * f(n & 255); };
+            const ink = h => lum(h) > .35 ? '#101820' : '#ffffff';
+            const fl = c => { c = String(c || '').trim().toLowerCase(); return /^[a-z]{2,3}(-[a-z]{2,3})?$/.test(c) ? '<img class="fl" src="https://flagcdn.com/w80/' + c + '.png" alt="">' : ''; };
+            const im = (u, cls) => u ? '<img' + (cls ? ' class="' + cls + '"' : '') + ' src="' + esc(u) + '" alt="">' : '';
+            const DEMO = { t1p1: 'Gonza Alfonso', t1p2: 'Tino Libaak', t1c1: 'ar', t1c2: 'ar', t1seed: '#9', t2p1: 'Iñigo Jofre', t2p2: 'Juanlu Esbrí', t2c1: 'ae', t2c2: 'es', t2seed: '#12', s1a: '6', s1b: '3', s2a: '6', s2b: '7', s3a: '2', s3b: '6', tournament: 'MEXICO MAJOR 2026', stage: 'ФІНАЛ', club: 'PADEL CLUB', n: 3 };
+            function html(c, p) {
+                const n = Math.max(1, Math.min(7, parseInt(c.n) || 3)), sets = [];
+                for (let i = 1; i <= n; i++) { const a = String(g(c['s' + i + 'a'], '')).trim(), b = String(g(c['s' + i + 'b'], '')).trim(); if (a === '' && b === '') continue; sets.push([a === '' ? '0' : a, b === '' ? '0' : b]); }
+                let w1 = 0, w2 = 0; sets.forEach(s => { const a = parseFloat(s[0]), b = parseFloat(s[1]); if (a > b) w1++; else if (b > a) w2++; });
+                const win = String(c.win) === '1' ? 1 : String(c.win) === '2' ? 2 : (w1 > w2 ? 1 : w2 > w1 ? 2 : 0);
+                const cells = t => '<div class="ss">' + sets.map(s => { const me = parseFloat(s[t - 1]), ot = parseFloat(s[2 - t]); return '<span class="c' + (me > ot ? ' w' : '') + '">' + esc(s[t - 1]) + '</span>'; }).join('') + '</div>';
+                const T = t => ({ a: g(c['t' + t + 'p1'], ''), b: g(c['t' + t + 'p2'], ''), fa: g(c['t' + t + 'c1'], ''), fb: g(c['t' + t + 'c2'], ''), seed: g(c['t' + t + 'seed'], ''), ph: [c['t' + t + 'ph1'], c['t' + t + 'ph2']].filter(Boolean) });
+                const A = T(1), B = T(2), ph = c.bgImg, stage = esc(g(c.stage, '')), tour = esc(g(c.tournament, '')), club = esc(g(c.club, '')), date = esc(g(c.date, ''));
+                const stack = x => [[x.fa, x.a], [x.fb, x.b]].filter(l => l[1]).map(l => '<div class="ln">' + fl(l[0]) + '<span>' + esc(l[1]) + '</span></div>').join('');
+                const joined = x => '<span class="nm">' + [x.a, x.b].filter(Boolean).map(esc).join(' / ') + '</span>';
+                const joinedF = x => '<span class="nm">' + fl(x.fa || x.fb) + [x.a, x.b].filter(Boolean).map(esc).join(' / ') + '</span>';
+                const lgA = im(c.logoA), lgB = im(c.logoB), v = g(c.variant, 'card');
+                const bgl = '<div class="bgl" style="' + (g(c.bgMode, 'theme') === 'none' ? 'display:none' : (g(c.bgMode, 'theme') === 'photo' && ph ? 'background:linear-gradient(rgba(0,0,0,' + (num(c.bgDim, 40) / 100) + '),rgba(0,0,0,' + (num(c.bgDim, 40) / 100) + ')),url(' + esc(ph) + ') center/cover' : '')) + '"></div>';
+                if (v === 'tv') return '<div class="mr-tv">' + bgl + '<div class="lgl mr-lg">' + lgA + '</div><div class="lgs mr-lg">' + lgB + '</div><div class="ttl">' + stage + '</div><div class="hr"></div><div class="tvr">' +
+                    [1, 2].map(t => '<div class="r' + (win === t ? ' win' : '') + '"><i class="ar">▶</i>' + joinedF(t === 1 ? A : B) + cells(t) + '</div>').join('') + '</div><div class="tn">' + tour + (club || date ? '<small>' + [club, date].filter(Boolean).join(' · ') + '</small>' : '') + '</div></div>';
+                if (v === 'duel' || v === 'poster') return '<div class="mr-duel' + (v === 'poster' ? ' poster' : '') + '">' + bgl + '<div class="sd l">' + A.ph.map(u => im(u)).join('') + '</div><div class="sd r">' + B.ph.map(u => im(u)).join('') + '</div>' +
+                    '<div class="lgs mr-lg">' + lgA + '</div><div class="lgr mr-lg">' + lgB + '</div><div class="top"><div class="tt">' + tour + '</div><div class="stg">' + stage + '</div></div>' +
+                    '<div class="mid">' + sets.map(s => { const a = parseFloat(s[0]), b = parseFloat(s[1]); return '<div class="st"><b' + (a > b ? ' class="w"' : '') + '>' + esc(s[0]) + '</b><b' + (b > a ? ' class="w"' : '') + '>' + esc(s[1]) + '</b></div>'; }).join('') + '</div>' +
+                    '<div class="nms"><div class="' + (win === 1 ? 'win' : '') + '">' + stack(A) + '</div><div class="r ' + (win === 2 ? 'win' : '') + '">' + stack(B) + '</div></div><div class="ft">' + [club, date].filter(Boolean).join(' · ') + '</div></div>';
+                if (v === 'strip') return '<div class="mr-strip"><div class="tag">' + stage + '<small>' + [tour, club].filter(Boolean).join(' · ') + '</small></div><div class="rows">' +
+                    [1, 2].map(t => '<div class="r' + (win === t ? ' win' : '') + '">' + joinedF(t === 1 ? A : B) + cells(t) + '</div>').join('') + '</div>' + (lgA || lgB ? '<div class="lg">' + lgA + lgB + '</div>' : '') + '</div>';
+                if (v === 'minimal') return '<div class="mr-min">' + bgl + '<div class="hd"><span>' + tour + '</span><span>' + stage + '</span></div>' +
+                    [1, 2].map(t => '<div class="r' + (win === t ? ' win' : '') + '">' + joinedF(t === 1 ? A : B) + cells(t) + '</div>').join('') + '<div class="ft"><span>' + [club, date].filter(Boolean).join(' · ') + '</span><span class="mr-lg">' + lgA + lgB + '</span></div></div>';
+                // card (за замовчуванням)
+                const photos = ph ? '' : [].concat(A.ph, B.ph).map(u => im(u)).join('');
+                return '<div class="mr-card"><div class="ph" style="' + (ph ? 'background-image:url(' + esc(ph) + ')' : '') + '">' + photos + '</div><div class="hd"><span>' + tour + '</span><span>' + stage + '</span></div><div class="rows">' +
+                    [1, 2].map(t => { const x = t === 1 ? A : B; return '<div class="r' + (win === t ? ' win' : '') + '"><i class="sd">' + esc(x.seed) + '</i><div class="tn">' + stack(x) + '</div>' + cells(t) + '</div>'; }).join('') + '</div>' +
+                    '<div class="ft">' + (lgA || lgB ? '<div class="mr-lg">' + lgA + lgB + '</div>' : '') + (club || date ? '<div>' + [club, date].filter(Boolean).join(' · ') + '</div>' : '') + '</div></div>';
+            }
+            function fit() { const k = Math.min(window.innerWidth / 1920, window.innerHeight / 1080); wrap.style.transform = 'scale(' + k + ')'; }
+            window.addEventListener('resize', fit); fit();
+            function render() {
+                const c0 = cfg(), ct = g(c0.court, 'all'), forCourt = __ctOk(ct, courtNum);
+                if (c0.showTs && c0.showTs !== lastTs) { const first = lastTs === null; lastTs = c0.showTs; if (!first && Date.now() - c0.showTs < 15000) showUntil = Date.now() + Math.max(2, num(c0.sec, 10)) * 1000; } else if (lastTs === null) lastTs = c0.showTs || 0;
+                const pv = !!(window.__pvOn && window.__pvOn.mr), vis = (forCourt || pv) && (c0.enabled === true || Date.now() < showUntil || pv);
+                const empty = !c0.t1p1 && !c0.t2p1 && !c0.s1a && !c0.s1b, c = (pv && empty) ? Object.assign({}, c0, DEMO) : c0;
+                const cls = 'mr-in mr-a-' + g(c.anim, 'fade'); if (cls !== lastCls) { inn.className = cls; lastCls = cls; }
+                wrap.classList.toggle('on', !!vis);
+                if (!vis && lastHtml) return; if (!vis) return;
+                const th = TH[g(c.theme, 'lime')] || null, col = th ? { a: th[0], b: th[1], acc: th[2], card: th[3], ink: th[4], tx: th[5] } : { a: g(c.ca, '#c9de3a'), b: g(c.cb, '#111d3c'), acc: g(c.cc, '#c9de3a'), card: g(c.cd, '#f3f5ee'), ink: ink(g(c.cd, '#f3f5ee')), tx: ink(g(c.cb, '#111d3c')) };
+                const v = g(c.variant, 'card'), baseY = v === 'strip' ? 380 : 0;
+                const sty = '--a:' + col.a + ';--b:' + col.b + ';--acc:' + col.acc + ';--card:' + col.card + ';--ink:' + col.ink + ';--tx:' + col.tx + ';--aink:' + ink(col.a) + ';--accink:' + ink(col.acc) + ';--k:' + num(c.scale, 1).toFixed(3) + ';--ox:' + num(c.x, 0) + 'px;--oy:' + (num(c.y, 0) + baseY) + 'px;';
+                if (sty !== lastSty) { board.setAttribute('style', sty); lastSty = sty; }
+                const h = html(c); if (h !== lastHtml) { inn.innerHTML = h; lastHtml = h; }
+            }
+            onValue(ref(db, 'padel/matchresult'), sn => { gcfg = sn.val(); }, () => { gcfg = null; });
+            onValue(ref(db, 'padel/courts/_matchresult'), sn => { ccfg = sn.val(); }, () => { ccfg = null; });
+            window.__mrMirror = (st) => { const v = st && st.mrCfg; const j = v ? JSON.stringify(v) : ''; if (j === mj) return; mj = j; mcfg = v || null; };
+            setInterval(() => { try { render(); } catch (e) { } }, 300);
+            return {};
+        })();
+
         // ===== ТРИВАЛІСТЬ ГЕЙМУ / СЕТУ (padel/gametimer) =====
         const GT = (function () {
             const wrap = document.getElementById('gt-wrap'), plate = document.getElementById('gt-plate'); if (!wrap || !plate) return {};
@@ -6323,6 +6475,7 @@
             if (state) {
                 lastKnownState = state;
                 try { window.__tcMirror && window.__tcMirror(state); } catch (e) {}
+                try { window.__mrMirror && window.__mrMirror(state); } catch (e) {}
                 // Табло «Хто грає» рендеримо одразу і окремо, щоб воно не залежало від решти коду оновлення
                 try { renderMatchIntro(state); } catch (miErr) { console.error("matchIntro render error:", miErr); }
                 try { renderTeamRanking(state); } catch (rkErr) { console.error("teamRanking render error:", rkErr); }
