@@ -5766,11 +5766,12 @@ function __clearTournamentName() {
             box.innerHTML = '<div class="pv-stage"><iframe id="pv-frame" title="Перегляд трансляції" tabindex="-1"></iframe><button type="button" class="pv-btn" id="pv-url" title="Змінити адресу оверлея">⚙ адреса</button><button type="button" class="pv-btn" id="pv-pin" style="right:70px;" title="Закріпити міні-екран на всіх вкладках">📌 закріпити</button></div>';
             document.body.appendChild(box);
             const fr = box.querySelector('#pv-frame'), stage = box.querySelector('.pv-stage');
+            const PVV = Date.now().toString(36);   // щоб міні-екран не брав стару закешовану сторінку
             const dflt = () => location.href.replace(/[?#].*$/, '').replace(/[^\/]*$/, '') + 'overley.html';
             const base = () => { let u = ''; try { u = localStorage.getItem('pvUrl') || ''; } catch (e) {} if (u && /controller|pult|admin=/i.test(u.replace(/[?#].*$/, '').split('/').pop() + u.replace(/^[^?]*/, ''))) { u = ''; try { localStorage.removeItem('pvUrl'); } catch (e) {} } return u || dflt(); };
             let curSrc = '';
             fr.addEventListener('load', () => { try { const d = fr.contentDocument; if (d && d.getElementById('court-selector')) { try { localStorage.removeItem('pvUrl'); } catch (e) {} curSrc = ''; fr.src = 'about:blank'; stage.setAttribute('data-bad', '1'); try { window.__say && window.__say('⚠️ Міні-екран показував сам пульт, а не оверлей. Адресу скинуто. Натисніть «⚙ адреса» і вкажіть адресу оверлея (…/overley.html).'); } catch (e2) {} } } catch (e) {} });
-            function load() { if (stage.getAttribute('data-bad')) return; const u = base() + (base().indexOf('?') < 0 ? '?' : '&') + 'court=' + encodeURIComponent(String(courtId)) + '&pv=1'; if (u !== curSrc) { curSrc = u; fr.src = u; } }
+            function load() { if (stage.getAttribute('data-bad')) return; const u = base() + (base().indexOf('?') < 0 ? '?' : '&') + 'court=' + encodeURIComponent(String(courtId)) + '&pv=1&v=' + PVV; if (u !== curSrc) { curSrc = u; fr.src = u; } }
             function fit() { const w = stage.clientWidth; if (w) fr.style.transform = 'scale(' + (w / 1920) + ')'; }
             box.querySelector('#pv-url').onclick = () => { const v = prompt('Адреса оверлея для міні-екрана (порожньо = типова):', base()); if (v === null) return; try { localStorage.setItem('pvUrl', v.trim()); } catch (e) {} stage.removeAttribute('data-bad'); curSrc = ''; load(); };
             window.addEventListener('resize', fit);
