@@ -5352,9 +5352,10 @@ function __clearTournamentName() {
             const tab = document.getElementById('tab-tournament'); if (!tab) return;
             const LS = (k, d) => { try { const v = localStorage.getItem(k); return v === null ? d : v; } catch (e) { return d; } };
             const LSset = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
+            const PERCOURT = ['tournamentStage', 'stageTextColor', 'stageOffsetX', 'stageOffsetY', 'stageFontSize', 'stageBgColor', 'showBoardPromoPanel', 'boardPromoLines', 'promoPosX', 'promoPosY'];   // плашка «Стадія турніру» та інфо-панель — тільки для поточного корту, не розсилаються на інші
             const POS = ['scale', 'posX', 'posY'];   // положення й масштаб табла рахунку — окремо для кожного корту (за бажанням синхронізуються)
             let auto = LS('csAuto', '1') !== '0', withPos = LS('csPos', '0') === '1', last = {}, base = false, pushT = null, busy = false, conn = 0;
-            const keys = () => { let k = []; try { k = settingKeys(); } catch (e) {} const skip = new Set(TS_CONTENT_KEYS.concat(withPos ? [] : POS)); return k.filter(x => !skip.has(x)); };
+            const keys = () => { let k = []; try { k = settingKeys(); } catch (e) {} const skip = new Set(TS_CONTENT_KEYS.concat(withPos ? [] : POS, PERCOURT)); return k.filter(x => !skip.has(x)); };
             const J = v => { try { return JSON.stringify(v === undefined ? null : v); } catch (e) { return ''; } };
             const head = document.createElement('button'); head.type = 'button'; head.className = 'tcol-head'; head.innerHTML = '<span>🔁 Синхронізація кортів і перезапуск бази</span><span class="tcol-arrow">▸</span>';
             const card = document.createElement('div'); card.id = 'cs-card'; card.style.cssText = 'display:none; flex-direction:column; gap:8px;';
@@ -5760,16 +5761,18 @@ function __clearTournamentName() {
 
         // ===== ЖИВИЙ МІНІ-ЕКРАН ТРАНСЛЯЦІЇ =====
         (function pvInit() {
+            try { if (window.top !== window.self || /[?&]pv=1/.test(location.search)) return; } catch (e) { return; }   // пульт усередині міні-екрана не запускає свій міні-екран
             const box = document.createElement('div'); box.id = 'live-pv';
             box.innerHTML = '<div class="pv-stage"><iframe id="pv-frame" title="Перегляд трансляції" tabindex="-1"></iframe><button type="button" class="pv-btn" id="pv-url" title="Змінити адресу оверлея">⚙ адреса</button><button type="button" class="pv-btn" id="pv-pin" style="right:70px;" title="Закріпити міні-екран на всіх вкладках">📌 закріпити</button></div>';
             document.body.appendChild(box);
             const fr = box.querySelector('#pv-frame'), stage = box.querySelector('.pv-stage');
             const dflt = () => location.href.replace(/[?#].*$/, '').replace(/[^\/]*$/, '') + 'overley.html';
-            const base = () => { let u = ''; try { u = localStorage.getItem('pvUrl') || ''; } catch (e) {} return u || dflt(); };
+            const base = () => { let u = ''; try { u = localStorage.getItem('pvUrl') || ''; } catch (e) {} if (u && /controller|pult|admin=/i.test(u.replace(/[?#].*$/, '').split('/').pop() + u.replace(/^[^?]*/, ''))) { u = ''; try { localStorage.removeItem('pvUrl'); } catch (e) {} } return u || dflt(); };
             let curSrc = '';
-            function load() { const u = base() + (base().indexOf('?') < 0 ? '?' : '&') + 'court=' + encodeURIComponent(String(courtId)) + '&pv=1'; if (u !== curSrc) { curSrc = u; fr.src = u; } }
+            fr.addEventListener('load', () => { try { const d = fr.contentDocument; if (d && d.getElementById('court-selector')) { try { localStorage.removeItem('pvUrl'); } catch (e) {} curSrc = ''; fr.src = 'about:blank'; stage.setAttribute('data-bad', '1'); try { window.__say && window.__say('⚠️ Міні-екран показував сам пульт, а не оверлей. Адресу скинуто. Натисніть «⚙ адреса» і вкажіть адресу оверлея (…/overley.html).'); } catch (e2) {} } } catch (e) {} });
+            function load() { if (stage.getAttribute('data-bad')) return; const u = base() + (base().indexOf('?') < 0 ? '?' : '&') + 'court=' + encodeURIComponent(String(courtId)) + '&pv=1'; if (u !== curSrc) { curSrc = u; fr.src = u; } }
             function fit() { const w = stage.clientWidth; if (w) fr.style.transform = 'scale(' + (w / 1920) + ')'; }
-            box.querySelector('#pv-url').onclick = () => { const v = prompt('Адреса оверлея для міні-екрана (порожньо = типова):', base()); if (v === null) return; try { localStorage.setItem('pvUrl', v.trim()); } catch (e) {} curSrc = ''; load(); };
+            box.querySelector('#pv-url').onclick = () => { const v = prompt('Адреса оверлея для міні-екрана (порожньо = типова):', base()); if (v === null) return; try { localStorage.setItem('pvUrl', v.trim()); } catch (e) {} stage.removeAttribute('data-bad'); curSrc = ''; load(); };
             window.addEventListener('resize', fit);
             let pinned = false; try { pinned = localStorage.getItem('pvPin') === '1'; } catch (e) {}
             const pinB = box.querySelector('#pv-pin');
