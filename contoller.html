@@ -5771,11 +5771,11 @@ function __clearTournamentName() {
             const base = () => { let u = ''; try { u = localStorage.getItem('pvUrl') || ''; } catch (e) {} if (u && /controller|pult|admin=/i.test(u.replace(/[?#].*$/, '').split('/').pop() + u.replace(/^[^?]*/, ''))) { u = ''; try { localStorage.removeItem('pvUrl'); } catch (e) {} } return u || dflt(); };
             let curSrc = '';
             const note = document.createElement('div'); note.style.cssText = 'position:absolute; left:8px; right:8px; top:8px; z-index:3; display:none; background:rgba(120,20,20,.92); color:#fff; font:700 11px/1.3 sans-serif; padding:6px 8px; border-radius:6px; pointer-events:none;'; stage.appendChild(note);
-            fr.addEventListener('load', () => { try { const d = fr.contentDocument; if (!d || fr.src === 'about:blank' || /^about:/.test(String(fr.src))) { note.style.display = 'none'; } else if (!d.getElementById('match-intro-wrap')) { note.textContent = '⚠️ За цією адресою немає оверлея: ' + fr.src.replace(/[?#].*$/, '') + ' — натисніть «⚙ адреса» і вкажіть правильну.'; note.style.display = 'block'; } else note.style.display = 'none'; } catch (e) { } });
-            fr.addEventListener('load', () => { try { const d = fr.contentDocument; if (d && d.getElementById('court-selector')) { try { localStorage.removeItem('pvUrl'); } catch (e) {} curSrc = ''; fr.src = 'about:blank'; stage.setAttribute('data-bad', '1'); try { window.__say && window.__say('⚠️ Міні-екран показував сам пульт, а не оверлей. Адресу скинуто. Натисніть «⚙ адреса» і вкажіть адресу оверлея (…/overley.html).'); } catch (e2) {} } } catch (e) {} });
+            fr.addEventListener('load', () => { try { const d = fr.contentDocument; if (!d || fr.src === 'about:blank' || /^about:/.test(String(fr.src))) { if (!stage.getAttribute('data-bad')) note.style.display = 'none'; } else if (!d.getElementById('match-intro-wrap')) { note.textContent = '⚠️ За цією адресою немає оверлея: ' + fr.src.replace(/[?#].*$/, '') + ' — натисніть «⚙ адреса» і вкажіть правильну.'; note.style.display = 'block'; } else note.style.display = 'none'; } catch (e) { } });
+            fr.addEventListener('load', () => { try { const d = fr.contentDocument; if (d && d.getElementById('court-selector')) { try { localStorage.removeItem('pvUrl'); } catch (e) {} curSrc = ''; fr.src = 'about:blank'; stage.setAttribute('data-bad', '1'); note.textContent = '⚠️ За цією адресою відкрито пульт, а не оверлей (файл overley.html на хостингу — не той).'; note.style.display = 'block'; } } catch (e) {} });
             function load() { if (stage.getAttribute('data-bad')) return; const u = base() + (base().indexOf('?') < 0 ? '?' : '&') + 'court=' + encodeURIComponent(String(courtId)) + '&pv=1&v=' + PVV; if (u !== curSrc) { curSrc = u; fr.src = u; } }
             function fit() { const w = stage.clientWidth; if (w) fr.style.transform = 'scale(' + (w / 1920) + ')'; }
-            box.querySelector('#pv-url').onclick = () => { const v = prompt('Адреса оверлея для міні-екрана (порожньо = типова):', base()); if (v === null) return; try { localStorage.setItem('pvUrl', v.trim()); } catch (e) {} stage.removeAttribute('data-bad'); curSrc = ''; load(); };
+            box.querySelector('#pv-url').onclick = () => { const v = prompt('Адреса оверлея для міні-екрана (порожньо = типова):', base()); if (v === null) return; try { localStorage.setItem('pvUrl', v.trim()); } catch (e) {} stage.removeAttribute('data-bad'); note.style.display = 'none'; curSrc = ''; load(); };
             window.addEventListener('resize', fit);
             let pinned = false; try { pinned = localStorage.getItem('pvPin') === '1'; } catch (e) {}
             const pinB = box.querySelector('#pv-pin');
@@ -5799,7 +5799,7 @@ function __clearTournamentName() {
             setInterval(() => { try { tick(); } catch (e) {} }, 400);
             fit();
             // --- універсальна фіолетова кнопка ПЕРЕГЛЯД для всіх таблиць ---
-            const PV = { cr: 'cr-on', rl: 'rl-on', rm: 'rkm-on', ci: 'cib-on', tn: 'tnb-on', wn: 'wnb-on', pr: 'prb-on', sc: 'scb-on', mt: 'mtb-on', poU: 'po-btn-upper', poL: 'po-btn-lower', groups: 'gr-btn-show', introCard: 'ic-btn-show', teamRanking: 'btn-rk-toggle', matchIntro: 'btn-mi-toggle', gt: 'gtb-on', pb: 'pbb-on' };
+            const PV = { cr: 'cr-on', rl: 'rl-on', rm: 'rkm-on', ci: 'cib-on', tn: 'tnb-on', wn: 'wnb-on', pr: 'prb-on', sc: 'scb-on', mt: 'mtb-on', poU: 'po-btn-upper', poL: 'po-btn-lower', groups: 'gr-btn-show', introCard: 'ic-btn-show', teamRanking: 'btn-rk-toggle', matchIntro: 'btn-mi-toggle', gt: 'gtb-on', pb: 'pbb-on', mr: 'mrb-on' };
             const pvOn = {};
             function send(k) { try { if (fr.contentWindow) fr.contentWindow.postMessage({ type: 'pvAny', key: k, on: !!pvOn[k] }, '*'); } catch (e) {} }
             function ui(k, b) { b.style.outline = pvOn[k] ? '3px solid #fff' : 'none'; b.innerText = pvOn[k] ? '👁 ПЕРЕГЛЯД ✓' : '👁 ПЕРЕГЛЯД'; }
@@ -6170,6 +6170,105 @@ rng('radius', 'Скруглення кутів', 0, 60, 1) +
 
 
 
+
+        // ===== ТАБЛО «РЕЗУЛЬТАТ МАТЧУ» (padel/matchresult): 6 варіантів, теми, до 7 сетів, фото й логотипи =====
+        (function mrInit() {
+            const anchor = document.getElementById('pb-card'); if (!anchor) return;
+            const DEF = { enabled: false, court: 'all', sec: 10, variant: 'card', theme: 'lime', ca: '#c9de3a', cb: '#111d3c', cc: '#c9de3a', cd: '#f3f5ee', bgMode: 'theme', bgDim: 40, anim: 'slide', scale: 1, x: 0, y: 0,
+                stagePre: 'final', stage: 'ФІНАЛ', tournament: '', club: '', date: '', n: 3, win: 'auto', showTs: 0,
+                t1p1: '', t1p2: '', t1c1: '', t1c2: '', t1seed: '', t2p1: '', t2p2: '', t2c1: '', t2c2: '', t2seed: '', bgImg: '', logoA: '', logoB: '', t1ph1: '', t1ph2: '', t2ph1: '', t2ph2: '' };
+            for (let i = 1; i <= 7; i++) { DEF['s' + i + 'a'] = ''; DEF['s' + i + 'b'] = ''; }
+            const STAGES = { final: 'ФІНАЛ', semi: 'ПІВФІНАЛ', quarter: 'ЧВЕРТЬФІНАЛ', r16: '1/8 ФІНАЛУ', third: 'МАТЧ ЗА 3 МІСЦЕ', group: 'ГРУПОВИЙ ЕТАП', friendly: 'ТОВАРИСЬКА ГРА', result: 'РЕЗУЛЬТАТ МАТЧУ' };
+            const THEMES = { lime: 'Лайм / темно-синій', orange: 'Помаранч / синій', green: 'Зелений / темний', purple: 'Фіолет / рожевий', red: 'Червоний / чорний', blue: 'Синій / ціан', gold: 'Золото / чорний', teal: 'Бірюза / синій', pink: 'Рожевий / фіолет', tvblue: 'ТБ-синій (FINALISTS)', light: 'Світла', midnight: 'Північ / неон', custom: '🎨 Свої кольори' };
+            let d = Object.assign({}, DEF), timer, loaded = false, prim = false, dirty = 0;
+            const inp = 'width:100%; padding:6px; border-radius:6px; border:1px solid #444; background:#222; color:#fff; box-sizing:border-box;';
+            const card = document.createElement('div'); card.id = 'mr-card'; card.className = 'card'; card.style.cssText = 'display:none; flex-direction:column; gap:8px;';
+            const head = document.createElement('button'); head.type = 'button'; head.className = 'tcol-head'; head.innerHTML = '<span>🏁 Результат матчу (фінал / півфінал / товариська)</span><span class="tcol-arrow">▸</span>';
+            head.onclick = () => { const o = card.style.display === 'none'; card.style.display = o ? 'flex' : 'none'; head.classList.toggle('open', o); };
+            anchor.after(head); head.after(card);
+            { let tries = 0; const mv = setInterval(() => { if (head.previousElementSibling !== anchor) { anchor.after(head); head.after(card); } if (++tries > 200) clearInterval(mv); }, 250); }
+            const lab = t => '<span style="font-size:11px; color:#ccc;">' + t + '</span>';
+            const row = (t, h) => '<div class="row">' + lab(t) + h + '</div>';
+            const rng = (k, t, mn, mx, stp) => row(t + ': <b data-v="' + k + '"></b>', '<input type="range" data-k="' + k + '" min="' + mn + '" max="' + mx + '" step="' + stp + '">');
+            const txt = (k, ph) => '<input type="text" data-k="' + k + '" placeholder="' + (ph || '') + '" style="' + inp + '">';
+            const sel = (k, o) => '<select data-k="' + k + '">' + o + '</select>';
+            const opts = m => Object.keys(m).map(k => '<option value="' + k + '">' + m[k] + '</option>').join('');
+            const up = (k, t) => '<div style="display:flex; gap:6px; align-items:center;"><img data-th="' + k + '" style="width:34px; height:34px; object-fit:cover; border-radius:6px; background:#222; display:none;"><span style="font-size:11px; color:#ccc; min-width:74px;">' + t + '</span><input type="file" accept="image/*" data-up="' + k + '" style="font-size:11px; color:#ccc; flex:1; min-width:0;"><button type="button" class="btn btn-gray" data-clr="' + k + '" style="width:auto; padding:5px 10px !important; font-size:12px !important;">✖</button></div>';
+            const team = t => '<details open style="border:1px dashed #555; border-radius:8px; padding:6px;"><summary style="font-size:12px; color:#e0b878; cursor:pointer; font-weight:700;">👥 Команда ' + t + '</summary><div style="display:flex; flex-direction:column; gap:6px; margin-top:6px;">' +
+                '<input type="text" list="cib-dl" data-pick="' + t + '" placeholder="▾ Обрати зі списку команд (Ім\'я / Ім\'я)" style="' + inp + '">' +
+                '<div style="display:flex; gap:6px;">' + txt('t' + t + 'p1', 'Гравець 1') + '<input type="text" data-k="t' + t + 'c1" maxlength="3" placeholder="🏳 ua" style="' + inp + ' width:64px;"></div>' +
+                '<div style="display:flex; gap:6px;">' + txt('t' + t + 'p2', 'Гравець 2') + '<input type="text" data-k="t' + t + 'c2" maxlength="3" placeholder="🏳 ua" style="' + inp + ' width:64px;"></div>' +
+                txt('t' + t + 'seed', 'Номер у сітці (напр. #9)') + up('t' + t + 'ph1', 'Фото гравця 1') + up('t' + t + 'ph2', 'Фото гравця 2') + '</div></details>';
+            let sets = '<div style="font-size:11px; color:#ccc;">Рахунок по сетах (верхнє — команда 1, нижнє — команда 2):</div><div style="display:flex; gap:6px; flex-wrap:wrap;">';
+            for (let i = 1; i <= 7; i++) sets += '<div data-set="' + i + '" style="display:flex; flex-direction:column; gap:3px; align-items:center;"><span style="font-size:9px; color:#888;">Сет ' + i + '</span><input type="text" inputmode="numeric" maxlength="2" data-k="s' + i + 'a" style="width:44px; text-align:center; ' + inp.replace('width:100%;', '') + '"><input type="text" inputmode="numeric" maxlength="2" data-k="s' + i + 'b" style="width:44px; text-align:center; ' + inp.replace('width:100%;', '') + '"></div>';
+            sets += '</div>';
+            card.innerHTML = '<div style="font-size:10px; color:#9bd;">Окреме табло з підсумком матчу: фінал, півфінал, товариська гра тощо. 6 варіантів оформлення, теми й свої кольори, від 1 до 7 сетів, фото гравців і логотипи.</div>' +
+                '<div style="display:flex; gap:8px;"><button class="btn btn-green" id="mrb-on" style="flex:1; padding:12px; font-weight:800;">✅ ПОКАЗАТИ</button><button class="btn btn-red" id="mrb-off" style="flex:1; padding:12px; font-weight:800;">⏹ СХОВАТИ</button></div><div id="mrb-st" style="font-size:11px;"></div>' +
+                '<div style="display:flex; gap:8px; align-items:center;"><button class="btn" id="mrb-test" style="flex:1; padding:10px;">▶ Показати на N сек</button><input type="number" data-k="sec" min="2" max="120" style="width:70px; ' + inp + '"></div>' +
+                row('Корт:', sel('court', '<option value="all">Усі корти</option>' + [1,2,3,4,5,6,7,8,9,10].map(n => '<option value="' + n + '">Корт ' + n + '</option>').join(''))) +
+                row('Варіант:', sel('variant', '<option value="card">1 — Картушка (фото + рядки команд)</option><option value="tv">2 — ТБ «FINALISTS» (повний екран)</option><option value="duel">3 — Дуель (фото з боків, рахунок у центрі)</option><option value="poster">4 — Постер (діагональний фон)</option><option value="strip">5 — Смуга знизу</option><option value="minimal">6 — Мінімал (скляна плашка)</option>')) +
+                row('Тема:', sel('theme', opts(THEMES))) +
+                '<div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap; font-size:10px; color:#999;">Свої кольори (тема «🎨»): акцент <input type="color" data-k="ca"> фон <input type="color" data-k="cb"> виділення <input type="color" data-k="cc"> рядки <input type="color" data-k="cd"></div>' +
+                row('Фон:', sel('bgMode', '<option value="theme">Колір теми</option><option value="photo">Фото (завантажене нижче)</option><option value="none">Прозорий (без фону)</option>')) + rng('bgDim', 'Затемнення фото, %', 0, 90, 5) +
+                row('Анімація появи:', sel('anim', '<option value="fade">Плавна поява</option><option value="slide">Виїзд знизу</option><option value="zoom">Наближення</option><option value="flip">Нахил</option>')) +
+                rng('scale', 'Масштаб', 0.3, 1.6, 0.05) + rng('x', 'Зсув по горизонталі, px', -960, 960, 5) + rng('y', 'Зсув по вертикалі, px', -540, 540, 5) +
+                row('Етап:', sel('stagePre', opts(STAGES) + '<option value="custom">Свій текст</option>')) + txt('stage', 'Текст етапу (напр. ФІНАЛ)') + txt('tournament', 'Назва турніру') + txt('club', 'Назва клубу') + txt('date', 'Дата (необов\'язково)') +
+                team(1) + team(2) +
+                row('Кількість сетів:', sel('n', [1,2,3,4,5,6,7].map(n => '<option value="' + n + '">' + n + '</option>').join(''))) + sets +
+                row('Переможець:', sel('win', '<option value="auto">Автоматично за сетами</option><option value="1">Команда 1</option><option value="2">Команда 2</option>')) +
+                up('bgImg', 'Фото / фон') + up('logoA', 'Логотип 1') + up('logoB', 'Логотип 2') +
+                '<div style="font-size:10px; color:#888;">Фото стискаються й вантажаться у Storage автоматично. Прапор — код країни з 2 літер (ua, es, ar…). Кнопка «👁 ПЕРЕГЛЯД» показує табло лише на міні-екрані.</div>';
+            const $ = id => document.getElementById(id);
+            function st(ok, m) { const e = $('mrb-st'); if (e) { e.innerText = ok ? '☁️ Збережено ✅' + (m ? ' — ' + m : '') : '⚠️ ' + m; e.style.color = ok ? '#7c7' : '#f66'; } }
+            function save(now) {
+                const run = () => {
+                    if (!loaded) { setTimeout(run, 500); return; }
+                    const data = JSON.parse(JSON.stringify(d));
+                    const fail = () => set(ref(db, 'padel/courts/_matchresult'), data).then(() => st(true, 'окремо від кортів'), e2 => { try { try { state.mrCfg = data; } catch (e0) {} for (let i = 1; i <= 10; i++) set(ref(db, 'padel/courts/court_' + i + '/mrCfg'), data); st(true, 'через корти'); } catch (e4) { st(false, (e2 && e2.message) || 'помилка'); } });
+                    try { set(ref(db, 'padel/matchresult'), data).then(() => st(true), fail); } catch (e) { fail(); }
+                };
+                dirty = Date.now(); clearTimeout(timer); if (now) run(); else timer = setTimeout(run, 350);
+            }
+            function fill() {
+                card.querySelectorAll('[data-k]').forEach(el => { if (document.activeElement === el) return; const v = d[el.dataset.k]; el.value = (v === undefined || v === null) ? '' : v; const lv = card.querySelector('[data-v="' + el.dataset.k + '"]'); if (lv) lv.innerText = v; });
+                card.querySelectorAll('[data-th]').forEach(im => { const v = d[im.dataset.th]; if (v) { im.src = v; im.style.display = ''; } else { im.removeAttribute('src'); im.style.display = 'none'; } });
+                const n = parseInt(d.n) || 3; card.querySelectorAll('[data-set]').forEach(el => { el.style.display = (+el.dataset.set <= n) ? 'flex' : 'none'; });
+                $('mrb-on').style.outline = d.enabled ? '3px solid #fff' : 'none'; $('mrb-off').style.outline = d.enabled ? 'none' : '3px solid #fff';
+            }
+            card.querySelectorAll('[data-k]').forEach(el => el.addEventListener(el.tagName === 'SELECT' ? 'change' : 'input', () => {
+                const k = el.dataset.k; d[k] = (el.type === 'range' || el.type === 'number') ? parseFloat(el.value) : el.value;
+                if (k === 'n') d.n = parseInt(el.value) || 3;
+                if (k === 'stagePre' && STAGES[el.value]) { d.stage = STAGES[el.value]; }
+                if (k === 'stage') d.stagePre = 'custom';
+                const lv = card.querySelector('[data-v="' + k + '"]'); if (lv) lv.innerText = d[k]; fill(); save(false);
+            }));
+            card.querySelectorAll('[data-pick]').forEach(el => el.addEventListener('change', () => {
+                const t = el.dataset.pick, parts = String(el.value || '').split('/').map(x => x.trim()).filter(Boolean); if (!parts.length) return;
+                d['t' + t + 'p1'] = parts[0] || ''; d['t' + t + 'p2'] = parts[1] || ''; el.value = ''; fill(); save(false);
+            }));
+            function shrink(file, max) {
+                return new Promise((res, rej) => {
+                    const fr = new FileReader(); fr.onerror = rej;
+                    fr.onload = () => { const im = new Image(); im.onerror = rej; im.onload = () => { const k = Math.min(1, max / Math.max(im.naturalWidth, im.naturalHeight)), cv = document.createElement('canvas'); cv.width = Math.max(1, Math.round(im.naturalWidth * k)); cv.height = Math.max(1, Math.round(im.naturalHeight * k)); cv.getContext('2d').drawImage(im, 0, 0, cv.width, cv.height); let u = cv.toDataURL('image/webp', 0.85); if (u.indexOf('data:image/webp') !== 0) u = cv.toDataURL('image/png'); res(u); }; im.src = fr.result; };
+                    fr.readAsDataURL(file);
+                });
+            }
+            card.querySelectorAll('[data-up]').forEach(el => el.addEventListener('change', async () => {
+                const f = el.files && el.files[0]; if (!f) return; const k = el.dataset.up;
+                try { d[k] = await shrink(f, /^logo/.test(k) ? 700 : 1400); fill(); save(true); } catch (e) { st(false, 'не вдалося прочитати фото'); }
+                el.value = '';
+            }));
+            card.querySelectorAll('[data-clr]').forEach(b => b.onclick = () => { d[b.dataset.clr] = ''; fill(); save(true); });
+            $('mrb-on').onclick = () => { d.enabled = true; save(true); fill(); }; $('mrb-off').onclick = () => { d.enabled = false; save(true); fill(); };
+            $('mrb-test').onclick = () => { d.showTs = Date.now(); save(true); };
+            fill();
+            const apply = v => { if (card.contains(document.activeElement) || Date.now() - dirty < 3000) return; d = Object.assign({}, DEF, v); fill(); };
+            const mirror = () => { const m = state && state.mrCfg; if (!m || prim || !loaded || JSON.stringify(m) === JSON.stringify(d)) return; apply(m); };
+            { const pm = window.__mirrorSync; window.__mirrorSync = () => { if (pm) pm(); try { mirror(); } catch (e) {} }; }
+            onValue(ref(db, 'padel/matchresult'), snap => { const v = snap.val(); loaded = true; prim = !!v; if (!v) { mirror(); return; } apply(v); }, () => { loaded = true; mirror(); });
+            onValue(ref(db, 'padel/courts/_matchresult'), snap => { const v = snap.val(); if (v && !prim) { loaded = true; prim = true; apply(v); } });
+            setTimeout(() => { loaded = true; }, 3000);
+        })();
 
         // ===== ЛЕГКИЙ ВУЗОЛ ДЛЯ ГОДИННИКА (padel/watch/court_N) — менше трафіку Firebase =====
         (function wlInit() {
