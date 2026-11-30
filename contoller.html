@@ -506,6 +506,18 @@
                 <input type="text" id="tournament-stage-custom-input" placeholder="Наприклад: 1/8 FINAL, QUALIFICATION..." oninput="updateTournamentStageCustom(this.value)">
             </div>
 
+            <div style="border-top:1px dashed #444; padding-top:8px; margin-top:4px; display:flex; flex-direction:column; gap:8px;">
+                <label class="switch-row" style="margin:0;"><span style="font-size:11px; font-weight:800;">Командний рахунок (клуби / збірні)</span><input type="checkbox" id="tsc-on" onchange="tscSave()"></label>
+                <div style="display:flex; gap:8px; align-items:center;">
+                    <span style="font-size:10px; color:#aaa;">Команда 1</span><input type="number" id="tsc-a" min="0" max="99" style="width:60px;" oninput="tscSave()">
+                    <span style="font-size:10px; color:#aaa;">Команда 2</span><input type="number" id="tsc-b" min="0" max="99" style="width:60px;" oninput="tscSave()">
+                </div>
+                <div style="display:flex; gap:8px; align-items:center;">
+                    <span style="font-size:10px; color:#aaa;">Фон</span><input type="color" id="tsc-bg" onchange="tscSave()">
+                    <span style="font-size:10px; color:#aaa;">Цифри</span><input type="color" id="tsc-fg" onchange="tscSave()">
+                </div>
+            </div>
+
             <div style="border-top:1px dashed #444; padding-top:8px; margin-top:4px; display:flex; flex-direction:column; gap:10px;">
                 <span style="font-size:10px; color:#aaa; display:block;">Вигляд і положення плашки на трансляції:</span>
 
@@ -1414,6 +1426,27 @@
             set(matchRef, state);
         };
 
+        let tscTimer = null;
+        window.tscSave = function() {
+            clearTimeout(tscTimer);
+            tscTimer = setTimeout(() => {
+                const v = id => document.getElementById(id);
+                state.tsOn = !!v('tsc-on').checked;
+                state.tsA = Math.max(0, parseInt(v('tsc-a').value) || 0);
+                state.tsB = Math.max(0, parseInt(v('tsc-b').value) || 0);
+                state.tsBg = v('tsc-bg').value || '#0e7490'; state.tsFg = v('tsc-fg').value || '#ffffff';
+                set(matchRef, state);
+            }, 250);
+        };
+        function tscFill() {
+            const v = id => document.getElementById(id); if (!v('tsc-on')) return;
+            const ae = document.activeElement && document.activeElement.id || '';
+            if (ae.indexOf('tsc-') === 0) return;
+            v('tsc-on').checked = !!state.tsOn; v('tsc-a').value = state.tsA || 0; v('tsc-b').value = state.tsB || 0;
+            v('tsc-bg').value = state.tsBg || '#0e7490'; v('tsc-fg').value = state.tsFg || '#ffffff';
+        }
+        setInterval(() => { try { tscFill(); } catch (e) {} }, 1000);
+
         let tsCustomTimeout = null;
         window.updateTournamentStageCustom = function(val) {
             clearTimeout(tsCustomTimeout);
@@ -1863,7 +1896,7 @@
         function __freshCourt() {
             return {
                 p1name: "Команда A", p2name: "Команда B", p1Index: 0, p2Index: 0, currentServer: 1, p1ServerSlot: 1, p2ServerSlot: 1, currentSet: 1,
-                scale: 1, posX: 30, posY: 30, tournamentStage: "",
+                scale: 1, posX: 30, posY: 30, tournamentStage: "", tsOn: false, tsA: 0, tsB: 0,
                 isTiebreak: false, isAmericano: false, americanoLimit: 17, americanoTotal: false,
                 isMexicano: false, mexicanoLimit: 24,
                 isProSet: false, proSetLimit: 8, isTotalSet: false, totalTbLimit: 5,
@@ -2793,7 +2826,7 @@ function __clearTournamentName() {
         // ===== ЗБЕРЕЖЕННЯ / ЗАВАНТАЖЕННЯ ТУРНІРУ (файл JSON) =====
         const TS_CONTENT_KEYS = ['matchIntro', 'teamRanking', 'playoff', 'groups', 'introCard'];
         const TS_SETTING_KEYS = ['scale', 'posX', 'posY', 'boardOpacity', 'teamNameWidth', 'teamNameFontSize', 'boardTheme', 'cornerSlideLang', 'deuceStyle',
-            'tournamentStage', 'stageTextColor', 'stageOffsetX', 'stageOffsetY', 'stageFontSize', 'stageBgColor',
+            'tournamentStage', 'stageTextColor', 'stageOffsetX', 'stageOffsetY', 'stageFontSize', 'stageBgColor', 'tsOn', 'tsA', 'tsB', 'tsBg', 'tsFg',
             'statsBgOpacity', 'statsBoardScale', 'statsTextScale', 'showStatsBetweenGames',
             'logoUrl', 'logoSrc', 'customLogoText', 'showLogo', 'showStatsLeftLogo', 'statsLeftLogoUrl', 'statsLeftLogoSrc',
             'sponsorLogoScale', 'sponsorLogoPosX', 'sponsorLogoPosY', 'sponsorInfoShow', 'sponsorInfoPos', 'sponsorLogoSize', 'sponsorInfoWidth', 'sponsorInfoFont', 'sponsorInfoBg', 'sponsorInfoColor', 'sponsorInfoBgOpacity', 'sponsorInfoFontFamily', 'showBoardPromoPanel', 'boardPromoLines', 'promoPosX', 'promoPosY',
@@ -5365,7 +5398,7 @@ function __clearTournamentName() {
             const tab = document.getElementById('tab-tournament'); if (!tab) return;
             const LS = (k, d) => { try { const v = localStorage.getItem(k); return v === null ? d : v; } catch (e) { return d; } };
             const LSset = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
-            const PERCOURT = ['tournamentStage', 'stageTextColor', 'stageOffsetX', 'stageOffsetY', 'stageFontSize', 'stageBgColor', 'showBoardPromoPanel', 'boardPromoLines', 'promoPosX', 'promoPosY'];   // плашка «Стадія турніру» та інфо-панель — тільки для поточного корту, не розсилаються на інші
+            const PERCOURT = ['tsOn', 'tsA', 'tsB', 'tsBg', 'tsFg', 'tournamentStage', 'stageTextColor', 'stageOffsetX', 'stageOffsetY', 'stageFontSize', 'stageBgColor', 'showBoardPromoPanel', 'boardPromoLines', 'promoPosX', 'promoPosY'];   // плашка «Стадія турніру» та інфо-панель — тільки для поточного корту, не розсилаються на інші
             const POS = ['scale', 'posX', 'posY'];   // положення й масштаб табла рахунку — окремо для кожного корту (за бажанням синхронізуються)
             let auto = LS('csAuto', '1') !== '0', withPos = LS('csPos', '0') === '1', last = {}, base = false, pushT = null, busy = false, conn = 0;
             const keys = () => { let k = []; try { k = settingKeys(); } catch (e) {} const skip = new Set(TS_CONTENT_KEYS.concat(withPos ? [] : POS, PERCOURT)); return k.filter(x => !skip.has(x)); };
