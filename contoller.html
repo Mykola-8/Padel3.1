@@ -451,6 +451,15 @@
                 </select></label>
             <label style="display:flex; flex-direction:column; gap:2px; font-size:11px; color:#ccc;">🌟 Ефекти: учасники по черзі / блиск / текст
                 <select data-mi="fx" onchange="miInput(this)" style="width:100%; padding:5px 6px; font-size:12px; background:#111; color:#fff; border:1px solid #444; border-radius:4px; box-sizing:border-box;"><option value="all">Усі ефекти</option><option value="stag">Тільки поява учасників по черзі</option><option value="shine">Тільки блиск</option><option value="text">Тільки анімація тексту</option><option value="off">Вимкнено</option></select></label>
+            <div style="border-top:1px dashed #444; padding-top:6px; display:flex; flex-direction:column; gap:5px;">
+            <label style="display:flex; flex-direction:column; gap:2px; font-size:11px; color:#ccc;">🖼 Фото гравців виходять за рамки табла
+                <select data-mi="pop" onchange="miInput(this)" style="width:100%; padding:5px 6px; font-size:12px; background:#111; color:#fff; border:1px solid #444; border-radius:4px; box-sizing:border-box;"><option value="off">Ні (обрізати по рамці)</option><option value="on">Так (накладати за рамку)</option></select></label>
+            <label style="display:flex; flex-direction:column; gap:2px;"><span style="font-size:11px; color:#ccc;">⬆ Фото вгору (px): <b id="mi-val-py" style="color:#e0b878;">0</b></span><input type="range" data-mi="py" min="-100" max="400" step="1" value="0" oninput="miInput(this)"></label>
+            <label style="display:flex; flex-direction:column; gap:2px;"><span style="font-size:11px; color:#ccc;">↔ Фото назовні (px): <b id="mi-val-px" style="color:#e0b878;">0</b></span><input type="range" data-mi="px" min="-200" max="300" step="1" value="0" oninput="miInput(this)"></label>
+            <label style="display:flex; flex-direction:column; gap:2px;"><span style="font-size:11px; color:#ccc;">🔍 Масштаб фото (%): <b id="mi-val-ps" style="color:#e0b878;">100</b></span><input type="range" data-mi="ps" min="60" max="200" step="1" value="100" oninput="miInput(this)"></label>
+            <label style="display:flex; flex-direction:column; gap:2px;"><span style="font-size:11px; color:#ccc;">⭘ Кружечок: по горизонталі (px): <b id="mi-val-hx" style="color:#e0b878;">0</b></span><input type="range" data-mi="hx" min="-300" max="300" step="1" value="0" oninput="miInput(this)"></label>
+            <label style="display:flex; flex-direction:column; gap:2px;"><span style="font-size:11px; color:#ccc;">⭘ Кружечок: по вертикалі (px): <b id="mi-val-hy" style="color:#e0b878;">0</b></span><input type="range" data-mi="hy" min="-300" max="300" step="1" value="0" oninput="miInput(this)"></label>
+            </div>
             <label style="display:flex; flex-direction:column; gap:2px;"><span style="font-size:11px; color:#ccc;">◐ Фон табла: 0% = прозорий, 100% = суцільний: <b id="mi-val-bgOpacity" style="color:#e0b878;">80</b></span><input type="range" data-mi="bgOpacity" min="0" max="100" step="1" value="80" oninput="miInput(this)"></label>
             <label style="display:flex; flex-direction:column; gap:2px;"><span style="font-size:11px; color:#ccc;">⏱ Тривалість анімації: <b id="mi-val-animDur" style="color:#e0b878;">1.5 с</b></span><input type="range" data-mi="animDur" min="1" max="30" step="1" value="15" oninput="miInput(this)"></label>
             </div>
@@ -6247,7 +6256,7 @@ rng('radius', 'Скруглення кутів', 0, 60, 1) +
         (function mrInit() {
             const anchor = document.getElementById('pb-card'); if (!anchor) return;
             const DEF = { enabled: false, court: 'all', sec: 10, variant: 'card', theme: 'lime', ca: '#c9de3a', cb: '#111d3c', cc: '#c9de3a', cd: '#f3f5ee', bgMode: 'theme', bgDim: 40, anim: 'slide', scale: 1, x: 0, y: 0,
-                stagePre: 'final', stage: 'ФІНАЛ', rad: -1, skew: 0, taper: 0, fx: 'all', tournament: '', club: '', date: '', n: 3, win: 'auto', showTs: 0,
+                stagePre: 'final', stage: 'ФІНАЛ', rad: -1, skew: 0, taper: 0, fx: 'all', pop: 'off', popY: 0, popX: 0, phx: 0, phy: 0, tournament: '', club: '', date: '', n: 3, win: 'auto', showTs: 0,
                 t1p1: '', t1p2: '', t1c1: '', t1c2: '', t1seed: '', t2p1: '', t2p2: '', t2c1: '', t2c2: '', t2seed: '', bgImg: '', logoA: '', logoB: '', t1ph1: '', t1ph2: '', t2ph1: '', t2ph2: '' };
             for (let i = 1; i <= 7; i++) { DEF['s' + i + 'a'] = ''; DEF['s' + i + 'b'] = ''; }
             const STAGES = { final: 'ФІНАЛ', semi: 'ПІВФІНАЛ', quarter: 'ЧВЕРТЬФІНАЛ', r16: '1/8 ФІНАЛУ', third: 'МАТЧ ЗА 3 МІСЦЕ', group: 'ГРУПОВИЙ ЕТАП', friendly: 'ТОВАРИСЬКА ГРА', result: 'РЕЗУЛЬТАТ МАТЧУ' };
@@ -6283,6 +6292,8 @@ rng('radius', 'Скруглення кутів', 0, 60, 1) +
                 '<div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap; font-size:10px; color:#999;">Свої кольори (тема «🎨»): акцент <input type="color" data-k="ca"> фон <input type="color" data-k="cb"> виділення <input type="color" data-k="cc"> рядки <input type="color" data-k="cd"></div>' +
                 row('Фон:', sel('bgMode', '<option value="theme">Колір теми</option><option value="photo">Фото (завантажене нижче)</option><option value="none">Прозорий (без фону)</option>')) + rng('bgDim', 'Затемнення фото, %', 0, 90, 5) +
                 row('Анімація появи:', sel('anim', '<option value="fade">Плавна поява</option><option value="slide">Виїзд знизу</option><option value="zoom">Наближення</option><option value="flip">Нахил</option>')) +
+                row('Фото за рамку:', sel('pop', '<option value="off">Ні</option><option value="on">Так (фото виходять за рамки)</option>')) +
+                rng('popY', 'Фото вгору за рамку, px (картка / дуель)', 0, 300, 1) + rng('popX', 'Фото вбік за рамку, px', 0, 200, 1) + rng('phx', 'Кружечок: по горизонталі, px', -150, 150, 1) + rng('phy', 'Кружечок: по вертикалі, px', -150, 150, 1) +
                 row('Ефекти (учасники / блиск / текст):', sel('fx', '<option value="all">Усі ефекти</option><option value="stag">Тільки поява учасників по черзі</option><option value="shine">Тільки блиск</option><option value="text">Тільки анімація тексту</option><option value="off">Вимкнено</option>')) +
                 rng('rad', 'Заокруглення кутів, px (-1 = за варіантом)', -1, 120, 1) + rng('skew', 'Нахил (паралелограм), °', -30, 30, 1) + rng('taper', 'Верх вужчий ↔ ширший, %', -35, 35, 1) +
                 '<button type="button" class="btn btn-gray" id="mrb-shape0" style="padding:6px !important; font-size:12px !important;">↺ Скинути форму</button>' +
@@ -7120,7 +7131,7 @@ const h2 = tab.querySelector('h2'); if (h2) { const sw = document.createElement(
         // ===== ТАБЛО «ХТО ГРАЄ» =====
         const MI_DEFAULT = {
             show: false, title: "Товариська гра", court: "", round: "", vs: "VS", date: "", theme: "auto", syncNames: "on", photosAuto: "off", nameFmt: "full", layout: "classic", photoShape: "rect", m2bg: "#0b1a45", m2acc: "#ffd400", pPal: "orange", pA: "#ff7a1a", pB: "#0b1a45", pAcc: "#ffd400", pCountry: "", pFlag: "", mxPal: "mono", mxFx: "gray", mxTop: "#8c8c8c", mxMid: "#f2f2f2", mxBot: "#ffffff", mxTx: "#101010", mxTs: 100, mxNs: 100, mxNames: "on", fin: { on: "off", n: "3" }, x2: 50, y2: 50, scale2: 80, w2: 100, h2: 60,
-            x: 50, y: 80, scale: 70, w: 50, h: 25, nameScale: 100, logoL: "", logoR: "", anim: "wipe", fx: "all", animDur: 15, bgOpacity: 80,
+            x: 50, y: 80, scale: 70, w: 50, h: 25, nameScale: 100, logoL: "", logoR: "", anim: "wipe", fx: "all", pop: "off", px: 0, py: 0, ps: 100, hx: 0, hy: 0, animDur: 15, bgOpacity: 80,
             t1: { photo: "", px: 50, py: 50, pz: 100, p1: { f: "", l: "", c: "", px: 50, py: 15, pz: 100 }, p2: { f: "", l: "", c: "", px: 50, py: 15, pz: 100 } },
             t2: { photo: "", px: 50, py: 50, pz: 100, p1: { f: "", l: "", c: "", px: 50, py: 15, pz: 100 }, p2: { f: "", l: "", c: "", px: 50, py: 15, pz: 100 } }
         };
