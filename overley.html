@@ -1137,6 +1137,19 @@
         .mr-wrap.on { opacity: 1; visibility: visible; transition: opacity .5s ease; }
         .mr-board { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%) translate(var(--ox, 0px), var(--oy, 0px)) scale(var(--k, 1)); }
         .mr-in { transition: transform .6s cubic-bezier(.2,.8,.2,1), opacity .6s ease; }
+
+        /* ===== фото виходять за рамки + зсув кружечків ===== */
+        .mr-in.mr-pop > div { overflow: visible !important; } .mr-in.mr-pop > div::after { display: none !important; }
+        .mr-in.mr-pop .mr-card .ph { position: relative; z-index: 2; border-radius: 40px 40px 0 0; }
+        .mr-in.mr-pop .mr-card .ph img { margin-top: calc(var(--mr-py, 0px) * -1); height: calc(100% + var(--mr-py, 0px)); }
+        .mr-in.mr-pop .mr-card .ph img:first-child { margin-left: calc(var(--mr-px, 0px) * -1); } .mr-in.mr-pop .mr-card .ph img:last-child { margin-right: calc(var(--mr-px, 0px) * -1); }
+        .mr-in.mr-pop .mr-duel .sd { top: calc(120px - var(--mr-py, 0px)); } .mr-in.mr-pop .mr-duel .sd.l { left: calc(var(--mr-px, 0px) * -1); } .mr-in.mr-pop .mr-duel .sd.r { right: calc(var(--mr-px, 0px) * -1); }
+        .mr-in.mr-pop .mr-min .bgl { border-radius: 34px; } .mr-in.mr-pop .mr-strip > :first-child { border-radius: 22px 0 0 22px; } .mr-in.mr-pop .mr-strip > :last-child { border-radius: 0 22px 22px 0; }
+        .mr-in.mr-sft .ph-i { transform: translate(var(--mr-hx, 0px), var(--mr-hy, 0px)); position: relative; z-index: 5; }
+        #match-intro-wrap[data-mi-pop] #match-intro-board, #match-intro-wrap[data-mi-pop] .mi2, #match-intro-wrap[data-mi-pop] .mi3, #match-intro-wrap[data-mi-pop] .mi4, #match-intro-wrap[data-mi-pop] .m2-side, #match-intro-wrap[data-mi-pop] .mi-body, #match-intro-wrap[data-mi-pop] .mi-team { overflow: visible !important; }
+        #match-intro-wrap[data-mi-shift] :is(.mi-left .mi-photo, .m2-l .m2-ph, .p-l img, .x-bl, .x-sl) { transform: translate(calc(var(--mi-px, 0px) * -1 + var(--mi-hx, 0px)), calc(var(--mi-hy, 0px) - var(--mi-py, 0px))) scale(var(--mi-ps, 1)); }
+        #match-intro-wrap[data-mi-shift] :is(.mi-right .mi-photo, .m2-r .m2-ph, .p-r img, .x-br, .x-sr) { transform: translate(calc(var(--mi-px, 0px) + var(--mi-hx, 0px)), calc(var(--mi-hy, 0px) - var(--mi-py, 0px))) scale(var(--mi-ps, 1)); }
+        #match-intro-wrap[data-mi-shift] .m2-ph, #match-intro-wrap[data-mi-shift] .mi-photo { position: relative; z-index: 6; }
         /* ===== ефекти табла: поява учасників по черзі, блиск, анімація тексту ===== */
         @keyframes fxIn { from { opacity: 0; transform: translateY(46px) scale(.93); } }
         @keyframes fxInL { from { opacity: 0; transform: translateX(-120px) scale(.95); } }
@@ -3989,6 +4002,7 @@
             }
             const miDur = Math.max(0.1, Math.min(3, (parseInt(g(mi.animDur, 6)) || 6) / 10));
             wrap.setAttribute('data-anim', g(mi.anim, 'slide'));
+            { const nm = k => parseInt(g(mi[k], 0)) || 0, sft = nm('px') || nm('py') || nm('hx') || nm('hy') || (parseInt(g(mi.ps, 100)) || 100) !== 100; if (g(mi.pop, 'off') === 'on') wrap.setAttribute('data-mi-pop', '1'); else wrap.removeAttribute('data-mi-pop'); if (sft) wrap.setAttribute('data-mi-shift', '1'); else wrap.removeAttribute('data-mi-shift'); wrap.style.setProperty('--mi-px', nm('px') + 'px'); wrap.style.setProperty('--mi-py', nm('py') + 'px'); wrap.style.setProperty('--mi-hx', nm('hx') + 'px'); wrap.style.setProperty('--mi-hy', nm('hy') + 'px'); wrap.style.setProperty('--mi-ps', (parseInt(g(mi.ps, 100)) || 100) / 100); }
             { const fxm = g(mi.fx, 'all'); const sa = (k, on) => { if (on) wrap.setAttribute(k, '1'); else wrap.removeAttribute(k); }; sa('data-fx-st', fxm === 'all' || fxm === 'stag'); sa('data-fx-sh', fxm === 'all' || fxm === 'shine'); sa('data-fx-tx', fxm === 'all' || fxm === 'text'); }
             wrap.style.setProperty('--mi-ns', Math.max(50, Math.min(300, parseInt(g(mi.nameScale, 100)) || 100)) / 100);
             wrap.style.setProperty('--mi-op', Math.max(0, Math.min(100, parseInt(g(mi.bgOpacity, 100)))) / 100);
@@ -5073,12 +5087,12 @@
                 const pv = !!(window.__pvOn && window.__pvOn.mr), vis = (forCourt || pv) && (c0.enabled === true || Date.now() < showUntil || pv);
                 const empty = !c0.t1p1 && !c0.t2p1 && !c0.s1a && !c0.s1b, c = (pv && empty) ? Object.assign({}, c0, DEMO) : c0;
                 const rad = num(c.rad, -1), sk = num(c.skew, 0), tp = num(c.taper, 0), shaped = rad > 0 || sk !== 0 || tp !== 0;
-                const fxm = g(c.fx, 'all'), cls = 'mr-in mr-a-' + g(c.anim, 'fade') + (shaped ? ' mr-sh' : '') + (fxm === 'all' || fxm === 'stag' ? ' mr-fx-st' : '') + (fxm === 'all' || fxm === 'shine' ? ' mr-fx-sh' : '') + (fxm === 'all' || fxm === 'text' ? ' mr-fx-tx' : ''); if (cls !== lastCls) { inn.className = cls; lastCls = cls; }
+                const fxm = g(c.fx, 'all'), cls = 'mr-in mr-a-' + g(c.anim, 'fade') + (shaped ? ' mr-sh' : '') + (fxm === 'all' || fxm === 'stag' ? ' mr-fx-st' : '') + (fxm === 'all' || fxm === 'shine' ? ' mr-fx-sh' : '') + (fxm === 'all' || fxm === 'text' ? ' mr-fx-tx' : '') + (g(c.pop, 'off') === 'on' ? ' mr-pop' : '') + ((num(c.phx, 0) || num(c.phy, 0)) ? ' mr-sft' : ''); if (cls !== lastCls) { inn.className = cls; lastCls = cls; }
                 wrap.classList.toggle('on', !!vis);
                 if (!vis && lastHtml) return; if (!vis) return;
                 const th = TH[g(c.theme, 'lime')] || null, col = th ? { a: th[0], b: th[1], acc: th[2], card: th[3], ink: th[4], tx: th[5] } : { a: g(c.ca, '#c9de3a'), b: g(c.cb, '#111d3c'), acc: g(c.cc, '#c9de3a'), card: g(c.cd, '#f3f5ee'), ink: ink(g(c.cd, '#f3f5ee')), tx: ink(g(c.cb, '#111d3c')) };
                 const v = g(c.variant, 'card'), baseY = v === 'strip' ? 380 : 0;
-                const sty = '--a:' + col.a + ';--b:' + col.b + ';--acc:' + col.acc + ';--card:' + col.card + ';--ink:' + col.ink + ';--tx:' + col.tx + ';--aink:' + ink(col.a) + ';--accink:' + ink(col.acc) + ';--k:' + num(c.scale, 1).toFixed(3) + ';--ox:' + num(c.x, 0) + 'px;--oy:' + (num(c.y, 0) + baseY) + 'px;--mr-r:' + (rad >= 0 ? rad : 0) + 'px;--mr-pd:' + (Math.abs(tp)*0.9) + '%;--mr-sk:' + (-sk) + 'deg;--mr-cp:' + (tp === 0 ? 'none' : (tp > 0 ? 'polygon(' + tp + '% 0,' + (100 - tp) + '% 0,100% 100%,0 100%)' : 'polygon(0 0,100% 0,' + (100 + tp) + '% 100%,' + (-tp) + '% 100%)')) + ';';
+                const sty = '--a:' + col.a + ';--b:' + col.b + ';--acc:' + col.acc + ';--card:' + col.card + ';--ink:' + col.ink + ';--tx:' + col.tx + ';--aink:' + ink(col.a) + ';--accink:' + ink(col.acc) + ';--k:' + num(c.scale, 1).toFixed(3) + ';--ox:' + num(c.x, 0) + 'px;--oy:' + (num(c.y, 0) + baseY) + 'px;--mr-r:' + (rad >= 0 ? rad : 0) + 'px;--mr-py:' + num(c.popY, 0) + 'px;--mr-px:' + num(c.popX, 0) + 'px;--mr-hx:' + num(c.phx, 0) + 'px;--mr-hy:' + num(c.phy, 0) + 'px;--mr-pd:' + (Math.abs(tp)*0.9) + '%;--mr-sk:' + (-sk) + 'deg;--mr-cp:' + (tp === 0 ? 'none' : (tp > 0 ? 'polygon(' + tp + '% 0,' + (100 - tp) + '% 0,100% 100%,0 100%)' : 'polygon(0 0,100% 0,' + (100 + tp) + '% 100%,' + (-tp) + '% 100%)')) + ';';
                 if (sty !== lastSty) { board.setAttribute('style', sty); lastSty = sty; }
                 const h = html(c); if (h !== lastHtml) { inn.innerHTML = h; lastHtml = h; }
             }
