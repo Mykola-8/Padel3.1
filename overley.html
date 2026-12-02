@@ -1451,6 +1451,7 @@
         .an-legend i { display: inline-block; width: 12px; height: 12px; border-radius: 50%; border: 2px solid #fff; margin-right: 6px; vertical-align: -1px; background: #888; } .an-bar i:first-child { background: var(--an-c1, #38bdf8); } .an-bar i:last-child { background: var(--an-c2, #fb923c); }
         .an-single { display: flex; justify-content: space-between; gap: 16px; font-size: 19px; padding: 3px 0; } .an-single b { font-weight: 800; }
         .an-chart svg { width: 100%; height: 230px; display: block; } .an-chart svg * { vector-effect: non-scaling-stroke; }
+        body.mr-end #match-finished-board { display: none !important; }
         body.an-end-1 #statistics-panel, body.an-end-1 #statistics-panel-manual, body.an-end-1 #match-finished-board, body.an-end-1 #main-scoreboard,
         body.an-end-2 #statistics-panel, body.an-end-2 #statistics-panel-manual, body.an-end-2 #match-finished-board, body.an-end-2 #main-scoreboard, body.an-end-2 .an-wrap { opacity: 0 !important; visibility: hidden !important; pointer-events: none !important; }
         /* TV: кінець матчу — табло рахунку вимкнено, результат / статистика / аналітика на весь екран */
@@ -5101,8 +5102,18 @@
             function render() {
                 const c0 = cfg(), ct = g(c0.court, 'all'), forCourt = __ctOk(ct, courtNum);
                 if (c0.showTs && c0.showTs !== lastTs) { const first = lastTs === null; lastTs = c0.showTs; if (!first && Date.now() - c0.showTs < 15000) showUntil = Date.now() + Math.max(2, num(c0.sec, 10)) * 1000; } else if (lastTs === null) lastTs = c0.showTs || 0;
-                const pv = !!(window.__pvOn && window.__pvOn.mr), vis = (forCourt || pv) && (c0.enabled === true || Date.now() < showUntil || pv);
-                const empty = !c0.t1p1 && !c0.t2p1 && !c0.s1a && !c0.s1b, c = (pv && empty) ? Object.assign({}, c0, DEMO) : c0;
+                // кінець матчу: замість табла «Хто виграв» перші N секунд (endWin, 7 с) показуємо «Результат матчу» з даними цього корту
+                let endOv = null;
+                try { const st = window.__lastAnState; if (st && st.isMatchFinished) { const ac = st.anCfg || {}, t0 = parseInt(st.matchEndTs) || 0, e = (Date.now() - t0) / 1000; if (ac.autoEnd !== false && ac.endMr !== false && t0 && e >= 0 && e < num(ac.endWin, 7)) endOv = st; } } catch (e) { }
+                try { document.body.classList.toggle('mr-end', !!endOv); } catch (e) { }
+                const pv = !!(window.__pvOn && window.__pvOn.mr), vis = !!endOv || ((forCourt || pv) && (c0.enabled === true || Date.now() < showUntil || pv));
+                const empty = !c0.t1p1 && !c0.t2p1 && !c0.s1a && !c0.s1b; let c = (pv && empty) ? Object.assign({}, c0, DEMO) : c0;
+                if (endOv) {
+                    const ov = { n: 5 }, sp = s => String(s || '').split(/\s*\/\s*/).filter(Boolean);
+                    const a = sp(endOv.p1name), b = sp(endOv.p2name); ov.t1p1 = a[0] || ''; ov.t1p2 = a[1] || ''; ov.t2p1 = b[0] || ''; ov.t2p2 = b[1] || '';
+                    for (let i = 1; i <= 5; i++) { const x = endOv['t1_s' + i] || 0, y = endOv['t2_s' + i] || 0; ov['s' + i + 'a'] = (x > 0 || y > 0) ? String(x) : ''; ov['s' + i + 'b'] = (x > 0 || y > 0) ? String(y) : ''; }
+                    ov.win = 'auto'; c = Object.assign({}, c0, ov);
+                }
                 const rad = num(c.rad, -1), sk = num(c.skew, 0), tp = num(c.taper, 0), shaped = rad > 0 || sk !== 0 || tp !== 0;
                 window.__fxShineKf && window.__fxShineKf('fxkf-mr', 'fxShineMr', c.shineEvery); const fxm = g(c.fx, 'all'), cls = 'mr-in mr-a-' + g(c.anim, 'fade') + (shaped ? ' mr-sh' : '') + (fxm === 'all' || fxm === 'stag' || fxm === 'stack' ? ' mr-fx-st' : '') + (fxm === 'all' || fxm === 'shine' || fxm === 'stack' ? ' mr-fx-sh' : '') + (fxm === 'all' || fxm === 'text' || fxm === 'stack' ? ' mr-fx-tx' : '') + (fxm === 'stack' ? ' mr-fx-3d' : '') + (g(c.pop, 'off') === 'on' ? ' mr-pop' : '') + ((num(c.phx, 0) || num(c.phy, 0)) ? ' mr-sft' : '') + ((num(c.dw, 0) || num(c.dh, 0)) ? ' mr-st' : ''); if (cls !== lastCls) { inn.className = cls; lastCls = cls; }
                 wrap.classList.toggle('on', !!vis);
