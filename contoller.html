@@ -450,8 +450,10 @@
                     <option value="none">Без анімації</option>
                 </select></label>
             <label style="display:flex; flex-direction:column; gap:2px; font-size:11px; color:#ccc;">🌟 Ефекти: учасники по черзі / блиск / текст
-                <select data-mi="fx" onchange="miInput(this)" style="width:100%; padding:5px 6px; font-size:12px; background:#111; color:#fff; border:1px solid #444; border-radius:4px; box-sizing:border-box;"><option value="all">Усі ефекти</option><option value="stag">Тільки поява учасників по черзі</option><option value="shine">Тільки блиск</option><option value="text">Тільки анімація тексту</option><option value="off">Вимкнено</option></select></label>
+                <select data-mi="fx" onchange="miInput(this)" style="width:100%; padding:5px 6px; font-size:12px; background:#111; color:#fff; border:1px solid #444; border-radius:4px; box-sizing:border-box;"><option value="all">Усі ефекти</option><option value="stack">3D-стек (шаруваті рамки + блиск + текст)</option><option value="stag">Тільки поява учасників по черзі</option><option value="shine">Тільки блиск</option><option value="text">Тільки анімація тексту</option><option value="off">Вимкнено</option></select></label>
             <div style="border-top:1px dashed #444; padding-top:6px; display:flex; flex-direction:column; gap:5px;">
+            <label style="display:flex; flex-direction:column; gap:2px; font-size:11px; color:#ccc;">✨ Блиск повторюється
+                <select data-mi="shineEvery" onchange="miInput(this)" style="width:100%; padding:5px 6px; font-size:12px; background:#111; color:#fff; border:1px solid #444; border-radius:4px; box-sizing:border-box;"><option value="0">Один раз</option><option value="3">Кожні ~3 с</option><option value="5">Кожні ~5 с</option><option value="8">Кожні ~8 с</option><option value="12">Кожні ~12 с</option><option value="20">Кожні ~20 с</option></select></label>
             <label style="display:flex; flex-direction:column; gap:2px; font-size:11px; color:#ccc;">🖼 Фото гравців виходять за рамки табла
                 <select data-mi="pop" onchange="miInput(this)" style="width:100%; padding:5px 6px; font-size:12px; background:#111; color:#fff; border:1px solid #444; border-radius:4px; box-sizing:border-box;"><option value="off">Ні (обрізати по рамці)</option><option value="on">Так (накладати за рамку)</option></select></label>
             <label style="display:flex; flex-direction:column; gap:2px;"><span style="font-size:11px; color:#ccc;">⬆ Фото вгору (px): <b id="mi-val-py" style="color:#e0b878;">0</b></span><input type="range" data-mi="py" min="-100" max="400" step="1" value="0" oninput="miInput(this)"></label>
@@ -6265,7 +6267,7 @@ rng('radius', 'Скруглення кутів', 0, 60, 1) +
         (function mrInit() {
             const anchor = document.getElementById('pb-card'); if (!anchor) return;
             const DEF = { enabled: false, court: 'all', sec: 10, variant: 'card', theme: 'lime', ca: '#c9de3a', cb: '#111d3c', cc: '#c9de3a', cd: '#f3f5ee', bgMode: 'theme', bgDim: 40, anim: 'slide', scale: 1, x: 0, y: 0,
-                stagePre: 'final', stage: 'ФІНАЛ', rad: -1, skew: 0, taper: 0, fx: 'all', dw: 0, dh: 0, pop: 'off', popY: 0, popX: 0, phx: 0, phy: 0, tournament: '', club: '', date: '', n: 3, win: 'auto', showTs: 0,
+                stagePre: 'final', stage: 'ФІНАЛ', rad: -1, skew: 0, taper: 0, fx: 'all', shineEvery: '0', dw: 0, dh: 0, pop: 'off', popY: 0, popX: 0, phx: 0, phy: 0, tournament: '', club: '', date: '', n: 3, win: 'auto', showTs: 0,
                 t1p1: '', t1p2: '', t1c1: '', t1c2: '', t1seed: '', t2p1: '', t2p2: '', t2c1: '', t2c2: '', t2seed: '', bgImg: '', logoA: '', logoB: '', t1ph1: '', t1ph2: '', t2ph1: '', t2ph2: '' };
             for (let i = 1; i <= 7; i++) { DEF['s' + i + 'a'] = ''; DEF['s' + i + 'b'] = ''; }
             const STAGES = { final: 'ФІНАЛ', semi: 'ПІВФІНАЛ', quarter: 'ЧВЕРТЬФІНАЛ', r16: '1/8 ФІНАЛУ', third: 'МАТЧ ЗА 3 МІСЦЕ', group: 'ГРУПОВИЙ ЕТАП', friendly: 'ТОВАРИСЬКА ГРА', result: 'РЕЗУЛЬТАТ МАТЧУ' };
@@ -6304,7 +6306,8 @@ rng('radius', 'Скруглення кутів', 0, 60, 1) +
                 rng('dw', 'Розтягнути по ширині, px (− звузити)', -500, 800, 5) + rng('dh', 'Розтягнути по висоті, px (− зменшити)', -300, 500, 5) +
                 row('Фото за рамку:', sel('pop', '<option value="off">Ні</option><option value="on">Так (фото виходять за рамки)</option>')) +
                 rng('popY', 'Фото вгору за рамку, px (картка / дуель)', 0, 300, 1) + rng('popX', 'Фото вбік за рамку, px', 0, 200, 1) + rng('phx', 'Кружечок: по горизонталі, px', -150, 150, 1) + rng('phy', 'Кружечок: по вертикалі, px', -150, 150, 1) +
-                row('Ефекти (учасники / блиск / текст):', sel('fx', '<option value="all">Усі ефекти</option><option value="stag">Тільки поява учасників по черзі</option><option value="shine">Тільки блиск</option><option value="text">Тільки анімація тексту</option><option value="off">Вимкнено</option>')) +
+                row('Блиск повторюється:', sel('shineEvery', '<option value="0">Один раз</option><option value="3">Кожні ~3 с</option><option value="5">Кожні ~5 с</option><option value="8">Кожні ~8 с</option><option value="12">Кожні ~12 с</option><option value="20">Кожні ~20 с</option>')) +
+                row('Ефекти (учасники / блиск / текст):', sel('fx', '<option value="all">Усі ефекти</option><option value="stack">3D-стек (шаруваті рамки + блиск + текст)</option><option value="stag">Тільки поява учасників по черзі</option><option value="shine">Тільки блиск</option><option value="text">Тільки анімація тексту</option><option value="off">Вимкнено</option>')) +
                 rng('rad', 'Заокруглення кутів, px (-1 = за варіантом)', -1, 120, 1) + rng('skew', 'Нахил (паралелограм), °', -30, 30, 1) + rng('taper', 'Верх вужчий ↔ ширший, %', -35, 35, 1) +
                 '<button type="button" class="btn btn-gray" id="mrb-shape0" style="padding:6px !important; font-size:12px !important;">↺ Скинути форму</button>' +
                 rng('scale', 'Масштаб', 0.3, 1.6, 0.05) + rng('x', 'Зсув по горизонталі, px', -960, 960, 5) + rng('y', 'Зсув по вертикалі, px', -540, 540, 5) +
@@ -7150,7 +7153,7 @@ const h2 = tab.querySelector('h2'); if (h2) { const sw = document.createElement(
         // ===== ТАБЛО «ХТО ГРАЄ» =====
         const MI_DEFAULT = {
             show: false, title: "Товариська гра", court: "", round: "", vs: "VS", date: "", theme: "auto", syncNames: "on", photosAuto: "off", nameFmt: "full", layout: "classic", photoShape: "rect", m2bg: "#0b1a45", m2acc: "#ffd400", pPal: "orange", pA: "#ff7a1a", pB: "#0b1a45", pAcc: "#ffd400", pCountry: "", pFlag: "", mxPal: "mono", mxFx: "gray", mxTop: "#8c8c8c", mxMid: "#f2f2f2", mxBot: "#ffffff", mxTx: "#101010", mxTs: 100, mxNs: 100, mxNames: "on", fin: { on: "off", n: "3" }, x2: 50, y2: 50, scale2: 80, w2: 100, h2: 60,
-            x: 50, y: 80, scale: 70, w: 50, h: 25, nameScale: 100, logoL: "", logoR: "", anim: "wipe", fx: "all", pop: "off", px: 0, py: 0, ps: 100, hx: 0, hy: 0, animDur: 15, bgOpacity: 80,
+            x: 50, y: 80, scale: 70, w: 50, h: 25, nameScale: 100, logoL: "", logoR: "", anim: "wipe", fx: "all", shineEvery: "0", pop: "off", px: 0, py: 0, ps: 100, hx: 0, hy: 0, animDur: 15, bgOpacity: 80,
             t1: { photo: "", px: 50, py: 50, pz: 100, p1: { f: "", l: "", c: "", px: 50, py: 15, pz: 100 }, p2: { f: "", l: "", c: "", px: 50, py: 15, pz: 100 } },
             t2: { photo: "", px: 50, py: 50, pz: 100, p1: { f: "", l: "", c: "", px: 50, py: 15, pz: 100 }, p2: { f: "", l: "", c: "", px: 50, py: 15, pz: 100 } }
         };
