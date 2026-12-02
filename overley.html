@@ -1155,6 +1155,10 @@
         .mr-in.mr-st .mr-strip { width: calc(1640px + var(--mr-dw, 0px)); } .mr-in.mr-st .mr-strip .r { padding-block: max(0px, calc(8px + var(--mr-dh, 0px) / 4)); }
         .mr-in.mr-st .mr-min { width: calc(1240px + var(--mr-dw, 0px)); } .mr-in.mr-st .mr-min .r { padding-block: max(2px, calc(16px + var(--mr-dh, 0px) / 4)); }
         .mr-in.mr-st .mr-tv, .mr-in.mr-st .mr-duel { transform: skewX(var(--mr-sk, 0deg)) scale(var(--mr-sx, 1), var(--mr-sy, 1)); }
+        /* ===== 3D-стек (шаруваті рамки, фото «розкладаються» як у ефірних заставках) ===== */
+        @keyframes fx3d { 0% { opacity: 0; transform: perspective(1100px) rotateX(80deg) translateY(90px) scale(.9); box-shadow: 0 0 0 0 #8a7436, 0 0 0 0 #6b5a2a, 0 0 0 0 #3d3418; filter: sepia(1) saturate(2.4) brightness(1.2); } 50% { opacity: 1; filter: sepia(.7) saturate(1.7) brightness(1.1); } 75% { box-shadow: 8px 8px 0 -2px #8a7436, 16px 16px 0 -4px #6b5a2a, 24px 24px 0 -6px #3d3418; } 100% { filter: none; } }
+        .mr-wrap.on .mr-in.mr-fx-3d :is(.ph img, .sd img) { animation-name: fx3d !important; animation-duration: 1.2s !important; animation-timing-function: cubic-bezier(.2,.9,.2,1) !important; box-shadow: 8px 8px 0 -2px #8a7436, 16px 16px 0 -4px #6b5a2a, 24px 24px 0 -6px #3d3418; }
+        #match-intro-wrap.visible[data-fx-3d] :is(.mi-photo, .mi-pl, .m2-ph, .p-side img, .x-big, .x-sm) { animation-name: fx3d !important; animation-duration: 1.2s !important; animation-timing-function: cubic-bezier(.2,.9,.2,1) !important; box-shadow: 8px 8px 0 -2px #8a7436, 16px 16px 0 -4px #6b5a2a, 24px 24px 0 -6px #3d3418; }
         /* ===== ефекти табла: поява учасників по черзі, блиск, анімація тексту ===== */
         @keyframes fxIn { from { opacity: 0; transform: translateY(46px) scale(.93); } }
         @keyframes fxInL { from { opacity: 0; transform: translateX(-120px) scale(.95); } }
@@ -1176,8 +1180,8 @@
         .mr-wrap.on .mr-fx-tx :is(.nm, .ln span, .hd span, .stg, .tt, .ttl, .ft, .tn small) { animation: fxTx .9s ease .5s both; }
         .mr-wrap.on .mr-fx-tx .r ~ .r :is(.nm, .ln span) { animation-delay: .95s; }
         .mr-fx-sh > div { position: relative; overflow: hidden; }
-        .mr-fx-sh > div::after { content: ''; position: absolute; top: -10%; bottom: -10%; left: 0; width: 22%; background: linear-gradient(100deg, transparent, rgba(255,255,255,.55), transparent); transform: translateX(-160%) skewX(-20deg); pointer-events: none; z-index: 60; display: none; }
-        .mr-wrap.on .mr-fx-sh > div::after { display: block; animation: fxShine 1.5s ease-in-out 1.3s 1 both; }
+        .mr-fx-sh > div::after { content: ''; position: absolute; top: -10%; bottom: -10%; left: -45%; width: 22%; background: linear-gradient(100deg, transparent, rgba(255,255,255,.55), transparent); transform: skewX(-20deg); pointer-events: none; z-index: 60; display: none; }
+        .mr-wrap.on .mr-fx-sh > div::after { display: block; animation: fxShineMr var(--fxShineMr-d, 1.6s) ease-in-out 1.3s var(--fxShineMr-n, 1) both; }
         /* — «Хто грає» — */
         #match-intro-wrap.visible[data-fx-st] .mi-photo, #match-intro-wrap.visible[data-fx-st] .mi-pl, #match-intro-wrap.visible[data-fx-st] .m2-ph, #match-intro-wrap.visible[data-fx-st] .p-side img, #match-intro-wrap.visible[data-fx-st] .x-big, #match-intro-wrap.visible[data-fx-st] .x-sm { animation: fxIn .8s cubic-bezier(.2,.8,.2,1) .3s both; }
         #match-intro-wrap.visible[data-fx-st] .mi-left .mi-photo, #match-intro-wrap.visible[data-fx-st] .m2-l .m2-ph, #match-intro-wrap.visible[data-fx-st] .p-l img, #match-intro-wrap.visible[data-fx-st] .x-bl, #match-intro-wrap.visible[data-fx-st] .x-sl { animation-name: fxInL; }
@@ -1190,8 +1194,8 @@
         #match-intro-wrap.visible[data-fx-st] .x-sr { animation-delay: 1.1s; }
         #match-intro-wrap.visible[data-fx-tx] :is(.mi-title, .mi-court, .mi-first, .mi-last, .mi-round, .mi-date, .m2-title, .m2-nm, .m2-plate, .m2-ft, .m2-sub, .p-title, .p-sub, .p-big, .p-meta, .p-n, .x-t1, .x-t2, .x-t3, .x-t4, .x-vn) { animation: fxTx .9s ease .45s both; }
         #match-intro-wrap.visible[data-fx-tx] :is(.mi-right .mi-first, .mi-right .mi-last, .m2-tr .m2-nm, .p-names .p-n:last-child) { animation-delay: 1s; }
-        #match-intro-board > .fx-shine { display: none; position: absolute; top: -10%; bottom: -10%; left: 0; width: 18%; background: linear-gradient(100deg, transparent, rgba(255,255,255,.5), transparent); transform: translateX(-160%) skewX(-20deg); pointer-events: none; z-index: 60; }
-        #match-intro-wrap.visible[data-fx-sh] #match-intro-board > .fx-shine { display: block; animation: fxShine 1.6s ease-in-out 1.4s 1 both; }
+        #match-intro-board > .fx-shine { display: none; position: absolute; top: -10%; bottom: -10%; left: -45%; width: 18%; background: linear-gradient(100deg, transparent, rgba(255,255,255,.5), transparent); transform: skewX(-20deg); pointer-events: none; z-index: 60; }
+        #match-intro-wrap.visible[data-fx-sh] #match-intro-board > .fx-shine { display: block; animation: fxShineMi var(--fxShineMi-d, 1.6s) ease-in-out 1.4s var(--fxShineMi-n, 1) both; }
 
         .mr-wrap:not(.on) .mr-a-slide { transform: translateY(80px); } .mr-wrap:not(.on) .mr-a-zoom { transform: scale(.88); } .mr-wrap:not(.on) .mr-a-flip { transform: perspective(1200px) rotateX(-40deg); opacity: 0; }
         .mr-in { color: var(--tx, #fff); font-weight: 800; text-transform: uppercase; }
@@ -3120,6 +3124,14 @@
 
     <script>window.__ctOk=function(ct,n){if(ct==null||ct===''||ct==='all')return true;return String(ct).split(/[\s,;]+/).filter(Boolean).indexOf(String(n))>=0;};</script>
 <script type="module">
+        window.__fxShineKf = function(id, name, per) {
+            try {
+                per = Math.max(0, parseFloat(per) || 0); const sw = 1.6, P = per > 0 ? sw + per : sw, S = (sw / P * 100).toFixed(2);
+                let st = document.getElementById(id); if (!st) { st = document.createElement('style'); st.id = id; document.head.appendChild(st); }
+                const t = '@keyframes ' + name + ' { 0% { left: -45%; } ' + S + '% { left: 140%; } 100% { left: 140%; } } :root { --' + name + '-d: ' + P + 's; --' + name + '-n: ' + (per > 0 ? 'infinite' : '1') + '; }';
+                if (st.textContent !== t) st.textContent = t;
+            } catch (e) {}
+        };
         import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
         import { getDatabase, ref as __fbRef, onValue as __fbOn } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
 
@@ -4008,7 +4020,7 @@
             const miDur = Math.max(0.1, Math.min(3, (parseInt(g(mi.animDur, 6)) || 6) / 10));
             wrap.setAttribute('data-anim', g(mi.anim, 'slide'));
             { const nm = k => parseInt(g(mi[k], 0)) || 0, sft = nm('px') || nm('py') || nm('hx') || nm('hy') || (parseInt(g(mi.ps, 100)) || 100) !== 100; if (g(mi.pop, 'off') === 'on') wrap.setAttribute('data-mi-pop', '1'); else wrap.removeAttribute('data-mi-pop'); if (sft) wrap.setAttribute('data-mi-shift', '1'); else wrap.removeAttribute('data-mi-shift'); wrap.style.setProperty('--mi-px', nm('px') + 'px'); wrap.style.setProperty('--mi-py', nm('py') + 'px'); wrap.style.setProperty('--mi-hx', nm('hx') + 'px'); wrap.style.setProperty('--mi-hy', nm('hy') + 'px'); wrap.style.setProperty('--mi-ps', (parseInt(g(mi.ps, 100)) || 100) / 100); }
-            { const fxm = g(mi.fx, 'all'); const sa = (k, on) => { if (on) wrap.setAttribute(k, '1'); else wrap.removeAttribute(k); }; sa('data-fx-st', fxm === 'all' || fxm === 'stag'); sa('data-fx-sh', fxm === 'all' || fxm === 'shine'); sa('data-fx-tx', fxm === 'all' || fxm === 'text'); }
+            { window.__fxShineKf && window.__fxShineKf('fxkf-mi', 'fxShineMi', mi.shineEvery); const fxm = g(mi.fx, 'all'); const sa = (k, on) => { if (on) wrap.setAttribute(k, '1'); else wrap.removeAttribute(k); }; sa('data-fx-st', fxm === 'all' || fxm === 'stag' || fxm === 'stack'); sa('data-fx-sh', fxm === 'all' || fxm === 'shine' || fxm === 'stack'); sa('data-fx-tx', fxm === 'all' || fxm === 'text' || fxm === 'stack'); sa('data-fx-3d', fxm === 'stack'); }
             wrap.style.setProperty('--mi-ns', Math.max(50, Math.min(300, parseInt(g(mi.nameScale, 100)) || 100)) / 100);
             wrap.style.setProperty('--mi-op', Math.max(0, Math.min(100, parseInt(g(mi.bgOpacity, 100)))) / 100);
             wrap.style.setProperty('--mi-d', miDur + 's'); wrap.style.setProperty('--mi-step', (miDur * 0.85) + 's');
@@ -5092,7 +5104,7 @@
                 const pv = !!(window.__pvOn && window.__pvOn.mr), vis = (forCourt || pv) && (c0.enabled === true || Date.now() < showUntil || pv);
                 const empty = !c0.t1p1 && !c0.t2p1 && !c0.s1a && !c0.s1b, c = (pv && empty) ? Object.assign({}, c0, DEMO) : c0;
                 const rad = num(c.rad, -1), sk = num(c.skew, 0), tp = num(c.taper, 0), shaped = rad > 0 || sk !== 0 || tp !== 0;
-                const fxm = g(c.fx, 'all'), cls = 'mr-in mr-a-' + g(c.anim, 'fade') + (shaped ? ' mr-sh' : '') + (fxm === 'all' || fxm === 'stag' ? ' mr-fx-st' : '') + (fxm === 'all' || fxm === 'shine' ? ' mr-fx-sh' : '') + (fxm === 'all' || fxm === 'text' ? ' mr-fx-tx' : '') + (g(c.pop, 'off') === 'on' ? ' mr-pop' : '') + ((num(c.phx, 0) || num(c.phy, 0)) ? ' mr-sft' : '') + ((num(c.dw, 0) || num(c.dh, 0)) ? ' mr-st' : ''); if (cls !== lastCls) { inn.className = cls; lastCls = cls; }
+                window.__fxShineKf && window.__fxShineKf('fxkf-mr', 'fxShineMr', c.shineEvery); const fxm = g(c.fx, 'all'), cls = 'mr-in mr-a-' + g(c.anim, 'fade') + (shaped ? ' mr-sh' : '') + (fxm === 'all' || fxm === 'stag' || fxm === 'stack' ? ' mr-fx-st' : '') + (fxm === 'all' || fxm === 'shine' || fxm === 'stack' ? ' mr-fx-sh' : '') + (fxm === 'all' || fxm === 'text' || fxm === 'stack' ? ' mr-fx-tx' : '') + (fxm === 'stack' ? ' mr-fx-3d' : '') + (g(c.pop, 'off') === 'on' ? ' mr-pop' : '') + ((num(c.phx, 0) || num(c.phy, 0)) ? ' mr-sft' : '') + ((num(c.dw, 0) || num(c.dh, 0)) ? ' mr-st' : ''); if (cls !== lastCls) { inn.className = cls; lastCls = cls; }
                 wrap.classList.toggle('on', !!vis);
                 if (!vis && lastHtml) return; if (!vis) return;
                 const th = TH[g(c.theme, 'lime')] || null, col = th ? { a: th[0], b: th[1], acc: th[2], card: th[3], ink: th[4], tx: th[5] } : { a: g(c.ca, '#c9de3a'), b: g(c.cb, '#111d3c'), acc: g(c.cc, '#c9de3a'), card: g(c.cd, '#f3f5ee'), ink: ink(g(c.cd, '#f3f5ee')), tx: ink(g(c.cb, '#111d3c')) };
