@@ -2824,6 +2824,15 @@ function __clearTournamentName() {
             };
             settingKeys().forEach(k => { if (state && state[k] !== undefined && state[k] !== null) __fresh[k] = JSON.parse(JSON.stringify(state[k])); });
             delete __fresh.tnCfg;   // «Назва турніру» очищається лише повним скиданням корту
+            try {   // «Хто грає»: очистити імена, прапори, фото й підсумковий рахунок (налаштування лишаються)
+                const mi = __fresh.matchIntro;
+                if (mi && typeof mi === 'object') {
+                    mi.show = false; mi.round = ''; mi.date = '';
+                    ['t1', 't2'].forEach(t => { if (!mi[t]) return; mi[t].photo = ''; ['p1', 'p2'].forEach(p => { if (mi[t][p]) { mi[t][p].f = ''; mi[t][p].l = ''; mi[t][p].c = ''; mi[t][p].photo = ''; } }); });
+                    if (mi.fin && typeof mi.fin === 'object') { Object.keys(mi.fin).forEach(k => { if (k !== 'on' && k !== 'n') delete mi.fin[k]; }); }
+                }
+            } catch (e) {}
+            try { if (window.__mrClearContent) window.__mrClearContent(courtId); } catch (e) {}
             __fresh.pointLog = []; __fresh.matchEndTs = 0;
             set(matchRef, __fresh).then(() => closeModalSettings());
         }
@@ -6348,6 +6357,15 @@ rng('radius', 'Скруглення кутів', 0, 60, 1) +
             card.querySelectorAll('[data-clr]').forEach(b => b.onclick = () => { d[b.dataset.clr] = ''; fill(); save(true); });
             $('mrb-on').onclick = () => { d.enabled = true; save(true); fill(); }; $('mrb-off').onclick = () => { d.enabled = false; save(true); fill(); };
             $('mrb-test').onclick = () => { d.showTs = Date.now(); save(true); };
+            // очистити вміст (імена, фото, прапори, рахунок) — налаштування, теми й логотипи залишаються
+            window.__mrClearContent = cid => {
+                try {
+                    if (!loaded) return; const c = String(d.court || 'all'); if (c !== 'all' && c !== String(cid)) return;
+                    ['t1', 't2'].forEach(t => ['p1', 'p2', 'c1', 'c2', 'seed', 'ph1', 'ph2'].forEach(k => { d[t + k] = ''; }));
+                    for (let i = 1; i <= 7; i++) { d['s' + i + 'a'] = ''; d['s' + i + 'b'] = ''; }
+                    d.win = 'auto'; d.enabled = false; fill(); save(true);
+                } catch (e) {}
+            };
             $('mrb-shape0').onclick = () => { d.rad = -1; d.skew = 0; d.taper = 0; fill(); save(false); };
             fill();
             const apply = v => { if (card.contains(document.activeElement) || Date.now() - dirty < 3000) return; d = Object.assign({}, DEF, v); fill(); };
