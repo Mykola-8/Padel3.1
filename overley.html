@@ -5334,7 +5334,7 @@
                 if (c0.showTs && c0.showTs !== lastTs) { const first = lastTs === null; lastTs = c0.showTs; if (!first && Date.now() - c0.showTs < 15000) showUntil = Date.now() + Math.max(2, num(c0.sec, 10)) * 1000; } else if (lastTs === null) lastTs = c0.showTs || 0;
                 // кінець матчу: замість табла «Хто виграв» перші N секунд (endWin, 7 с) показуємо «Результат матчу» з даними цього корту
                 let endOv = null;
-                try { const st = window.__lastAnState; if (st && st.isMatchFinished) { const ac = st.anCfg || {}, t0 = parseInt(st.matchEndTs) || 0, e = (Date.now() - t0) / 1000; if (ac.autoEnd !== false && ac.endMr !== false && t0 && e >= 0 && e < num(ac.endWin, 7)) endOv = st; } } catch (e) { }
+                try { const st = window.__lastAnState; if (st && st.isMatchFinished) { const ac = st.anCfg || {}, t0 = parseInt(st.matchEndTs) || 0, e = (Date.now() - t0) / 1000; if (ac.autoEnd !== false && ac.endMr === true && t0 && e >= 0 && e < num(ac.endWin, 7)) endOv = st; } } catch (e) { }
                 try { document.body.classList.toggle('mr-end', !!endOv); } catch (e) { }
                 if (endOv) { const ts = parseInt(endOv.matchEndTs) || 0; if (ts && ts !== cfFiredTs) { cfFiredTs = ts; if ((endOv.anCfg || {}).endConf !== false) { const th0 = TH[g(c0.theme, 'lime')]; setTimeout(() => burstConfetti(th0 ? [th0[0], th0[2], '#ffffff', th0[1]] : [g(c0.ca, '#c9de3a'), g(c0.cc, '#c9de3a'), '#ffffff', g(c0.cb, '#111d3c')]), 900); } } }
                 const pv = !!(window.__pvOn && window.__pvOn.mr), vis = !!endOv || ((forCourt || pv) && (c0.enabled === true || Date.now() < showUntil || pv));
