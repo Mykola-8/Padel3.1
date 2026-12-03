@@ -135,6 +135,9 @@
             opacity: 0.55;
         }
         body.helper .nav-tabs { display: none !important; }
+        /* звичайний користувач (без ?admin=1 і без ?k=): без вкладок Tournament / Гравці / Профіль, у налаштуваннях лише базові секції */
+        body.user .nav-btn[onclick*="tab-tournament"], body.user .nav-btn[onclick*="tab-players"], body.user .nav-btn[onclick*="tab-profile"] { display: none !important; }
+        body.user #settings-modal > div:not(.modal-header) > :not(.hk) { display: none !important; }
         body.helper #btn-break, body.helper #btn-toggle-stats, body.helper #btn-analytics, body.helper #btn-anbetween, body.helper #mascot-panel, body.helper #modal-court-badge, body.helper #match-actions button[onclick="resetMatch()"], body.helper #admin-unlock-btn { display: none !important; }
         body.helper #settings-modal > div:not(.modal-header) > :not(.hk) { display: none !important; }
         .controls-locked #court-selector, .controls-locked #modal-court-badge, .controls-locked .settings-gear-btn, .controls-locked .nav-gear, .controls-locked .modal-close-btn {
@@ -226,12 +229,6 @@
             <button class="btn btn-orange-fault btn-large-action" style="padding:14px 6px !important; font-size:12px !important;" onclick="triggerServerDoubleFault()">⚠️ Дабл Фол</button>
             <button class="btn btn-gray btn-large-action" style="padding:14px 6px !important; font-size:12px !important;" onclick="undoAction()">↩️ Повернути назад</button>
         </div>
-        <div id="action-toggles-admin" style="display:flex; gap:4px; margin-top:0;">
-            <div class="switch-row" style="flex:1; font-size:10px; padding:6px 4px;" title="Анімація м'яча команди, яка забила"><span>🎾 М'яч</span><input type="checkbox" id="ball-anim-checkbox" onchange="toggleBallAnimations(this.checked)"></div>
-            <div class="switch-row" style="flex:1; font-size:10px; padding:6px 4px;" title="Текст (Smash, Por Tres...) у правому куті рядка команди, яка забила"><span>🔤 Текст</span><input type="checkbox" id="action-label-checkbox" onchange="toggleActionLabels(this.checked)"></div>
-            <div class="switch-row" style="flex:1; font-size:10px; padding:6px 4px;" title="Напис на весь рядок команди (жовтий / синій-електрик, 2 сек) — перекриває назву команди"><span>📺 ТАБЛО</span><input type="checkbox" id="board-flash-checkbox" onchange="toggleBoardFlash(this.checked)"></div>
-            <div class="switch-row" style="flex:1; font-size:10px; padding:6px 4px;" title="Плашка з назвою удару виїжджає зліва направо на весь рядок команди (2.5 сек) і ховається вправо"><span>➡️ Плашка</span><input type="checkbox" id="board-plate-checkbox" onchange="toggleBoardPlate(this.checked)"></div>
-        </div>
 
 
         <div style="display:flex; gap:8px;">
@@ -244,6 +241,12 @@
         <button class="btn" id="btn-anbetween" style="width:100%; background:#4338ca; padding:12px; font-weight:800;" onclick="toggleAnalyticsBetween()">📊 АНАЛІТИКА МІЖ ГЕЙМАМИ: ВИМК</button>
         <div id="mascot-panel" style="display:flex; flex-direction:column; gap:6px; background:#1a1a1a; border:1px solid #333; border-radius:8px; padding:8px;"></div>
         <div class="status-badge" id="mode-status">Режим: Сет 1</div>
+        <div id="action-toggles-admin" style="display:flex; gap:4px; margin-top:-4px;">
+            <div class="switch-row" style="flex:1; font-size:10px; padding:6px 4px;" title="Анімація м'яча команди, яка забила"><span>🎾 М'яч</span><input type="checkbox" id="ball-anim-checkbox" onchange="toggleBallAnimations(this.checked)"></div>
+            <div class="switch-row" style="flex:1; font-size:10px; padding:6px 4px;" title="Текст (Smash, Por Tres...) у правому куті рядка команди, яка забила"><span>🔤 Текст</span><input type="checkbox" id="action-label-checkbox" onchange="toggleActionLabels(this.checked)"></div>
+            <div class="switch-row" style="flex:1; font-size:10px; padding:6px 4px;" title="Напис на весь рядок команди (жовтий / синій-електрик, 2 сек) — перекриває назву команди"><span>📺 ТАБЛО</span><input type="checkbox" id="board-flash-checkbox" onchange="toggleBoardFlash(this.checked)"></div>
+            <div class="switch-row" style="flex:1; font-size:10px; padding:6px 4px;" title="Плашка з назвою удару виїжджає зліва направо на весь рядок команди (2.5 сек) і ховається вправо"><span>➡️ Плашка</span><input type="checkbox" id="board-plate-checkbox" onchange="toggleBoardPlate(this.checked)"></div>
+        </div>
 
         <!-- ===== БЛОКИ ADMIN ===== -->
         <div class="card" id="admin-camera-panel" style="display:none; border: 2px solid #7c3aed; background: #1a1525; flex-direction:column; gap:10px;">
@@ -428,7 +431,7 @@
                 <label style="display:flex; flex-direction:column; gap:2px; font-size:11px; color:#ccc;">🎨 Тема табла «Хто грає»
                     <select data-mi="theme" onchange="miInput(this)" style="width:100%; padding:5px 6px; font-size:12px; background:#111; color:#fff; border:1px solid #444; border-radius:4px; box-sizing:border-box;">
                         <option value="auto">Як табло рахунку (поточна тема)</option><option value="classic">Класична (світла шапка, темне поле)</option>
-                        <option value="graydark">Сіро-темна</option><option value="gold">Золото</option><option value="courtgreen">Корт (салатова)</option><option value="lightgray">Світло-сіра</option><option value="transparent">Прозора</option><option value="padelblue">Padel Blue</option><option value="championship">Championship (Navy/Orange)</option><option value="mono">Монохром</option><option value="stonesand">Stone/Sand</option><option value="skewlime">Lime / Pro Tour</option>
+                        <option value="graydark">Сіро-темна</option><option value="gold">Золото</option><option value="courtgreen">Корт (салатова)</option><option value="lightgray">Світло-сіра</option><option value="transparent">Прозора</option><option value="padelblue">Padel Blue</option><option value="championship">Championship (Navy/Orange)</option><option value="mono">Монохром</option><option value="stonesand">Stone/Sand</option><option value="skewlime">Lime / Pro Tour</option><option value="blackgreen">Чорна / Зелена (білі + зелені цифри)</option><option value="blackgold">Чорна / Золота</option><option value="blackred">Чорна / Червона</option><option value="blackorange">Чорна / Помаранчева</option><option value="nightblue">Нічна синя / Блакитна</option><option value="neonpurple">Фіолетова неон</option><option value="emerald">Смарагд</option><option value="cleanwhite">Білий (чистий)</option>
                     </select></label>
                 <label style="display:flex; flex-direction:column; gap:2px; font-size:11px; color:#ccc;">🔗 Імена на табло рахунку — з табла «Хто грає»
                     <select data-mi="syncNames" onchange="miInput(this)" style="width:100%; padding:5px 6px; font-size:12px; background:#111; color:#fff; border:1px solid #444; border-radius:4px; box-sizing:border-box;"><option value="on">Синхронізувати (в обидва боки)</option><option value="off">Не синхронізувати</option></select></label>
@@ -732,7 +735,7 @@
             <div class="card">
                 <div style="font-size:11px; font-weight:700; margin-bottom:4px;">Тема кольорів табла:</div>
                 <select id="board-theme-selector" onchange="updateBoardTheme(this.value)">
-                    <option value="graydark">Сіро-темна (за замовчуванням)</option><option value="gold">Стандартна (Золото)</option><option value="courtgreen">Корт (Салатова)</option><option value="lightgray">Світло-сіра</option><option value="transparent">Прозора (лише контури)</option><option value="padelblue">Padel Blue (Електрик-синя)</option><option value="championship">Championship (Navy/Orange)</option><option value="mono">Монохром (Black & White)</option><option value="stonesand">Stone/Sand (Пісочна)</option><option value="skewlime">Паралелограм (Lime / Pro Tour)</option>
+                    <option value="graydark">Сіро-темна (за замовчуванням)</option><option value="gold">Стандартна (Золото)</option><option value="courtgreen">Корт (Салатова)</option><option value="lightgray">Світло-сіра</option><option value="transparent">Прозора (лише контури)</option><option value="padelblue">Padel Blue (Електрик-синя)</option><option value="championship">Championship (Navy/Orange)</option><option value="mono">Монохром (Black & White)</option><option value="stonesand">Stone/Sand (Пісочна)</option><option value="skewlime">Паралелограм (Lime / Pro Tour)</option><option value="blackgreen">Чорна / Зелена (білі + зелені цифри)</option><option value="blackgold">Чорна / Золота</option><option value="blackred">Чорна / Червона</option><option value="blackorange">Чорна / Помаранчева</option><option value="nightblue">Нічна синя / Блакитна</option><option value="neonpurple">Фіолетова неон</option><option value="emerald">Смарагд</option><option value="cleanwhite">Білий (чистий)</option>
                 </select>
             </div>
 
@@ -1204,7 +1207,7 @@
                 <div style="font-size:11px; font-weight:700; margin-bottom:2px;">📺 ТВ-табло <span style="font-weight:400; color:#9bd;">(посилання з <b>&amp;tv=1</b>; налаштування спільні для всіх кортів)</span></div>
                 <div style="display:flex; flex-direction:column; gap:6px; margin-top:6px;">
                     <div class="row"><span>Стиль табла:</span><select id="tv-style" onchange="tvSet('style', this.value)"><option value="theme">Як тема кольорів табла</option><option value="led">Світлове (LED, свої кольори A/B)</option></select></div>
-                    <div class="row"><span>Тема ТВ-табла:</span><select id="tv-tvTheme" onchange="tvSet('tvTheme', this.value)"><option value="board">Як на головному табло</option><option value="led7">LED-табло (HOME/GUEST, 7-сегмент)</option><option value="gold">Стандартна (Золото)</option><option value="courtgreen">Корт (Салатова)</option><option value="graydark">Сіро-темна</option><option value="lightgray">Світло-сіра</option><option value="transparent">Прозора</option><option value="padelblue">Padel Blue</option><option value="championship">Championship (Navy/Orange)</option><option value="mono">Монохром</option><option value="stonesand">Stone/Sand</option><option value="skewlime">Паралелограм Lime</option></select></div>
+                    <div class="row"><span>Тема ТВ-табла:</span><select id="tv-tvTheme" onchange="tvSet('tvTheme', this.value)"><option value="board">Як на головному табло</option><option value="led7">LED-табло (HOME/GUEST, 7-сегмент)</option><option value="gold">Стандартна (Золото)</option><option value="courtgreen">Корт (Салатова)</option><option value="graydark">Сіро-темна</option><option value="lightgray">Світло-сіра</option><option value="transparent">Прозора</option><option value="padelblue">Padel Blue</option><option value="championship">Championship (Navy/Orange)</option><option value="mono">Монохром</option><option value="stonesand">Stone/Sand</option><option value="skewlime">Паралелограм Lime</option><option value="blackgreen">Чорна / Зелена (білі + зелені цифри)</option><option value="blackgold">Чорна / Золота</option><option value="blackred">Чорна / Червона</option><option value="blackorange">Чорна / Помаранчева</option><option value="nightblue">Нічна синя / Блакитна</option><option value="neonpurple">Фіолетова неон</option><option value="emerald">Смарагд</option><option value="cleanwhite">Білий (чистий)</option></select></div>
                     <div class="row"><span>Колір фону:</span><input type="color" id="tv-bgColor" oninput="tvSet('bgColor', this.value)" style="width:60px; height:30px; padding:0;"></div>
                     <div class="row"><span>Фото фону:</span>
                         <span style="display:flex; gap:6px; align-items:center;"><label class="btn" style="padding:5px 10px !important; font-size:11px !important; cursor:pointer; margin:0;">Завантажити<input type="file" accept="image/*" style="display:none" onchange="tvBgUpload(this)"></label><button type="button" class="btn btn-gray" style="padding:5px 10px !important; font-size:11px !important;" onclick="tvSet('bgImg','')">✕</button><span id="tv-bgImg-st" style="font-size:11px;"></span></span></div>
@@ -2872,7 +2875,7 @@ function __clearTournamentName() {
         // ===== ЗБЕРЕЖЕННЯ / ЗАВАНТАЖЕННЯ ТУРНІРУ (файл JSON) =====
         const TS_CONTENT_KEYS = ['matchIntro', 'teamRanking', 'playoff', 'groups', 'introCard'];
         const TS_SETTING_KEYS = ['scale', 'posX', 'posY', 'boardOpacity', 'teamNameWidth', 'teamNameFontSize', 'boardTheme', 'cornerSlideLang', 'deuceStyle',
-            'tournamentStage', 'stageTextColor', 'stageOffsetX', 'stageOffsetY', 'stageFontSize', 'stageBgColor', 'tsL1', 'tsL2', 'tsG1', 'tsG2', 'tsLbg', 'tsLfg', 'tsOn', 'tsA', 'tsB', 'tsBg', 'tsFg',
+            'tournamentStage', 'stageTextColor', 'stageOffsetX', 'stageOffsetY', 'stageFontSize', 'stageBgColor', 'crew', 'tsL1', 'tsL2', 'tsG1', 'tsG2', 'tsLbg', 'tsLfg', 'tsOn', 'tsA', 'tsB', 'tsBg', 'tsFg',
             'statsBgOpacity', 'statsBoardScale', 'statsTextScale', 'showStatsBetweenGames',
             'logoUrl', 'logoSrc', 'customLogoText', 'showLogo', 'showStatsLeftLogo', 'statsLeftLogoUrl', 'statsLeftLogoSrc',
             'sponsorLogoScale', 'sponsorLogoPosX', 'sponsorLogoPosY', 'sponsorInfoShow', 'sponsorInfoPos', 'sponsorLogoSize', 'sponsorInfoWidth', 'sponsorInfoFont', 'sponsorInfoBg', 'sponsorInfoColor', 'sponsorInfoBgOpacity', 'sponsorInfoFontFamily', 'showBoardPromoPanel', 'boardPromoLines', 'promoPosX', 'promoPosY',
@@ -5123,6 +5126,72 @@ function __clearTournamentName() {
         })();
 
 
+
+        // ===== ОРГАНІЗАТОРИ ТУРНІРУ: ОКРЕМІ ПЛАШКИ (суддя, оператор, коментатор…) =====
+        (function crewInit() {
+            const tab = document.getElementById('tab-tournament'); if (!tab) return;
+            const ROLES = ['Суддя', 'Головний суддя', 'Суддя на лінії', 'Оператор', 'Коментатор', 'Організатор', 'Директор турніру', 'Відеоарбітр', 'Лікар', 'Волонтер', 'Режисер'];
+            let d = { list: [{ role: 'Суддя', name: '', sub: '', photo: '' }], sec: 8, th: 'dark', size: 100, pos: 'left', x: 0, y: 0 }, loaded = false, dirty = 0, timer;
+            const inp = 'width:100%; padding:6px; border-radius:6px; border:1px solid #444; background:#222; color:#fff; box-sizing:border-box;';
+            const card = document.createElement('div'); card.id = 'crew-card'; card.style.cssText = 'display:none; flex-direction:column; gap:8px;';
+            const head = document.createElement('button'); head.type = 'button'; head.className = 'tcol-head'; head.innerHTML = '<span>🎙 Організатори турніру — плашки (суддя, оператор…)</span><span class="tcol-arrow">▸</span>';
+            head.onclick = () => { const o = card.style.display === 'none'; card.style.display = o ? 'flex' : 'none'; head.classList.toggle('open', o); };
+            tab.appendChild(head); tab.appendChild(card); setTimeout(() => card.classList.add('card'), 0);
+            const esc = x => String(x == null ? '' : x).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+            const sel = (k, o, v) => '<select data-s="' + k + '" style="' + inp + '">' + o.map(a => '<option value="' + a[0] + '"' + (String(v) === a[0] ? ' selected' : '') + '>' + a[1] + '</option>').join('') + '</select>';
+            function draw() {
+                card.innerHTML = '<datalist id="crew-roles">' + ROLES.map(r => '<option value="' + r + '">').join('') + '</datalist>' +
+                    '<div style="font-size:11px; color:#aaa;">Для кожної людини — посада, ім’я і (за бажанням) фото. Кнопка ▶ показує плашку на оверлеї поточного корту на задану кількість секунд.</div>' +
+                    d.list.map((it, i) => '<div class="crew-row" data-i="' + i + '" style="display:flex; flex-direction:column; gap:5px; border:1px solid #333; border-radius:8px; padding:8px; background:#161616;">' +
+                        '<div style="display:flex; gap:6px;"><input list="crew-roles" data-f="role" placeholder="Посада" value="' + esc(it.role) + '" style="' + inp + ' flex:1;"><input data-f="name" placeholder="Ім’я Прізвище" value="' + esc(it.name) + '" style="' + inp + ' flex:2;"></div>' +
+                        '<input data-f="sub" placeholder="Додатково (місто, категорія…) — необов’язково" value="' + esc(it.sub) + '" style="' + inp + '">' +
+                        '<div style="display:flex; gap:6px; align-items:center;">' + (it.photo ? '<img src="' + esc(it.photo) + '" style="width:34px; height:34px; border-radius:6px; object-fit:cover;">' : '') +
+                        '<input type="file" accept="image/*" data-ph style="flex:1; font-size:11px; min-width:0;">' + (it.photo ? '<button type="button" class="btn btn-gray" data-act="nophoto" style="padding:4px 8px !important; font-size:11px !important;">✕ фото</button>' : '') +
+                        '<button type="button" class="btn btn-green" data-act="show" style="padding:6px 10px !important; font-size:12px !important;">▶ Показати</button>' +
+                        '<button type="button" class="btn btn-red" data-act="del" style="padding:6px 10px !important; font-size:12px !important;">🗑</button></div></div>').join('') +
+                    '<div style="display:flex; gap:6px; flex-wrap:wrap;"><button type="button" class="btn btn-gray" data-act="add" style="flex:1;">➕ Додати людину</button><button type="button" class="btn btn-green" data-act="all" style="flex:1;">▶ Показати всіх (до 4)</button><button type="button" class="btn btn-red" data-act="hide" style="flex:1;">■ Сховати</button></div>' +
+                    '<div class="row"><span style="font-size:11px; color:#ccc;">Показувати, секунд:</span><input type="number" min="2" max="120" data-s="sec" value="' + d.sec + '" style="' + inp + ' max-width:90px;"></div>' +
+                    '<div class="row"><span style="font-size:11px; color:#ccc;">Тема:</span>' + sel('th', [['dark', 'Чорна / золото'], ['green', 'Чорно-зелена'], ['blue', 'Нічна синя'], ['red', 'Чорна / червона'], ['white', 'Біла'], ['purple', 'Фіолетова']], d.th) + '</div>' +
+                    '<div class="row"><span style="font-size:11px; color:#ccc;">Сторона:</span>' + sel('pos', [['left', 'Зліва знизу'], ['right', 'Справа знизу']], d.pos) + '</div>' +
+                    '<div class="row"><span style="font-size:11px; color:#ccc;">Розмір: <b>' + d.size + '%</b></span><input type="range" data-s="size" min="50" max="200" step="5" value="' + d.size + '"></div>' +
+                    '<div class="row"><span style="font-size:11px; color:#ccc;">Зсув по горизонталі: <b>' + d.x + '</b></span><input type="range" data-s="x" min="-30" max="30" step="1" value="' + d.x + '"></div>' +
+                    '<div class="row"><span style="font-size:11px; color:#ccc;">Зсув по вертикалі (вгору +): <b>' + d.y + '</b></span><input type="range" data-s="y" min="-12" max="60" step="1" value="' + d.y + '"></div>';
+            }
+            function save() { try { set(ref(db, 'padel/courts/_crew'), d); } catch (e) {} }
+            const later = () => { dirty = Date.now(); clearTimeout(timer); timer = setTimeout(save, 600); };
+            function push(items) {
+                if (!items.length) return;
+                state.crew = { ts: Date.now(), sec: Math.max(2, parseFloat(d.sec) || 8), th: d.th, size: d.size, pos: d.pos, x: d.x, y: d.y, items: items.slice(0, 4).map(it => ({ role: it.role, name: it.name, sub: it.sub, photo: it.photo })) };
+                set(matchRef, state);
+            }
+            card.addEventListener('input', e => {
+                const t = e.target, r = t.closest('.crew-row');
+                if (r && t.dataset.f) { d.list[+r.dataset.i][t.dataset.f] = t.value; later(); }
+                else if (t.dataset.s) { const k = t.dataset.s; d[k] = (t.type === 'range' || t.type === 'number') ? parseFloat(t.value) || 0 : t.value; if (t.type === 'range') { const b = t.parentElement.querySelector('b'); if (b) b.textContent = k === 'size' ? d.size + '%' : d[k]; } later(); }
+            });
+            card.addEventListener('change', e => {
+                const t = e.target, r = t.closest('.crew-row');
+                if (t.dataset.s && t.tagName === 'SELECT') { d[t.dataset.s] = t.value; later(); }
+                if (r && t.hasAttribute('data-ph') && t.files && t.files[0]) {
+                    const i = +r.dataset.i, rd = new FileReader();
+                    rd.onload = () => { const im = new Image(); im.onload = () => { const k = Math.min(1, 240 / Math.max(im.width, im.height)), cv = document.createElement('canvas'); cv.width = Math.max(1, Math.round(im.width * k)); cv.height = Math.max(1, Math.round(im.height * k)); cv.getContext('2d').drawImage(im, 0, 0, cv.width, cv.height); d.list[i].photo = cv.toDataURL('image/jpeg', 0.82); draw(); later(); }; im.src = rd.result; };
+                    rd.readAsDataURL(t.files[0]);
+                }
+            });
+            card.addEventListener('click', e => {
+                const b = e.target.closest('[data-act]'); if (!b) return; const r = b.closest('.crew-row'), i = r ? +r.dataset.i : -1, a = b.dataset.act;
+                if (a === 'add') { d.list.push({ role: 'Суддя', name: '', sub: '', photo: '' }); draw(); later(); }
+                else if (a === 'del') { d.list.splice(i, 1); if (!d.list.length) d.list.push({ role: 'Суддя', name: '', sub: '', photo: '' }); draw(); later(); }
+                else if (a === 'nophoto') { d.list[i].photo = ''; draw(); later(); }
+                else if (a === 'show') push([d.list[i]].filter(x => x.name || x.role));
+                else if (a === 'all') push(d.list.filter(x => x.name));
+                else if (a === 'hide') { state.crew = { ts: 0 }; set(matchRef, state); }
+            });
+            draw();
+            const apply = v => { if (card.contains(document.activeElement) || Date.now() - dirty < 3000) return; d = Object.assign({}, d, v); if (!Array.isArray(d.list) || !d.list.length) d.list = [{ role: 'Суддя', name: '', sub: '', photo: '' }]; draw(); };
+            onValue(ref(db, 'padel/courts/_crew'), snap => { const v = snap.val(); loaded = true; if (v) apply(v); }, () => { loaded = true; });
+        })();
+
         // ===== РЕАКЦІЇ ЯК НА YOUTUBE (padel/reactions) =====
         (function rxInit() {
             const tab = document.getElementById('tab-tournament'); if (!tab) return;
@@ -5444,7 +5513,7 @@ function __clearTournamentName() {
             const tab = document.getElementById('tab-tournament'); if (!tab) return;
             const LS = (k, d) => { try { const v = localStorage.getItem(k); return v === null ? d : v; } catch (e) { return d; } };
             const LSset = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
-            const PERCOURT = ['tsL1', 'tsL2', 'tsG1', 'tsG2', 'tsLbg', 'tsLfg', 'tsOn', 'tsA', 'tsB', 'tsBg', 'tsFg', 'tournamentStage', 'stageTextColor', 'stageOffsetX', 'stageOffsetY', 'stageFontSize', 'stageBgColor', 'showBoardPromoPanel', 'boardPromoLines', 'promoPosX', 'promoPosY'];   // плашка «Стадія турніру» та інфо-панель — тільки для поточного корту, не розсилаються на інші
+            const PERCOURT = ['crew', 'tsL1', 'tsL2', 'tsG1', 'tsG2', 'tsLbg', 'tsLfg', 'tsOn', 'tsA', 'tsB', 'tsBg', 'tsFg', 'tournamentStage', 'stageTextColor', 'stageOffsetX', 'stageOffsetY', 'stageFontSize', 'stageBgColor', 'showBoardPromoPanel', 'boardPromoLines', 'promoPosX', 'promoPosY'];   // плашка «Стадія турніру» та інфо-панель — тільки для поточного корту, не розсилаються на інші
             const POS = ['scale', 'posX', 'posY'];   // положення й масштаб табла рахунку — окремо для кожного корту (за бажанням синхронізуються)
             let auto = LS('csAuto', '1') !== '0', withPos = LS('csPos', '0') === '1', last = {}, base = false, pushT = null, busy = false, conn = 0;
             const keys = () => { let k = []; try { k = settingKeys(); } catch (e) {} const skip = new Set(TS_CONTENT_KEYS.concat(withPos ? [] : POS, PERCOURT)); return k.filter(x => !skip.has(x)); };
@@ -8237,6 +8306,15 @@ const h2 = tab.querySelector('h2'); if (h2) { const sw = document.createElement(
                 // Для звичайного користувача (без ?admin=1) — ховаємо смеш / від сітки / Por Tres / Por Cuatro / Dormilona та чекбокси анімації/текстів
                 document.getElementById('action-grid-admin').style.display = 'none';
                 document.getElementById('action-toggles-admin').style.display = 'none';
+                if (!isHelper) {
+                    document.body.classList.add('user');
+                    const markUser = () => ['p1-name-input', 'mode-americano-checkbox', 'deuce-classic', 'board-theme-selector'].forEach(id => {
+                        let e = document.getElementById(id);
+                        while (e && e.parentElement && e.parentElement.id !== 'settings-modal' && !(e.parentElement.parentElement && e.parentElement.parentElement.id === 'settings-modal')) e = e.parentElement;
+                        if (e) { e.classList.add('hk'); const hd = e.previousElementSibling; if (hd && hd.classList.contains('tcol-head')) hd.classList.add('hk'); }
+                    });
+                    let n = 0; markUser(); const iv = setInterval(() => { markUser(); if (++n > 30) clearInterval(iv); }, 1000);
+                }
             }
         });
         // ===== ПРИБИРАННЯ ФОНУ / ХРОМАКЕЙ ДЛЯ ЛОГОТИПІВ І ЗОБРАЖЕНЬ =====
