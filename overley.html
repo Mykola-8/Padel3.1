@@ -1083,6 +1083,82 @@
         .pr-colh.p { padding-right: 16px; gap: 0; } .pr-colh.p .rt { width: 6.8em; margin-right: .8em; } .pr-colh.p .dl { width: 5.3em; }
         .pr-colh.t .rt { width: 6.8em; margin-right: .8em; } .pr-colh.t .dl { width: 5.3em; margin-right: 5em; }
         .pr-pg { text-align: center; font-size: .55em; opacity: .6; font-weight: 700; letter-spacing: .1em; }
+
+        /* ===== Табло «М'ячі турніру» ===== */
+        .bl-wrap { position: fixed; left: 50%; top: 50%; width: 1920px; height: 1080px; transform-origin: center center; z-index: 10004; pointer-events: none; opacity: 0; visibility: hidden; transition: opacity .6s ease, visibility 0s linear .6s; font-family: 'Montserrat', 'Arial Black', sans-serif; }
+        .bl-wrap.on { opacity: 1; visibility: visible; transition: opacity .4s ease; }
+        .bl-board { --bl-t: translate(-50%, -50%) scale(var(--bl-sc, 1)); position: absolute; left: calc(var(--bl-x, 50) * 1%); top: calc(var(--bl-y, 50) * 1%); transform: var(--bl-t); box-sizing: border-box; width: var(--bl-w, max-content); max-width: 1860px; display: flex; align-items: center; gap: 44px; padding: var(--bl-pad, 40px); border-radius: var(--bl-rad, 32px); background: var(--bl-bg, rgba(11,18,38,.88)); border: var(--bl-bw, 0px) solid var(--bl-bc, #f5c542); box-shadow: var(--bl-sh, 0 18px 60px rgba(0,0,0,.45)); }
+        .bl-board.in-fade { animation: blInFade var(--bl-dur, .9s) ease both; }
+        .bl-board.in-slideUp { animation: blInUp var(--bl-dur, .9s) cubic-bezier(.2,.85,.25,1) both; }
+        .bl-board.in-slideDown { animation: blInDown var(--bl-dur, .9s) cubic-bezier(.2,.85,.25,1) both; }
+        .bl-board.in-slideLeft { animation: blInLeft var(--bl-dur, .9s) cubic-bezier(.2,.85,.25,1) both; }
+        .bl-board.in-slideRight { animation: blInRight var(--bl-dur, .9s) cubic-bezier(.2,.85,.25,1) both; }
+        .bl-board.in-zoom { animation: blInZoom var(--bl-dur, .9s) cubic-bezier(.2,.9,.3,1.2) both; }
+        .bl-board.in-flipX { animation: blInFlip var(--bl-dur, .9s) cubic-bezier(.2,.85,.25,1) both; }
+        @keyframes blInFade { from { opacity: 0; } to { opacity: 1; } }
+        @keyframes blInUp { from { opacity: 0; transform: var(--bl-t) translateY(160px); } to { opacity: 1; transform: var(--bl-t); } }
+        @keyframes blInDown { from { opacity: 0; transform: var(--bl-t) translateY(-160px); } to { opacity: 1; transform: var(--bl-t); } }
+        @keyframes blInLeft { from { opacity: 0; transform: var(--bl-t) translateX(-300px); } to { opacity: 1; transform: var(--bl-t); } }
+        @keyframes blInRight { from { opacity: 0; transform: var(--bl-t) translateX(300px); } to { opacity: 1; transform: var(--bl-t); } }
+        @keyframes blInZoom { from { opacity: 0; transform: var(--bl-t) scale(.4); } to { opacity: 1; transform: var(--bl-t); } }
+        @keyframes blInFlip { from { opacity: 0; transform: var(--bl-t) perspective(1200px) rotateX(90deg); } to { opacity: 1; transform: var(--bl-t) perspective(1200px) rotateX(0); } }
+        .bl-imgs { flex: 0 0 auto; display: flex; align-items: center; justify-content: center; gap: var(--bl-ig, 8px); }
+        .bl-ib { width: var(--bl-is, 260px); height: var(--bl-is, 260px); display: flex; align-items: center; justify-content: center; }
+        .bl-ib img { max-width: 100%; max-height: 100%; object-fit: contain; display: block; filter: var(--bl-ish, drop-shadow(0 16px 18px rgba(0,0,0,.45))); }
+        .bl-ib.round img { border-radius: 50%; object-fit: cover; width: 100%; height: 100%; }
+        .bl-ib { animation-duration: var(--bl-idur, 1.2s); animation-fill-mode: both; animation-delay: calc(var(--bl-d0, .3s) + var(--j, 0) * var(--bl-ist, .25s)); }
+        .bl-ii-pop .bl-ib { animation-name: blIPop; animation-timing-function: cubic-bezier(.2,1.4,.4,1); }
+        .bl-ii-roll .bl-ib { animation-name: blIRoll; animation-timing-function: cubic-bezier(.2,.8,.3,1); }
+        .bl-ii-drop .bl-ib { animation-name: blIDrop; animation-timing-function: cubic-bezier(.3,0,.7,1); }
+        .bl-ii-zoom .bl-ib { animation-name: blIZoom; animation-timing-function: cubic-bezier(.2,.85,.25,1); }
+        .bl-ii-spin .bl-ib { animation-name: blISpin; animation-timing-function: cubic-bezier(.2,.85,.25,1); }
+        .bl-ii-fade .bl-ib { animation-name: blIFade; }
+        .bl-ii-slide .bl-ib { animation-name: blISlide; animation-timing-function: cubic-bezier(.2,.85,.25,1); }
+        @keyframes blIPop { 0% { transform: scale(0); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
+        @keyframes blIRoll { 0% { transform: translateX(-900px) rotate(-900deg); opacity: 0; } 15% { opacity: 1; } 100% { transform: none; opacity: 1; } }
+        @keyframes blIDrop { 0% { transform: translateY(-800px); opacity: 0; } 15% { opacity: 1; } 55% { transform: translateY(0); } 70% { transform: translateY(-110px); } 85% { transform: translateY(0); } 93% { transform: translateY(-30px); } 100% { transform: translateY(0); opacity: 1; } }
+        @keyframes blIZoom { 0% { transform: scale(2.6); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
+        @keyframes blISpin { 0% { transform: rotate(-360deg) scale(0); opacity: 0; } 100% { transform: none; opacity: 1; } }
+        @keyframes blIFade { from { opacity: 0; } to { opacity: 1; } }
+        @keyframes blISlide { 0% { transform: translateX(260px); opacity: 0; } 100% { transform: none; opacity: 1; } }
+        .bl-ib img { animation-duration: var(--bl-fxd, 3s); animation-iteration-count: infinite; animation-delay: calc(var(--bl-d0, .3s) + 1.2s); }
+        .bl-fx-float .bl-ib img { animation-name: blFxFloat; animation-timing-function: ease-in-out; }
+        .bl-fx-spin .bl-ib img { animation-name: blFxSpin; animation-timing-function: linear; }
+        .bl-fx-bounce .bl-ib img { animation-name: blFxBounce; animation-timing-function: cubic-bezier(.3,0,.7,1); }
+        .bl-fx-pulse .bl-ib img { animation-name: blFxPulse; animation-timing-function: ease-in-out; }
+        .bl-fx-swing .bl-ib img { animation-name: blFxSwing; animation-timing-function: ease-in-out; }
+        @keyframes blFxFloat { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-18px); } }
+        @keyframes blFxSpin { to { transform: rotate(360deg); } }
+        @keyframes blFxBounce { 0%,100% { transform: translateY(0) scale(1.06,.94); } 45% { transform: translateY(-70px) scale(1,1); } 55% { transform: translateY(-70px) scale(1,1); } }
+        @keyframes blFxPulse { 0%,100% { transform: scale(1); } 50% { transform: scale(1.1); } }
+        @keyframes blFxSwing { 0%,100% { transform: rotate(-9deg); } 50% { transform: rotate(9deg); } }
+        .bl-txt { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 14px; align-items: var(--bl-ai, flex-start); text-align: var(--bl-al, left); }
+        .bl-k { font-size: var(--bl-ks, 26px); color: var(--bl-kc, #f5c542); font-weight: 800; letter-spacing: .26em; text-transform: uppercase; line-height: 1.15; }
+        .bl-b { font-size: var(--bl-bs, 92px); color: var(--bl-tc, #fff); font-weight: 900; line-height: 1.02; white-space: pre-wrap; }
+        .bl-s { font-size: var(--bl-ss, 36px); color: var(--bl-sc2, #dbe4ff); font-weight: 600; line-height: 1.25; white-space: pre-wrap; }
+        .bl-line { height: 5px; width: 40%; border-radius: 3px; background: var(--bl-lc, #f5c542); transform-origin: var(--bl-lo, 0%) 50%; animation: blLine .7s ease both; animation-delay: calc(var(--bl-d0, .3s) + .2s); }
+        @keyframes blLine { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+        .bl-logo { height: var(--bl-ls, 110px); display: flex; align-items: center; }
+        .bl-logo img { height: 100%; width: auto; max-width: 520px; object-fit: contain; display: block; }
+        .bl-logo.corner { position: absolute; right: 28px; top: 22px; height: calc(var(--bl-ls, 110px) * .7); }
+        .bl-logo { animation-duration: .9s; animation-fill-mode: both; animation-delay: calc(var(--bl-d0, .3s) + .1s); }
+        .bl-la-pop { animation-name: blLPop; animation-timing-function: cubic-bezier(.2,1.4,.4,1); }
+        .bl-la-spin { animation-name: blLSpin; animation-timing-function: cubic-bezier(.2,.85,.25,1); }
+        .bl-la-fade { animation-name: blIFade; }
+        .bl-la-pulse { animation: blLPop .9s both, blFxPulse 2.4s ease-in-out infinite 1.4s; animation-delay: calc(var(--bl-d0, .3s) + .1s), calc(var(--bl-d0, .3s) + 1.4s); }
+        .bl-la-none { animation: none; }
+        @keyframes blLPop { 0% { transform: scale(0); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
+        @keyframes blLSpin { 0% { transform: rotateY(360deg) scale(.2); opacity: 0; } 100% { transform: none; opacity: 1; } }
+        .bl-w { display: inline-block; white-space: nowrap; }
+        .bl-ch { display: inline-block; white-space: pre; opacity: 0; animation-duration: var(--bl-td, .5s); animation-fill-mode: both; animation-delay: calc(var(--bl-d0, .3s) + var(--i, 0) * var(--bl-st, .04s)); }
+        .bl-ta-rise .bl-ch { animation-name: tnChRise; animation-timing-function: cubic-bezier(.2,.85,.25,1); }
+        .bl-ta-fade .bl-ch { animation-name: tnChFade; }
+        .bl-ta-type .bl-ch { animation-name: tnChType; animation-duration: .01s; }
+        .bl-ta-blur .bl-ch { animation-name: tnChBlur; }
+        .bl-ta-pop .bl-ch { animation-name: blChPop; animation-timing-function: cubic-bezier(.2,1.5,.4,1); }
+        @keyframes blChPop { from { opacity: 0; transform: scale(0) rotate(-20deg); } to { opacity: 1; transform: none; } }
+        .bl-board.noanim, .bl-board.noanim * { animation: none !important; } .bl-board.noanim .bl-ch { opacity: 1 !important; }
+        .bl-fx-glowT .bl-b { text-shadow: 0 0 .25em var(--bl-kc, #f5c542); }
         .tn-wrap { position: fixed; left: 50%; top: 50%; width: 1920px; height: 1080px; transform-origin: center center; z-index: 10004; pointer-events: none; opacity: 0; visibility: hidden; transition: opacity .6s ease, visibility 0s linear .6s; font-family: 'Montserrat', 'Arial Black', sans-serif; }
         .tn-wrap.on { opacity: 1; visibility: visible; transition: opacity .4s ease; }
         .tn-board { position: absolute; left: calc(var(--tn-x, 50) * 1%); top: calc(var(--tn-y, 50) * 1%); transform: translate(-50%, -50%) scale(var(--tn-sc, 1)); box-sizing: border-box; width: var(--tn-w, max-content); max-width: 1860px; display: flex; align-items: center; gap: 34px; padding: var(--tn-pad, 36px); border-radius: var(--tn-rad, 28px); background: var(--tn-bg, rgba(11,18,38,.85)); border: var(--tn-bw, 0px) solid var(--tn-bc, #f5c542); box-shadow: var(--tn-sh, none); text-align: var(--tn-al, center); }
@@ -3115,6 +3191,7 @@
     <div class="pr-wrap" id="pr-wrap"><div class="pr-board" id="pr-board"></div></div>
     <div class="wn-wrap" id="wn-wrap"><div class="wn-board" id="wn-board"></div></div>
     <div class="tn-wrap" id="tn-wrap"><div class="tn-board" id="tn-board"></div></div>
+    <div class="bl-wrap" id="bl-wrap"><div class="bl-board" id="bl-board"></div></div>
     <div class="rs-wrap" id="rs-wrap"><div class="rs-board" id="rs-board"><div class="rs-top"><div class="rs-title" id="rs-title"></div><div class="rs-info" id="rs-info"></div></div><div class="rs-head" id="rs-head"></div><div class="rs-list" id="rs-list"></div></div></div>
     <div class="rl-wrap" id="rl-wrap"><div class="rl-dim"></div><div class="rl-box"><div class="rl-title" id="rl-title"></div><div class="rl-view" id="rl-view"><div class="rl-body" id="rl-body"></div></div></div></div>
     <div class="cr-wrap" id="cr-wrap"><div class="cr-bg"></div><div class="cr-fade"><div class="cr-scroll"></div></div></div>
@@ -4971,7 +5048,7 @@
             onValue(ref(db, 'padel/spcard'), s => { spc.gcfg = s.val(); apply(spc, src(spc)); }, () => { spc.gcfg = null; });
             // резерв: якщо база не дозволяє padel/crew чи padel/spcard, налаштування лежать у стані корту
             const mirror = (o, v) => { const j = v ? JSON.stringify(v.ts || 0) + JSON.stringify(v.show) + JSON.stringify(v.rows || v.items || '') : ''; if (o.mj === j) return; o.mj = j; o.mcfg = v || null; apply(o, src(o)); };
-            window.__tcMirror = (st) => { if (!st) return; mirror(crew, st.crewCfg); mirror(spc, st.spcardCfg); try { TT.setMirror(st); } catch (e) {} try { window.__crMirror && window.__crMirror(st); } catch (e) {} try { window.__rlMirror && window.__rlMirror(st); } catch (e) {} try { window.__rmMirror && window.__rmMirror(st); } catch (e) {} try { window.__scMirror && window.__scMirror(st); window.__rsMirror && window.__rsMirror(st); } catch (e) {} try { window.__ciMirror && window.__ciMirror(st); } catch (e) {} try { window.__tnMirror && window.__tnMirror(st); } catch (e) {} try { window.__mtMirror && window.__mtMirror(st); } catch (e) {} try { window.__mbMirror && window.__mbMirror(st); } catch (e) {} try { window.__annMirror && window.__annMirror(st); } catch (e) {} try { window.__gtMirror && window.__gtMirror(st); } catch (e) {} try { window.__wxMirror && window.__wxMirror(st); } catch (e) {} try { window.__f3Mirror && window.__f3Mirror(st); } catch (e) {} try { window.__stMirror && window.__stMirror(st); } catch (e) {} try { window.__cbMirror && window.__cbMirror(st); } catch (e) {} };
+            window.__tcMirror = (st) => { if (!st) return; mirror(crew, st.crewCfg); mirror(spc, st.spcardCfg); try { TT.setMirror(st); } catch (e) {} try { window.__crMirror && window.__crMirror(st); } catch (e) {} try { window.__rlMirror && window.__rlMirror(st); } catch (e) {} try { window.__rmMirror && window.__rmMirror(st); } catch (e) {} try { window.__scMirror && window.__scMirror(st); window.__rsMirror && window.__rsMirror(st); } catch (e) {} try { window.__ciMirror && window.__ciMirror(st); } catch (e) {} try { window.__tnMirror && window.__tnMirror(st); } catch (e) {} try { window.__blMirror && window.__blMirror(st); } catch (e) {} try { window.__mtMirror && window.__mtMirror(st); } catch (e) {} try { window.__mbMirror && window.__mbMirror(st); } catch (e) {} try { window.__annMirror && window.__annMirror(st); } catch (e) {} try { window.__gtMirror && window.__gtMirror(st); } catch (e) {} try { window.__wxMirror && window.__wxMirror(st); } catch (e) {} try { window.__f3Mirror && window.__f3Mirror(st); } catch (e) {} try { window.__stMirror && window.__stMirror(st); } catch (e) {} try { window.__cbMirror && window.__cbMirror(st); } catch (e) {} };
             onValue(ref(db, 'padel/tournTheme'), s => { try { TT.setGlobal(s.val()); } catch (e) {} }, () => {});
             setInterval(() => { [crew, spc].forEach(o => { const v = visible(o); if (v !== o.shown) setVis(o, v); }); }, 500);
             window.addEventListener('resize', () => { look(crew); look(spc); });
@@ -6189,7 +6266,7 @@
             const wrap = document.getElementById('rm-wrap'); if (!wrap) return {};
             const board = document.getElementById('rm-board'), titleEl = document.getElementById('rm-title'), list = document.getElementById('rm-list');
             const courtNum = parseInt((String(databasePath).match(/court_(\d+)/) || [0, 1])[1]) || 1;
-            let cfg = {}, gcfg = null, mcfg = null, mj = '', running = false, lastTs = 0, endT = null, sig = '', tsig = '', timers = [], replayT = null;
+            let cfg = {}, gcfg = null, mcfg = null, mj = '', running = false, lastTs = 0, endT = null, sig = '', tsig = '', timers = [], replayT = null, phase = '';
             const g = (v, d) => (v === undefined || v === null || v === '') ? d : v;
             const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
             const arr = x => Array.isArray(x) ? x : (x && typeof x === 'object' ? Object.values(x) : []);
@@ -6240,6 +6317,7 @@
                     timers.push(setTimeout(() => els.forEach(x => { const to = parseInt(x.dataset.to) || 0; countTo(x, 0, to, dur, x.classList.contains('rr-d') ? fm : String); }), 450 + j * 350));
                 });
             }
+            const sigOf = () => JSON.stringify([cfg.title, cfg.textSize, cfg.maxRows, cfg.showArrow, cfg.upper, cfg.anim, cfg.logo, cfg.logoSize, cfg.mode, cfg.res, cfg.cols, cfg.resTheme, cfg.width, cfg.scale]);
             const rh = () => Math.round(74 * Math.max(40, Math.min(250, num(cfg.textSize, 100))) / 100);
             function order(a, sort) { const r = a.slice(); if (sort) r.sort((x, y) => (y.r - x.r) || (x.i - y.i)); return r; }
             function model() {
@@ -6264,7 +6342,7 @@
                 if (rtEl) rtEl.textContent = it.r;
             }
             function build() {
-                clearT(); look(); if (cfg.mode === 'results') { buildRes(); return; } { const lg = document.getElementById('rm-logo'), rk0 = ((lastKnownState || {}).teamRanking) || {}, src = String(g(cfg.logo, '') || rk0.logoL || '').trim(); if (lg) { if (src) { if (lg.getAttribute('src') !== src) lg.src = src; lg.classList.remove('off'); } else { lg.classList.add('off'); } wrap.style.setProperty('--rm-ls', Math.max(30, Math.min(250, num(cfg.logoSize, 100))) / 100); } } titleEl.textContent = mTitle(); titleEl.style.display = titleEl.textContent ? '' : 'none';
+                clearT(); look(); if (cfg.mode === 'results') { buildRes(); if (cfg.seq && arr(cfg.items).length) timers.push(setTimeout(() => { phase = 'rank'; cfg = Object.assign({}, cfg, { mode: 'rank' }); sig = sigOf(); build(); const hh = num(cfg.seqHold, 14); clearTimeout(endT); if (hh > 0) endT = setTimeout(() => { wrap.classList.remove('on'); running = false; clearT(); }, (hh + arr(cfg.items).length * 0.15 + num(cfg.delay, 1.2) + num(cfg.dur, 1.6)) * 1000); }, Math.max(2, num(cfg.seqRes, 8)) * 1000)); return; } { const lg = document.getElementById('rm-logo'), rk0 = ((lastKnownState || {}).teamRanking) || {}, src = String(g(cfg.logo, '') || rk0.logoL || '').trim(); if (lg) { if (src) { if (lg.getAttribute('src') !== src) lg.src = src; lg.classList.remove('off'); } else { lg.classList.add('off'); } wrap.style.setProperty('--rm-ls', Math.max(30, Math.min(250, num(cfg.logoSize, 100))) / 100); } } titleEl.textContent = mTitle(); titleEl.style.display = titleEl.textContent ? '' : 'none';
                 const m = model(), maxR = Math.max(1, Math.min(60, Math.round(num(cfg.maxRows, 12)))), rows = Math.max(1, Math.min(maxR, m.length));
                 list.style.height = (rows * rh()) + 'px'; { const ch = document.getElementById('rm-colhead'); if (ch) ch.style.display = m.some(it => it.delta) ? '' : 'none'; }
                 if (!m.length) { list.style.height = 'auto'; list.innerHTML = '<div class="rm-empty">Додайте команди на пульті (Результати матчів)</div>'; tsig = ''; return; }
@@ -6280,16 +6358,87 @@
             }
             const visibleNow = () => { const ct = g(cfg.court, 'all'); return !!cfg.show && __ctOk(ct, courtNum); };
             function apply(c) {
-                cfg = window.__pvE('rm', c) || {}; look();
+                cfg = window.__pvE('rm', c) || {};
+                { const ts0 = cfg.ts || 0; if (!running || ts0 !== lastTs) phase = ''; if (cfg.seq && cfg.mode === 'results' && phase === 'rank') cfg = Object.assign({}, cfg, { mode: 'rank' }); }
+                look();
                 const v = visibleNow(), ts = cfg.ts || 0;
                 if (v && (!running || ts !== lastTs)) {
                     lastTs = ts; running = true; sig = ''; build(); wrap.classList.add('on'); clearTimeout(endT);
                     const ah = num(cfg.autoHide, 0); if (ah > 0) endT = setTimeout(() => { wrap.classList.remove('on'); running = false; clearT(); }, ah * 1000);
                 } else if (!v && running) { running = false; wrap.classList.remove('on'); clearTimeout(endT); setTimeout(() => { if (!running) clearT(); }, 700); }
-                else if (v && running) { const s2 = JSON.stringify([cfg.title, cfg.textSize, cfg.maxRows, cfg.showArrow, cfg.upper, cfg.anim, cfg.logo, cfg.logoSize, cfg.mode, cfg.res, cfg.cols, cfg.resTheme, cfg.width, cfg.scale]); if (s2 !== sig) { sig = s2; build(); } }
+                else if (v && running) { const s2 = sigOf(); if (s2 !== sig) { sig = s2; build(); } }
             }
             onValue(ref(db, 'padel/rkmove'), s => { gcfg = s.val(); apply(gcfg || mcfg); }, () => { gcfg = null; }); window.__pvReg('rm', () => apply(gcfg || mcfg));
             window.__rmMirror = (st) => { const v = st && st.rkmCfg; const j = v ? JSON.stringify(v.ts || 0) + JSON.stringify(v.show) : ''; if (j === mj) return; mj = j; mcfg = v || null; if (!gcfg) apply(mcfg); };
+            window.addEventListener('resize', look);
+            return { apply };
+        })();
+
+        // ===== Табло «М'ячі турніру» (padel/balls): фото м'ячів, бренд, логотип, анімації =====
+        const BL = (function () {
+            const wrap = document.getElementById('bl-wrap'), board = document.getElementById('bl-board'); if (!wrap || !board) return {};
+            const courtNum = parseInt((String(databasePath).match(/court_(\d+)/) || [0, 1])[1]) || 1;
+            let cfg = {}, gcfg = null, ccfg = null, mcfg = null, mj = '', csig = '', endT = null, lastTs = 0, isOn = false, hidden = false;
+            const g = (v, d) => (v === undefined || v === null || v === '') ? d : v;
+            const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+            const num = (v, d) => { const n = parseFloat(v); return isFinite(n) ? n : d; };
+            const rgba = (hex, a) => { let h = String(hex || '#000000').replace('#', ''); if (h.length === 3) h = h.split('').map(x => x + x).join(''); const n = parseInt(h, 16) || 0; return 'rgba(' + ((n >> 16) & 255) + ',' + ((n >> 8) & 255) + ',' + (n & 255) + ',' + a + ')'; };
+            function look() { const k = Math.min(window.innerWidth / 1920, window.innerHeight / 1080); wrap.style.transform = 'translate(-50%, -50%) scale(' + k + ')'; }
+            function vars() {
+                const s = board.style, op = Math.max(0, Math.min(100, num(cfg.bgOp, 88))) / 100, w = num(cfg.width, 0);
+                const c1 = rgba(g(cfg.bgColor, '#0b1226'), op), c2 = rgba(g(cfg.bg2Color, '#1b2a5a'), op);
+                s.setProperty('--bl-bg', cfg.bgGrad === false ? c1 : 'linear-gradient(135deg, ' + c1 + ', ' + c2 + ')');
+                s.setProperty('--bl-x', Math.max(0, Math.min(100, num(cfg.x, 50)))); s.setProperty('--bl-y', Math.max(0, Math.min(100, num(cfg.y, 50))));
+                s.setProperty('--bl-sc', Math.max(20, Math.min(300, num(cfg.scale, 100))) / 100); s.setProperty('--bl-w', w > 0 ? w + 'px' : 'max-content');
+                s.setProperty('--bl-pad', num(cfg.pad, 40) + 'px'); s.setProperty('--bl-rad', num(cfg.radius, 32) + 'px');
+                s.setProperty('--bl-bw', num(cfg.bW, 0) + 'px'); s.setProperty('--bl-bc', g(cfg.bColor, '#f5c542'));
+                s.setProperty('--bl-sh', cfg.shadow === false ? 'none' : '0 18px 60px rgba(0,0,0,.45)');
+                const al = g(cfg.align, 'left'); s.setProperty('--bl-al', al); s.setProperty('--bl-ai', al === 'left' ? 'flex-start' : (al === 'right' ? 'flex-end' : 'center')); s.setProperty('--bl-lo', al === 'left' ? '0%' : (al === 'right' ? '100%' : '50%'));
+                s.setProperty('--bl-ks', num(cfg.kSize, 26) + 'px'); s.setProperty('--bl-bs', num(cfg.bSize, 92) + 'px'); s.setProperty('--bl-ss', num(cfg.sSize, 36) + 'px');
+                s.setProperty('--bl-kc', g(cfg.kColor, '#f5c542')); s.setProperty('--bl-tc', g(cfg.bColor2, '#ffffff')); s.setProperty('--bl-sc2', g(cfg.sColor, '#dbe4ff')); s.setProperty('--bl-lc', g(cfg.lineColor, '#f5c542'));
+                s.setProperty('--bl-ls', num(cfg.logoSize, 110) + 'px'); s.setProperty('--bl-is', num(cfg.imgSize, 260) + 'px'); s.setProperty('--bl-ig', num(cfg.imgGap, 8) + 'px');
+                s.setProperty('--bl-ish', cfg.imgShadow === false ? 'none' : 'drop-shadow(0 16px 18px rgba(0,0,0,.45))');
+                s.setProperty('--bl-dur', Math.max(0.1, num(cfg.dur, 0.9)) + 's'); s.setProperty('--bl-idur', Math.max(0.2, num(cfg.imgDur, 1.2)) + 's'); s.setProperty('--bl-ist', Math.max(0, num(cfg.imgStep, 0.25)) + 's'); s.setProperty('--bl-fxd', Math.max(0.4, num(cfg.fxDur, 3)) + 's');
+                s.setProperty('--bl-st', Math.max(0.004, Math.min(num(cfg.step, 0.04), 1.8 / Math.max(1, parseInt(board.dataset.cnt) || 1))) + 's'); s.setProperty('--bl-d0', Math.max(0, num(cfg.dur, 0.9) * 0.45) + 's');
+                const ip = g(cfg.imgPos, 'left'); s.flexDirection = ip === 'right' ? 'row-reverse' : (ip === 'top' ? 'column' : (ip === 'bottom' ? 'column-reverse' : 'row'));
+                board.className = 'bl-board' + (board.classList.contains('noanim') ? ' noanim' : '') + (board.dataset.in ? ' in-' + board.dataset.in : '') + ' bl-ta-' + g(cfg.textAnim, 'rise') + ' bl-ii-' + g(cfg.imgIn, 'drop') + ' bl-fx-' + g(cfg.imgFx, 'float') + (cfg.textGlow ? ' bl-fx-glowT' : '');
+            }
+            function split(txt, ctr) {
+                const mode = g(cfg.textAnim, 'rise');
+                return String(txt == null ? '' : txt).split('\n').map(line => {
+                    if (mode === 'none') return esc(line);
+                    if (mode === 'fade') return line.split(/(\s+)/).map(w => /^\s+$/.test(w) ? w : (w ? '<span class="bl-w"><span class="bl-ch" style="--i:' + (ctr.i++) + '">' + esc(w) + '</span></span>' : '')).join('');
+                    return line.split(/(\s+)/).map(w => /^\s+$/.test(w) ? w : (w ? '<span class="bl-w">' + Array.from(w).map(ch => '<span class="bl-ch" style="--i:' + (ctr.i++) + '">' + esc(ch) + '</span>').join('') + '</span>' : '')).join('');
+                }).join('<br>');
+            }
+            function content(noanim) {
+                const ctr = { i: 0 }, imgs = [cfg.img1, cfg.img2, cfg.img3].map(x => String(x || '').trim()).filter(Boolean).slice(0, Math.max(1, Math.min(3, parseInt(cfg.imgCount) || 3)));
+                const k = String(cfg.kicker || '').trim(), b = String(cfg.brand || '').trim(), sb = String(cfg.sub || '').trim(), logo = String(cfg.logo || '').trim(), lp = g(cfg.logoPos, 'top'), la = g(cfg.logoAnim, 'pop');
+                const lg = (logo && lp !== 'none') ? '<div class="bl-logo bl-la-' + esc(la) + (lp === 'corner' ? ' corner' : '') + '"><img src="' + esc(logo) + '" alt=""></div>' : '';
+                let h = '';
+                if (imgs.length) h += '<div class="bl-imgs">' + imgs.map((u, j) => '<div class="bl-ib' + (cfg.imgRound ? ' round' : '') + '" style="--j:' + j + '"><img src="' + esc(u) + '" alt=""></div>').join('') + '</div>';
+                h += '<div class="bl-txt">' + (lp === 'top' ? lg : '') + (k ? '<div class="bl-k">' + split(k, ctr) + '</div>' : '') + (b ? '<div class="bl-b">' + split(b, ctr) + '</div>' : '') +
+                    (cfg.lineOn !== false && b && sb ? '<div class="bl-line"></div>' : '') + (sb ? '<div class="bl-s">' + split(sb, ctr) + '</div>' : '') + (lp === 'bottom' ? lg : '') + '</div>' + (lp === 'corner' ? lg : '');
+                board.classList.toggle('noanim', !!noanim); board.dataset.cnt = ctr.i; board.innerHTML = h;
+            }
+            const visibleNow = () => { const ct = g(cfg.court, 'all'); return !!cfg.show && __ctOk(ct, courtNum); };
+            function playIn() { board.dataset.in = g(cfg.anim, 'slideUp') === 'none' ? '' : g(cfg.anim, 'slideUp'); board.classList.remove('noanim'); vars(); void board.offsetWidth; }
+            function apply(c) {
+                cfg = c || {}; look();
+                const v = visibleNow(), ts = cfg.ts || 0;
+                if (v) {
+                    if (ts !== lastTs) { hidden = false; }
+                    if (hidden) { wrap.classList.remove('on'); isOn = false; return; }
+                    const sig = JSON.stringify([cfg.kicker, cfg.brand, cfg.sub, cfg.logo, cfg.logoPos, cfg.logoAnim, cfg.lineOn, cfg.textAnim, cfg.img1, cfg.img2, cfg.img3, cfg.imgCount, cfg.imgRound, cfg.imgIn, cfg.imgFx, cfg.imgPos]);
+                    const replay = !isOn || ts !== lastTs;
+                    if (replay) { board.dataset.in = ''; vars(); board.classList.remove('noanim'); content(false); playIn(); clearTimeout(endT); const ah = num(cfg.autoHide, 0); if (ah > 0) endT = setTimeout(() => { hidden = true; wrap.classList.remove('on'); isOn = false; }, ah * 1000 + 700); }
+                    else { if (sig !== csig) content(true); vars(); }
+                    csig = sig; lastTs = ts; wrap.classList.add('on'); isOn = true;
+                } else { wrap.classList.remove('on'); isOn = false; hidden = false; clearTimeout(endT); lastTs = cfg.ts || lastTs; }
+            }
+            onValue(ref(db, 'padel/balls'), s => { gcfg = s.val(); apply(gcfg || ccfg || mcfg); }, () => { gcfg = null; });
+            onValue(ref(db, 'padel/courts/_balls'), s => { ccfg = s.val(); try { apply(gcfg || ccfg || mcfg); } catch (e) {} }, () => { ccfg = null; });
+            window.__blMirror = (st) => { const v = st && st.ballsCfg; const j = v ? JSON.stringify(v) : ''; if (j === mj) return; mj = j; mcfg = v || null; if (!gcfg && !ccfg) apply(mcfg); };
             window.addEventListener('resize', look);
             return { apply };
         })();
