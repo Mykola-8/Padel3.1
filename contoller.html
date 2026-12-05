@@ -1961,6 +1961,7 @@
         }
         window.__freshCourt = __freshCourt;
 
+        window.__fbSet = (p, v) => set(ref(db, p), v); window.__fbGet = async p => (await get(ref(db, p))).val();
         window.resetAllCourts = async function() {
             if (!await __ask("🔄 Скинути ВСІ 10 кортів до чистого стану?\n\nОчиститься на кожному корті: назви команд, рахунки, логотипи, зображення-заставки та анімації.")) return;
             if (!await __ask("Це незворотньо застосується одразу до всіх 10 кортів. Підтверджуєте?")) return;
@@ -1973,6 +1974,7 @@
             }
             Promise.all(writes).then(async () => {
                 await __say("✅ Усі 10 кортів скинуто до чистого стану.");
+                try { if (localStorage.getItem('padel_secdef_v1')) localStorage.setItem('padel_secdef_pending', '1'); } catch (e) {}
                 window.location.reload();
             }).catch((err) => {
                 __say("❌ Помилка під час скидання: " + err.message);
@@ -5937,7 +5939,7 @@ function __clearTournamentName() {
                         if (top3.length) { try { const o = {}, ts = Date.now(); top3.forEach(x => { o[x.p.slice(6)] = ts; }); await update(ref(db, 'padel/courts/_cleared'), o); bad = bad.filter(x => top3.indexOf(x) < 0); softN = top3.length; } catch (e) { } }
                     }
                     if (bad.length) { say('⚠️ Очищено: ' + (paths.length - bad.length) + ' з ' + paths.length + '. Не вдалося (правила Firebase забороняють запис):\n' + bad.map(x => x.p.replace('padel/', '')).join(', ') + '\n\nЦі розділи Firebase не дозволяє видаляти з пульта. Відкрийте Firebase Console → Realtime Database → Rules і дозвольте запис для padel (наприклад "padel": { ".read": true, ".write": true }), після чого натисніть очистку ще раз. Поки що вони лишаються в базі й можуть знову підтягнутись.', '#f66'); if (paths.length - bad.length > 0) setTimeout(() => location.reload(), 6000); return; }
-                    st('✅ Очищено розділів: ' + paths.length + (softN ? ' (' + softN + ' приховано — Firebase не дозволяє фізичне видалення, але на табло й у пульті вони порожні)' : '') + '. Перезавантажую пульт…', '#7c7'); setTimeout(() => location.reload(), 1500);
+                    try { window.__secdefAfterClear && window.__secdefAfterClear(); } catch (e0) {} st('✅ Очищено розділів: ' + paths.length + (softN ? ' (' + softN + ' приховано — Firebase не дозволяє фізичне видалення, але на табло й у пульті вони порожні)' : '') + '. Перезавантажую пульт…', '#7c7'); setTimeout(() => location.reload(), 1500);
                 } catch (e) { say('❌ Не вдалося очистити: ' + ((e && e.message) || e) + '\n(Якщо це PERMISSION_DENIED — правила Firebase забороняють видалення.)', '#f66'); }
             };
             q('#clr-go').onclick = () => run(false); window.__clrRun = run;
@@ -8890,6 +8892,90 @@ const h2 = tab.querySelector('h2'); if (h2) { const sw = document.createElement(
         initCourtConnection();
     </script>
 
+    <script>
+    // ===== НАЛАШТУВАННЯ ЗА ЗАМОВЧУВАННЯМ ДЛЯ КОЖНОГО РОЗДІЛУ =====
+    (function () {
+        const LSK = 'padel_secdef_v1', PEND = 'padel_secdef_pending', FBP = 'padel/courts/_secdefaults';
+        const EXC = /^(phb-card|pb-card|po-ui-upper|po-ui-lower|gr-ui|rdn-card|pado-card|pr-card|clr-card|bk-card|cs-card|sto-card|ic-ui|mascot-panel)$/;
+        const EXT = /назви команд|збереження|очищення|фотобаза|імпорт|фото-табло|синхронізація|категорія турніру/i;
+        const SKIPT = ['file', 'button', 'submit', 'reset', 'password', 'image'];
+        let store = { auto: true, secs: {} };
+        try { const j = JSON.parse(localStorage.getItem(LSK) || 'null'); if (j && j.secs) store = j; } catch (e) {}
+        const persist = () => { try { localStorage.setItem(LSK, JSON.stringify(store)); } catch (e) {} try { window.__fbSet && window.__fbSet(FBP, store); } catch (e) {} };
+        const fmt = t => { try { return new Date(t).toLocaleString('uk-UA', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }); } catch (e) { return ''; } };
+        function sections() {
+            const out = [];
+            document.querySelectorAll('#settings-modal .tcol-head, #tab-tournament .tcol-head').forEach(h => {
+                const card = h.nextElementSibling; if (!card || card === h) return;
+                const title = h.textContent.replace(/[▸▾]/g, '').replace(/\s+/g, ' ').trim().slice(0, 70);
+                if (EXT.test(title)) return;
+                let p = card, bad = false; while (p && p !== document.body) { if (p.id && EXC.test(p.id)) { bad = true; break; } p = p.parentElement; } if (bad) return;
+                if (h.closest('#pb-card, #phb-card')) return;
+                const root = h.closest('#settings-modal') ? 's' : 't';
+                const ctrls = Array.from(card.querySelectorAll('input,select,textarea')).filter(e => e.id && SKIPT.indexOf(e.type) < 0 && !e.closest('.sd-bar'));
+                if (!ctrls.length) return;
+                out.push({ key: root + '|' + title, title, head: h, card, ctrls });
+            });
+            return out;
+        }
+        const capture = s => { const v = {}; s.ctrls.forEach(e => { v[e.id] = (e.type === 'checkbox' || e.type === 'radio') ? !!e.checked : e.value; }); return v; };
+        function restore(s, vals) {
+            let n = 0;
+            Object.keys(vals).forEach(id => {
+                const e = document.getElementById(id); if (!e) return; const v = vals[id];
+                if (e.type === 'checkbox' || e.type === 'radio') { if (!!e.checked === !!v) return; e.checked = !!v; }
+                else { if (String(e.value) === String(v)) return; if (e.tagName === 'SELECT' && !Array.from(e.options).some(o => o.value === String(v))) return; e.value = v; }
+                ['input', 'change'].forEach(t => e.dispatchEvent(new Event(t, { bubbles: true }))); n++;
+            });
+            return n;
+        }
+        function paint(s) {
+            const bar = s.card.querySelector(':scope > .sd-bar'); if (!bar) return; const sv = store.secs[s.key], st = bar.querySelector('.sd-st');
+            st.textContent = sv ? '✔ збережено ' + fmt(sv.t) + ' (' + Object.keys(sv.v).length + ' полів)' : 'ще не збережено'; st.style.color = sv ? '#7c7' : '#9ca3af';
+            bar.querySelector('[data-sd=apply]').disabled = !sv; bar.querySelector('[data-sd=clear]').disabled = !sv; bar.style.opacity = '1';
+        }
+        function inject() {
+            sections().forEach(s => {
+                if (!s.card.querySelector(':scope > .sd-bar')) {
+                    const bar = document.createElement('div'); bar.className = 'sd-bar'; bar.style.cssText = 'display:flex; gap:6px; align-items:center; flex-wrap:wrap; background:#1a2433; border:1px dashed #456; border-radius:8px; padding:6px 8px; font-size:11px; margin-bottom:6px;';
+                    bar.innerHTML = '<button type="button" data-sd="save" class="btn" style="padding:6px 10px; font-size:11px; font-weight:700;">⭐ Зберегти як за замовчуванням</button><button type="button" data-sd="apply" class="btn" style="padding:6px 10px; font-size:11px;">↩ Застосувати</button><button type="button" data-sd="clear" class="btn" style="padding:6px 10px; font-size:11px;" title="Забути збережене">✖</button><span class="sd-st" style="font-size:10px;"></span>';
+                    bar.addEventListener('click', e => {
+                        const b = e.target.closest('[data-sd]'); if (!b) return; e.stopPropagation(); const cur = sections().find(x => x.key === s.key) || s, a = b.getAttribute('data-sd');
+                        if (a === 'save') { store.secs[s.key] = { t: Date.now(), v: capture(cur) }; persist(); }
+                        else if (a === 'apply') { const sv = store.secs[s.key]; if (sv) { const n = restore(cur, sv.v); bar.querySelector('.sd-st').textContent = '↩ застосовано (змінено полів: ' + n + ')'; return; } }
+                        else if (a === 'clear') { delete store.secs[s.key]; persist(); }
+                        paint(cur);
+                    });
+                    s.card.insertBefore(bar, s.card.firstChild);
+                }
+                paint(s);
+            });
+            const bk = document.getElementById('bk-card');
+            if (bk && !bk.querySelector(':scope > .sd-glob')) {
+                const g = document.createElement('div'); g.className = 'sd-glob'; g.style.cssText = 'display:flex; flex-direction:column; gap:6px; background:#1a2433; border:1px solid #456; border-radius:8px; padding:8px; margin-bottom:8px; font-size:11px;';
+                g.innerHTML = '<div style="font-size:12px; font-weight:800;">⭐ Налаштування за замовчуванням (для всіх розділів)</div><div style="color:#9bd;">У кожному розділі налаштувань і вкладки Tournament є кнопка «⭐ Зберегти як за замовчуванням». Збережене відновлюється після «Скинути всі 10 кортів» і «Очищення бази». Фото й логотипи, імена команд та списки (групи, сітки, рейтинг) у налаштування за замовчуванням не входять.</div>' +
+                    '<div style="display:flex; gap:6px; flex-wrap:wrap;"><button type="button" class="btn btn-green" id="sd-all" style="padding:8px 10px; font-size:11px; font-weight:700;">⭐ Зберегти ВСІ розділи як за замовчуванням</button><button type="button" class="btn" id="sd-apply-all" style="padding:8px 10px; font-size:11px;">↩ Застосувати всі збережені</button><button type="button" class="btn" id="sd-clear-all" style="padding:8px 10px; font-size:11px;">✖ Забути всі</button></div>' +
+                    '<label style="display:flex; gap:6px; align-items:center;"><input type="checkbox" id="sd-auto"> Автоматично відновлювати після скидання кортів / очищення бази</label><div id="sd-gst" style="color:#7c7;"></div>';
+                bk.insertBefore(g, bk.firstChild);
+                const gst = t => { g.querySelector('#sd-gst').textContent = t; };
+                g.querySelector('#sd-auto').checked = store.auto !== false;
+                g.querySelector('#sd-auto').onchange = e => { store.auto = e.target.checked; persist(); };
+                g.querySelector('#sd-all').onclick = () => { if (!confirm('Зберегти поточні налаштування ВСІХ розділів як налаштування за замовчуванням?')) return; let n = 0; sections().forEach(s => { store.secs[s.key] = { t: Date.now(), v: capture(s) }; n++; }); persist(); inject(); gst('✅ Збережено розділів: ' + n); };
+                g.querySelector('#sd-apply-all').onclick = () => { gst('↩ Застосовано, змінено полів: ' + applyAll()); };
+                g.querySelector('#sd-clear-all').onclick = () => { if (!confirm('Забути всі збережені налаштування за замовчуванням?')) return; store.secs = {}; persist(); inject(); gst('Збережене видалено.'); };
+            }
+        }
+        function applyAll() { let n = 0; sections().forEach(s => { const sv = store.secs[s.key]; if (sv) n += restore(s, sv.v); }); return n; }
+        window.__secdefApply = applyAll;
+        window.__secdefAfterClear = () => { if (store.auto === false || !Object.keys(store.secs).length) return; setTimeout(applyAll, 2500); setTimeout(applyAll, 6500); };
+        setTimeout(inject, 1800); setTimeout(inject, 6000);
+        // Firebase-копія (для нового пристрою): беремо розділи, яких немає локально або вони новіші
+        setTimeout(() => { try { window.__fbGet && window.__fbGet(FBP).then(v => { if (v && v.secs) { let ch = false; Object.keys(v.secs).forEach(k => { if (!store.secs[k] || (v.secs[k].t || 0) > (store.secs[k].t || 0)) { store.secs[k] = v.secs[k]; ch = true; } }); if (ch) { try { localStorage.setItem(LSK, JSON.stringify(store)); } catch (e) {} inject(); } } }).catch(() => {}); } catch (e) {} }, 3500);
+        // після скидання всіх кортів сторінка перезавантажується — відновлюємо налаштування вже після завантаження
+        try { if (localStorage.getItem(PEND)) { if (store.auto !== false) { setTimeout(applyAll, 6000); setTimeout(() => { applyAll(); try { localStorage.removeItem(PEND); } catch (e) {} }, 12000); } else localStorage.removeItem(PEND); } } catch (e) {}
+        window.__secdefTest = { sections, capture, restore, store: () => store, inject, applyAll };
+    })();
+    </script>
     <script>
     // ===== ПОШУК ПО ПУЛЬТУ (укр / англ) =====
     (function () {
