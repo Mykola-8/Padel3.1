@@ -1367,7 +1367,7 @@
         let __courtLoaded = false;
         const set = (p, v) => { if (typeof matchRef !== 'undefined' && p === matchRef && !__courtLoaded) { console.warn('[guard] запис корту відкладено: стан ще не завантажено'); return Promise.resolve(); } return __wr(v, vv => __fbSet(p, vv)).then(x => { const k = __topKey(p); if (k && __CL[k]) { delete __CL[k]; try { __fbSet(__fbRef(db, 'padel/courts/_cleared/' + k), null); } catch (e) {} } return x; }); };
         const update = (p, o) => { if (typeof matchRef !== 'undefined' && p === matchRef && !__courtLoaded) return Promise.resolve(); return __wr(o, oo => __fbUpdate(p, oo)); };
-        let state = {}, stateHistory = [], statsTimeout = null, gameStartTimestamp = Date.now(), allPlayersData = {};
+        let state = {}, stateHistory = [], statsTimeout = null, gameStartTimestamp = 0, gamePauseMs = 0, gamePauseT0 = 0, allPlayersData = {};
 
         const serverOrder = [
             { team: 1, slot: 1 },
@@ -2765,7 +2765,7 @@
         window.resetMatchScore = function() {
             if (!confirm("Скинути матч?\n\nРахунок і статистика гри обнуляться, табло та всі панелі статистики сховаються.\nНазви команд, тема, логотипи й інші налаштування НЕ зміняться.")) return;
             if (statsTimeout) clearTimeout(statsTimeout);
-            gameStartTimestamp = Date.now();
+            gameStartTimestamp = 0; gamePauseMs = 0; gamePauseT0 = 0;
             const resetFields = {
                 p1Index: 0, p2Index: 0, currentServer: 1, p1ServerSlot: 1, p2ServerSlot: 1, currentSet: 1,
                 isTiebreak: false, deuceCounter: 0,
@@ -2798,7 +2798,7 @@ function __clearTournamentName() {
         window.resetMatch = function() { if (confirm("Скинути поточний корт?\n\nРахунок, статистика й назви команд обнуляться. Налаштування пульта та турнірні таблиці (титри, спонсори, організатори…) збережуться, крім табла «Назва турніру» — воно очиститься.")) { __clearTournamentName(); resetMatchWithoutConfirm(); } }
 
         function resetMatchWithoutConfirm() {
-            if (statsTimeout) clearTimeout(statsTimeout); gameStartTimestamp = Date.now();
+            if (statsTimeout) clearTimeout(statsTimeout); gameStartTimestamp = 0; gamePauseMs = 0; gamePauseT0 = 0;
             const __fresh = {
                 p1name: "Команда A", p2name: "Команда B", p1Index: 0, p2Index: 0, currentServer: 1, p1ServerSlot: 1, p2ServerSlot: 1, currentSet: 1, 
                 scale: state.scale || 1, posX: state.posX || 30, posY: state.posY || 30, tournamentStage: "",
@@ -6272,7 +6272,7 @@ function __clearTournamentName() {
 
         (function gtInit() {
             const mbc = document.getElementById('ann-card'); if (!mbc) return;
-            const DEF = { enabled: false, court: 'all', mode: 'game', shape: 'pill', bg: '#000000', bgOpacity: 70, color: '#ffffff', border: '#ffffff', x: 60, y: 60, scale: 1, showLabel: true, lGame: 'ГЕЙМ', lSet: 'СЕТ', lMatch: 'МАТЧ', sec: 8, showTs: 0 };
+            const DEF = { enabled: false, court: 'all', mode: 'game', shape: 'pill', bg: '#000000', bgOpacity: 70, color: '#ffffff', border: '#ffffff', x: 60, y: 60, scale: 1, showLabel: true, lGame: 'ГЕЙМ', lSet: 'СЕТ', lMatch: 'МАТЧ', sec: 8, showTs: 0, tmStart: true, tmSec: 5 };
             let d = Object.assign({}, DEF), timer, loaded = false, prim = false, dirty = 0;
             const inp = 'width:100%; padding:6px; border-radius:6px; border:1px solid #444; background:#222; color:#fff; box-sizing:border-box;';
             const card = document.createElement('div'); card.id = 'gt-card'; card.className = 'card'; card.style.cssText = 'display:none; flex-direction:column; gap:8px;';
@@ -6292,6 +6292,7 @@ function __clearTournamentName() {
                 '<div class="row">' + lab('Колір тексту:') + '<input type="color" data-k="color"></div><div class="row">' + lab('Колір рамки:') + '<input type="color" data-k="border"></div>' +
                 rng('x', 'Позиція по горизонталі (X)', 0, 1920, 5) + rng('y', 'Позиція по вертикалі (Y)', 0, 1080, 5) + rng('scale', 'Розмір', 0.4, 3, 0.05) +
                 chk('showLabel', 'Показувати підписи') +
+                '<div style="font-size:11px; font-weight:800; color:#f5c542; margin-top:6px;">🎾 Старт відліку</div><div style="font-size:10px; color:#9bd;">Відлік (гейм, сет, матч) стартує з першого забитого очка. Під час перерви гейм стоїть, сет і матч рахуються далі.</div>' + chk('tmStart', '🎾 Анімація «час матчу пішов» (м’яч котиться) на місці плашки, одразу коли стартує відлік') + rng('tmSec', 'Скільки секунд показувати анімацію', 2, 15, 1) +
                 '<div class="row">' + lab('Підпис «гейм»:') + '<input type="text" data-k="lGame" style="' + inp + '"></div><div class="row">' + lab('Підпис «сет»:') + '<input type="text" data-k="lSet" style="' + inp + '"></div><div class="row">' + lab('Підпис «матч»:') + '<input type="text" data-k="lMatch" style="' + inp + '"></div>';
             const $ = id => document.getElementById(id);
             function st(ok, m) { const e = $('gtb-st'); if (e) { e.innerText = ok ? '☁️ Збережено ✅' + (m ? ' — ' + m : '') : '⚠️ ' + m; e.style.color = ok ? '#7c7' : '#f66'; } }
@@ -7335,7 +7336,6 @@ rng('radius', 'Скруглення кутів', 0, 60, 1) +
                 '<div class="row"><span style="font-size:11px; color:#ccc;">Мова плашок (ua/en):</span><select data-k="betweenLang" style="' + inp + '"><option value="ua">Українська</option><option value="en">English</option></select></div>' +
                 '<div class="row"><span style="font-size:11px; color:#ccc;">Кожен показник (с):</span><input type="number" data-kn="betweenSec" min="1" max="30" style="width:70px; ' + inp + '"></div>' +
                 '<div style="font-size:10px; color:#888;">Вмикається кнопкою «АНАЛІТИКА МІЖ ГЕЙМАМИ» на головному екрані. Блоки беруться з прапорців вище (графік моментуму не показується).</div>' +
-                '<label style="font-size:12px; display:flex; gap:6px; align-items:center;"><input type="checkbox" data-kc="tmStart"> 🎾 Анімація «час матчу пішов» (м’яч-вимикач) внизу по центру, коли стартує відлік</label>' +
                 '<div style="border-top:1px dashed #444; padding-top:8px; font-size:11px; font-weight:700;">🏁 Після завершення матчу</div>' +
                 '<label style="font-size:12px; display:flex; gap:6px; align-items:center;"><input type="checkbox" data-kc="autoEnd"> Автоматично: переможець → статистика → аналітика → сховати все</label>' +
                 '<label style="font-size:12px; display:flex; gap:6px; align-items:center;"><input type="checkbox" data-kc="endConf"> 🎉 Конфеті, коли з’являється «Результат матчу» (кінець матчу)</label>' +
@@ -8167,7 +8167,7 @@ const h2 = tab.querySelector('h2'); if (h2) { const sw = document.createElement(
         }
 
         // Журнал очок для аналітики матчу: [переможець, подаючий, час, код табло-ривбона, перевага, кінець(0/1 гейм/2 сет), режим(0 звичайний/1 тайбрейк/2 очковий)]
-        function ptLogPre(s) {
+        function ptLogPre(s) { if (!gameStartTimestamp) gameStartTimestamp = Date.now();
             return { srv: s.currentServer || 1, rib: s.activeMatchRibbon || '', av: (!s.isAmericano && !s.isMexicano && !s.isSuperTiebreak && !s.isTiebreak) ? (s.p1Index === 4 ? 1 : (s.p2Index === 4 ? 2 : 0)) : 0,
                 cg: s.completedGamesCount || 0, cs: s.currentSet || 1, m: (s.isAmericano || s.isMexicano || s.isSuperTiebreak) ? 2 : (s.isTiebreak ? 1 : 0),
                 sc: (!s.isAmericano && !s.isMexicano && !s.isSuperTiebreak && !s.isTiebreak) ? (s.p1Index || 0) * 10 + (s.p2Index || 0) : -1 };
@@ -8255,8 +8255,8 @@ const h2 = tab.querySelector('h2'); if (h2) { const sw = document.createElement(
             state['t2_s' + state.currentSet] = (state['t2_s' + state.currentSet] || 0) + (winTeam === 2 ? 1 : 0);
 
             if(!state.gamesTimeHistory) state.gamesTimeHistory = [];
-            state.gamesTimeHistory.push(Math.max(1, Math.round((Date.now() - gameStartTimestamp) / 60000)) + '`'); 
-            gameStartTimestamp = Date.now();
+            { const __n = Date.now(), __el = gameStartTimestamp ? Math.max(0, __n - gameStartTimestamp - gamePauseMs - (gamePauseT0 ? __n - gamePauseT0 : 0)) : 0; state.gamesTimeHistory.push(Math.max(1, Math.round(__el / 60000)) + '`'); }
+            gameStartTimestamp = Date.now(); gamePauseMs = 0; gamePauseT0 = state.showBreak ? Date.now() : 0;
 
             let g1 = state['t1_s' + state.currentSet], g2 = state['t2_s' + state.currentSet], isOver = false, lim = state.isProSet ? (parseInt(state.proSetLimit) || 8) : 6;
             
@@ -8310,7 +8310,7 @@ const h2 = tab.querySelector('h2'); if (h2) { const sw = document.createElement(
         window.triggerServerDoubleFault = function() { if (state.isMatchFinished) return; saveToHistory(state); const s = state.currentServer || 1; if (s === 1) state.p1DoubleFaults = (state.p1DoubleFaults || 0) + 1; else state.p2DoubleFaults = (state.p2DoubleFaults || 0) + 1; state.animation = { team: s, type: 'double_fault', ts: Date.now() }; window.scorePointWithoutHistorySave(s === 1 ? 2 : 1); }
         window.undoAction = function() { if (stateHistory.length > 0) { state = stateHistory.pop(); set(matchRef, state); } }
         window.toggleMainBoard = function() { saveToHistory(state); state.showMainBoard = !state.showMainBoard; set(matchRef, state); }
-        window.toggleBreak = function() { saveToHistory(state); state.showBreak = !state.showBreak; set(matchRef, state); }
+        window.toggleBreak = function() { saveToHistory(state); state.showBreak = !state.showBreak; if (state.showBreak) { if (!gamePauseT0) gamePauseT0 = Date.now(); } else if (gamePauseT0) { gamePauseMs += Date.now() - gamePauseT0; gamePauseT0 = 0; } set(matchRef, state); }
         window.updateBoardTheme = function(v) { state.boardTheme = v; set(matchRef, state); }
         window.updateOverlayLang = function(v) { state.cornerSlideLang = v; set(matchRef, state); }
         
