@@ -4230,7 +4230,7 @@ function __clearTournamentName() {
                 const cs = r.courts.map(c => ({ name: c.name, teams: arrOf(c.teams).filter(t => t && (String(t.n1 || '').trim() || String(t.n2 || '').trim())).map(t => ({ n1: t.n1, n2: t.n2, d: t.d, s: t.s })) })).filter(c => c.teams.length);
                 const k = String(parseInt(r.round) || 1); if (cs.length) r.hist[k] = cs; else delete r.hist[k];
             }
-            function calcRows(hist) {
+            function calcRows(hist, noAdj) {
                 const m = {}, order = [];
                 Object.keys(hist || {}).sort((a, b) => a - b).forEach(k => arrOf(hist[k]).forEach(c => {
                     const ts = arrOf(c && c.teams).filter(t => t && (String(t.n1 || '').trim() || String(t.n2 || '').trim()));
@@ -4241,6 +4241,7 @@ function __clearTournamentName() {
                         if (opp && opp.s !== '' && opp.s !== undefined && t.s !== '' && t.s !== undefined) { const os = num0(opp.s); o.diff += s - os; if (s > os) { o.w++; o.pts += 2; } else if (s < os) o.l++; else { o.d++; o.pts += 1; } }   // О: перемога +2, нічия +1, поразка 0; ±: різниця геймів
                     });
                 }));
+                if (!noAdj) { const r0 = R(), adj = (r0 && r0.adj && typeof r0.adj === 'object') ? r0.adj : {}; Object.keys(adj).forEach(k => { const a = adj[k]; if (!a) return; if (!m[k]) { m[k] = { n: a.n, elo: 0, w: 0, d: 0, l: 0, diff: 0, pts: 0 }; order.push(k); } ['elo', 'w', 'd', 'l', 'diff', 'pts'].forEach(f => { m[k][f] += num0(a[f]); }); }); }
                 return order.map(k => m[k]);
             }
             let tblT = null;
@@ -4249,6 +4250,19 @@ function __clearTournamentName() {
                 tblT = setTimeout(() => { try { const rows = calcRows(r.hist); if (window.__scSetRows) window.__scSetRows(rows); } catch (e) { console.error(e); } }, 700);
             }
             function saveRes(now) { try { snapHist(); } catch (e) {} save(now); syncTable(); }
+            // ДВОСТОРОННЯ синхронізація з «Таблицею рахунків»: таблиця = (підсумок матчів з «Результатів») + корекція (те, що внесено зі скріна / вручну)
+            const keyOf = n => { const p = String(n || '').split(/\s+\/\s+/).map(nmk); while (p.length < 2) p.push(''); return p.slice(0, 2).sort().join('|'); };
+            window.__rkmAuto = () => R().autoTable !== false;
+            window.__rkmAutoSet = v => { const r = R(); r.autoTable = !!v; saveRes(true); try { resUi(true); } catch (e) {} };
+            window.__rkmSetBaseline = (rowsIn) => {
+                const r = R(); if (r.autoTable === false) return false;
+                const base = calcRows(r.hist, true), bm = {}; base.forEach(x => { bm[keyOf(x.n)] = x; });
+                const adj = {};
+                arrOf(rowsIn).forEach((x, i) => { const k = keyOf(x && x.n); if (!x || !String(x.n || '').trim()) return; const b = bm[k] || { elo: 0, w: 0, d: 0, l: 0, diff: 0, pts: 0 }; adj[k] = { n: String(x.n).trim(), ord: i, elo: num0(x.elo) - b.elo, w: num0(x.w) - b.w, d: num0(x.d) - b.d, l: num0(x.l) - b.l, diff: num0(x.diff) - b.diff, pts: num0(x.pts) - b.pts }; });
+                r.adj = adj;
+                try { if (typeof rkEnsure === 'function') { const rk = rkEnsure(), teams = rk.teams; let ch = false; arrOf(rowsIn).forEach(x => { const nm = String((x && x.n) || '').trim(); if (!nm) return; const pl = nm.split(/\s+\/\s+/); if (!padoMatch({ n: nm, players: [pl[0] || '', pl[1] || ''] }, teams)) { teams.push({ n: nm, r: 0 }); ch = true; } }); if (ch) { if (typeof rkRebuildRows === 'function') rkRebuildRows(); rkSave(true); } } } catch (e) { console.error(e); }
+                saveRes(true); return true;
+            };
             const rrSt = (m, col) => { const e = resBox.querySelector('#rr-st'); if (e) { e.style.color = col || '#9bd'; e.innerText = m; } };
             function pasteH(e) { const it = Array.from((e.clipboardData && e.clipboardData.items) || []).find(x => x.type && x.type.indexOf('image') === 0); if (!it) return; e.preventDefault(); rrImage(it.getAsFile()); }
             resBox.addEventListener('input', e => {
@@ -4273,7 +4287,7 @@ function __clearTournamentName() {
                 else if (b.id === 'rr-addc') { r.courts.push({ name: 'Court ' + (r.courts.length + 1), teams: [{ n1: '', n2: '', d: '', s: '' }, { n1: '', n2: '', d: '', s: '' }] }); saveRes(true); resUi(true); }
                 else if (b.id === 'rr-next') { r.round = (parseInt(r.round) || 1) + 1; r.courts = []; saveRes(true); resUi(true); }
                 else if (b.id === 'rr-fromteams') { const tr = arrOf(state && state.teamRanking && state.teamRanking.teams).filter(t => t && String(t.n || '').trim()).length, nc = Math.max(1, Math.floor((tr || 6) / 2)); r.courts = Array.from({ length: nc }, (_, i) => ({ name: 'Court ' + (i + 1), teams: [{ n1: '', n2: '', d: '', s: '' }, { n1: '', n2: '', d: '', s: '' }] })); saveRes(true); resUi(true); }
-                else if (b.id === 'rr-resettbl') { if (confirm('Скинути накопичені результати всіх раундів? Таблицю рахунків буде очищено.')) { r.hist = {}; saveRes(true); } }
+                else if (b.id === 'rr-resettbl') { if (confirm('Скинути накопичені результати всіх раундів? Таблицю рахунків буде очищено.')) { r.hist = {}; r.adj = {}; saveRes(true); } }
                 else if (b.id === 'rr-clr') { if (confirm('Очистити всі корти й результати?')) { r.courts = []; r.rc = []; saveRes(true); resUi(true); } }
                 else if (b.id === 'rr-parse') { rrText(resBox.querySelector('#rr-txt').value); }
             });
@@ -4637,6 +4651,7 @@ function __clearTournamentName() {
                 const t = e.target, r = arrOf(d.rows).slice();
                 if (t.hasAttribute('data-rn')) { const i = +t.getAttribute('data-rn'); if (r[i]) { r[i] = Object.assign({}, r[i], { n: t.value }); d.rows = r; save(false); } }
                 else if (t.hasAttribute('data-rc')) { const [i, k] = t.getAttribute('data-rc').split(':'); if (r[+i]) { r[+i] = Object.assign({}, r[+i]); r[+i][k] = parseInt(t.value) || 0; d.rows = r; save(false); } }
+                try { pushBase(); } catch (e0) {}
             });
             // перетягування рядків (як у «Рейтингу команд»); порядок зберігається в Firebase і синхронізується
             { let dg = null; const host = $('scb-rows'), box = h => h.parentElement.parentElement, mark = i => { const nh = host.querySelector('[data-rh="' + i + '"]'); if (nh) box(nh).style.background = '#2a3a66'; };
@@ -4689,10 +4704,74 @@ function __clearTournamentName() {
                 names.forEach((n, i) => { if (!r[i]) { r[i] = { n: n, elo: 0, w: 0, d: 0, l: 0, diff: 0, pts: 0 }; ch = true; } else if (r[i].n !== n) { r[i] = Object.assign({}, r[i], { n: n }); ch = true; } });
                 if (ch) { d.rows = r; rows(false); save(false); }
             }
-            window.__scSetRows = (rowsIn) => { d.rows = rowsIn.map(x => Object.assign({}, x)); d.namesFromRkm = false; d.sort = true; rows(true); refresh(true); save(true); };
+            window.__scSetRows = (rowsIn) => { const nr = rowsIn.map(x => Object.assign({}, x)), sg = a => JSON.stringify(arrOf(a).map(x => [String(x.n), +x.elo || 0, +x.w || 0, +x.d || 0, +x.l || 0, +x.diff || 0, +x.pts || 0]).sort()); if (d.namesFromRkm === false && sg(nr) === sg(d.rows)) return; d.rows = nr; d.namesFromRkm = false; d.sort = true; rows(true); refresh(true); save(true); };
             $('scb-names-rkm').addEventListener('change', e => { d.namesFromRkm = e.target.checked; if (d.namesFromRkm) syncNames(); rows(true); save(true); });
             setInterval(() => { try { syncNames(); } catch (e) {} }, 2000);
             ocrBind($('scb-imp-go').parentNode, $('scb-imp'), $('scb-imp-file'), $('scb-imp-ocr'), () => $('scb-imp-go').click(), txt => ($('scb-imp-num').checked ? numNorm(txt) : ocrNorm(txt)), (f, p) => ($('scb-imp-num').checked ? ocrNumeric(f, p) : scSegText(f, p).then(t => (t && numRows(t).length >= 2) ? t : ocrImage(f, p))));
+            // ===== ШВИДКО: скрін таблиці PADO → аналіз → таблиця на екрані з анімацією, синхронізація з «Результати матчів» =====
+            const scq = document.createElement('div'); scq.id = 'scq'; scq.style.cssText = 'background:#14301f; border:1px solid #2f7a4a; border-radius:10px; padding:10px; display:flex; flex-direction:column; gap:8px;';
+            scq.innerHTML = '<div style="font-size:13px; font-weight:800;">📷 Скрін таблиці PADO → розпізнати → на екран</div>' +
+                '<div style="font-size:11px; color:#bfe;">Зробіть скрін сторінки «Таблиця» в PADO (видно імена та колонки ELO, В-Н-П, ±, Очки) і завантажте. Пульт розпізнає імена та цифри, покаже їх для перевірки, потім занесе в таблицю — на екрані рядки переставляються, а цифри рахуються від старих значень до нових. Кожен новий скрін оновлює таблицю з анімацією.</div>' +
+                '<label class="btn btn-green" style="text-align:center; padding:12px; font-size:14px; font-weight:800; cursor:pointer;">📷 ВИБРАТИ СКРІН ТАБЛИЦІ<input type="file" accept="image/*" id="scq-file" style="display:none;"></label>' +
+                '<div id="scq-zone" tabindex="0" style="border:1px dashed #5aa; border-radius:8px; padding:8px; font-size:11px; color:#9cc; text-align:center; outline:none;">…або клацніть тут і натисніть Ctrl+V зі скріном</div>' +
+                '<div id="scq-st" style="font-size:12px;"></div><div id="scq-rev"></div>' +
+                '<label style="font-size:12px; display:flex; gap:6px; align-items:center;"><input type="checkbox" id="scq-auto"> Без перевірки: одразу заносити й показувати, якщо немає попереджень</label>' +
+                '<label style="font-size:12px; display:flex; gap:6px; align-items:center;"><input type="checkbox" id="scq-sync"> Синхронізація з «Результати матчів» в обидва боки (результати матчів додаються до таблиці; внесене зі скріна зберігається)</label>';
+            card.prepend(scq);
+            const qst = (m, col) => { const e = $('scq-st'); if (e) { e.style.color = col || '#bfe'; e.innerText = m; } };
+            let pend = null;
+            const NF = [['elo', 'ELO'], ['w', 'В'], ['d', 'Н'], ['l', 'П'], ['diff', '±'], ['pts', 'О']];
+            const nmk2 = s => String(s || '').trim().toLowerCase().replace(/\s+/g, ' ');
+            function analyze(txt) {
+                let rows = parseTable(txt), byOrder = false; const warns = [], bad = new Set();
+                if (!rows.length) { const nums = numRows(txt), names = (typeof window.__rkmNames === 'function') ? window.__rkmNames() : []; if (nums.length) { rows = nums.map((r, i) => Object.assign({ n: names[i] || ('Команда ' + (i + 1)) }, r)); byOrder = true; if (!names.length) warns.push('Імена не розпізнано, а в «Результатах матчів» немає списку команд — імена «Команда N», впишіть їх.'); else if (names.length !== nums.length) warns.push('Рядків цифр: ' + nums.length + ', команд у списку: ' + names.length + '. Імена йдуть за порядком списку — перевірте!'); else warns.push('Імена взято з «Результатів матчів» за порядком списку — перевірте, що порядок збігається зі скріном.'); } }
+                if (!rows.length) return null;
+                const gp = rows.map(r => r.w + r.d + r.l), cnt = {}; gp.forEach(v => { cnt[v] = (cnt[v] || 0) + 1; }); const mode = +Object.keys(cnt).sort((a, b) => cnt[b] - cnt[a])[0];
+                gp.forEach((v, i) => { if (rows.length >= 3 && v !== mode) bad.add(i); });
+                if (bad.size) warns.push('У рядках ' + Array.from(bad).map(i => i + 1).join(', ') + ' сума В+Н+П не дорівнює ' + mode + ' (як в інших) — ймовірно, цифру розпізнано неправильно.');
+                const sd = rows.reduce((a, r) => a + (r.diff || 0), 0); if (rows.length >= 3 && sd !== 0) warns.push('Сума колонки ± по всіх командах має бути 0, зараз ' + sd + ' — перевірте цифри ±.');
+                const seen = {}; rows.forEach((r, i) => { const k = nmk2(r.n); if (k && seen[k] !== undefined) { warns.push('Однакові імена в рядках ' + (seen[k] + 1) + ' і ' + (i + 1) + '.'); bad.add(i); } else seen[k] = i; });
+                return { rows, byOrder, warns, bad };
+            }
+            function renderRev() {
+                const box = $('scq-rev'); if (!pend) { box.innerHTML = ''; return; }
+                const ni = 'padding:4px 2px; border-radius:5px; border:1px solid #444; background:#222; color:#fff; text-align:center; box-sizing:border-box; font-size:12px; width:100%;';
+                box.innerHTML = '<div style="background:#1a1a1a; border-radius:8px; padding:8px; display:flex; flex-direction:column; gap:6px;"><div style="font-size:12px; font-weight:800;">Розпізнано ' + pend.rows.length + ' команд — перевірте й виправте за потреби:</div>' +
+                    (pend.warns.length ? '<div style="font-size:11px; color:#fbbf24;">⚠️ ' + pend.warns.map(esc2).join('<br>⚠️ ') + '</div>' : '<div style="font-size:11px; color:#7c7;">✅ Перевірки пройдено (однакова кількість матчів, сума ± = 0).</div>') +
+                    pend.rows.map((r, i) => '<div style="display:flex; flex-direction:column; gap:3px; background:#202020; border-radius:6px; padding:4px; border:1px solid ' + (pend.bad.has(i) ? '#f59e0b' : 'transparent') + ';"><div style="display:flex; gap:4px; align-items:center;"><span style="width:20px; text-align:center; font-size:11px; color:#9ca3af;">' + (i + 1) + '</span><input data-qn="' + i + '" value="' + esc2(r.n) + '" style="flex:1; min-width:0; padding:5px; border-radius:6px; border:1px solid #444; background:#222; color:#fff; font-size:12px;"></div><div style="display:grid; grid-template-columns:repeat(6,1fr); gap:3px;">' + NF.map(f => '<label style="font-size:9px; color:#9ca3af; text-align:center;">' + f[1] + '<input data-qv="' + i + ':' + f[0] + '" type="number" value="' + (r[f[0]] || 0) + '" style="' + ni + '"></label>').join('') + '</div></div>').join('') +
+                    '<div style="display:flex; gap:6px;"><button type="button" class="btn btn-green" id="scq-ok" style="flex:2; padding:10px; font-weight:800;">✅ ЗАНЕСТИ Й ПОКАЗАТИ</button><button type="button" class="btn btn-gray" id="scq-no" style="flex:1; padding:10px;">Скасувати</button></div></div>';
+                $('scq-ok').onclick = () => applyRows(pend.rows, pend.byOrder); $('scq-no').onclick = () => { pend = null; renderRev(); qst(''); };
+            }
+            $('scq-rev').addEventListener('input', e => { const t = e.target; if (!pend) return; if (t.hasAttribute('data-qn')) pend.rows[+t.getAttribute('data-qn')].n = t.value; else if (t.hasAttribute('data-qv')) { const [i, k] = t.getAttribute('data-qv').split(':'); pend.rows[+i][k] = parseInt(t.value) || 0; } });
+            let baseT = null;
+            function pushBase() { clearTimeout(baseT); baseT = setTimeout(() => { try { if (window.__rkmSetBaseline && $('scq-sync').checked) window.__rkmSetBaseline(arrOf(d.rows)); } catch (e) { console.error(e); } }, 1200); }
+            function applyRows(rowsIn, byOrder) {
+                const wasShown = !!d.show;
+                d.rows = rowsIn.map(r => ({ n: String(r.n || '').trim(), elo: +r.elo || 0, w: +r.w || 0, d: +r.d || 0, l: +r.l || 0, diff: +r.diff || 0, pts: +r.pts || 0 })).filter(r => r.n); d.sort = true; d.namesFromRkm = false;
+                if ($('scq-sync').checked && window.__rkmSetBaseline) { try { window.__rkmSetBaseline(d.rows); } catch (e) { console.error(e); } }
+                if (!wasShown) { d.show = true; d.ts = Date.now(); }
+                pend = null; renderRev(); rows(true); refresh(true); save(true);
+                qst('✅ Таблицю оновлено: ' + d.rows.length + ' команд — ' + (wasShown ? 'рядки переставляються, цифри анімуються.' : 'таблиця з’явилась на екрані.') + ($('scq-sync').checked ? ' Синхронізовано з «Результатами матчів».' : ''), '#7c7');
+            }
+            async function scan(file) {
+                if (!file) return; pend = null; renderRev(); qst('⏳ Розпізнаю скрін… (перший раз довше — завантажується модуль)');
+                try {
+                    const prog = (s, p) => qst('⏳ ' + (s === 'recognizing text' ? 'Читаю текст ' : 'Підготовка ') + Math.round((p || 0) * 100) + '%');
+                    let txt = ''; try { txt = await scSegText(file, prog); } catch (e) { txt = ''; }
+                    let a = txt ? analyze(txt) : null;
+                    if (!a || a.rows.length < 2) { const t2 = await ocrImage(file, prog); const a2 = analyze(t2); if (a2 && (!a || a2.rows.length > a.rows.length)) a = a2; }
+                    if (!a) { qst('⚠️ Не вдалося розпізнати рядки. Потрібен чіткий скрін, де видно імена й колонки ELO, В-Н-П, ±, Очки (без обрізання й відблисків).', '#f66'); return; }
+                    pend = a; renderRev();
+                    if ($('scq-auto').checked && !a.warns.length) applyRows(a.rows, a.byOrder); else qst(a.warns.length ? '⚠️ Є попередження — перевірте й натисніть «Занести й показати».' : '✅ Розпізнано без зауважень — натисніть «Занести й показати».', a.warns.length ? '#fbbf24' : '#7c7');
+                } catch (e) { qst('⚠️ ' + ((e && e.message) || 'помилка розпізнавання'), '#f66'); }
+            }
+            window.__scqScan = scan; window.__scqAnalyze = analyze; window.__scqSet = (rowsIn) => { pend = { rows: rowsIn, byOrder: false, warns: [], bad: new Set() }; renderRev(); };
+            $('scq-file').addEventListener('change', function () { const f = this.files && this.files[0]; this.value = ''; scan(f); });
+            card.addEventListener('paste', e => { if (e.target && e.target.closest && e.target.closest('#scb-imp')) return; const it = Array.from((e.clipboardData && e.clipboardData.items) || []).find(x => x.type && x.type.indexOf('image') === 0); if (!it) return; e.preventDefault(); scan(it.getAsFile()); });
+            $('scq-auto').onchange = e => { d.qAuto = e.target.checked; save(false); };
+            $('scq-sync').onchange = e => { if (window.__rkmAutoSet) window.__rkmAutoSet(e.target.checked); if (e.target.checked) pushBase(); };
+            function qSync() { const a = $('scq-auto'), s = $('scq-sync'); if (a && document.activeElement !== a) a.checked = !!d.qAuto; if (s && document.activeElement !== s) s.checked = window.__rkmAuto ? !!window.__rkmAuto() : true; }
+            setInterval(qSync, 1500); setTimeout(qSync, 300);
             function refresh(force) {
                 F.forEach(f => { const el = card.querySelector('#scb-f-' + f.k); if (!el || document.activeElement === el) return; const v = d[f.k]; if (f.t === 'chk') el.checked = v !== false; else el.value = (v === undefined || v === null) ? '' : v; const lv = card.querySelector('#scb-f-' + f.k + '-v'); if (lv) lv.innerText = v + (f.u || ''); });
                 { const nc = $('scb-names-rkm'); if (nc && document.activeElement !== nc) nc.checked = d.namesFromRkm !== false; }
@@ -8809,6 +8888,94 @@ const h2 = tab.querySelector('h2'); if (h2) { const sw = document.createElement(
             renderOwner();
         })();
         initCourtConnection();
+    </script>
+
+    <script>
+    // ===== ПОШУК ПО ПУЛЬТУ (укр / англ) =====
+    (function () {
+        const TABS = { 'tab-remote': ['Пульт', 0], 'tab-tournament': ['Tournament', 2], 'tab-players': ['Гравці', 3], 'tab-profile': ['Профіль', 4] };
+        const SYN = [['score', 'scoreboard', 'рахун', 'табло'], ['timer', 'time', 'clock', 'таймер', 'час', 'годинник'], ['logo', 'логотип', 'лого'], ['sponsor', 'спонсор'], ['ball', 'мяч', 'м’яч'], ['player', 'гравц', 'гравець', 'учасник'], ['team', 'команд'], ['court', 'корт'], ['match', 'матч'], ['set', 'сет'], ['game', 'гейм'], ['tournament', 'турнір'], ['result', 'результат'], ['rating', 'ranking', 'рейтинг'], ['photo', 'image', 'picture', 'фото', 'зображ', 'скрін', 'screenshot'], ['color', 'colour', 'колір', 'кольор'], ['font', 'size', 'шрифт', 'розмір'], ['position', 'позиц'], ['animation', 'anim', 'анімац'], ['theme', 'тема'], ['stats', 'statistics', 'статистик'], ['analytics', 'аналітик'], ['break', 'перерв'], ['weather', 'погод'], ['ticker', 'бігуч'], ['intro', 'вступ', 'хто грає', 'who plays'], ['winner', 'переможц', 'хто виграв'], ['confetti', 'конфеті'], ['volume', 'sound', 'audio', 'звук'], ['replay', 'повтор'], ['server', 'serve', 'service', 'подач', 'подає'], ['undo', 'скасув', 'відміна'], ['reset', 'clear', 'скид', 'очист'], ['save', 'збереж'], ['export', 'експорт'], ['import', 'імпорт'], ['crew', 'organizer', 'referee', 'судд', 'організатор', 'оператор'], ['qr', 'кюар'], ['ad', 'ads', 'advert', 'реклам'], ['mascot', 'маскот'], ['video', 'відео'], ['stream', 'трансляц'], ['settings', 'налашт'], ['profile', 'профіл'], ['playoff', 'bracket', 'draw', 'плей-оф', 'сітка'], ['group', 'груп'], ['opacity', 'transparency', 'прозор'], ['shadow', 'тінь'], ['border', 'рамк'], ['background', 'фон'], ['hide', 'сховат', 'приховат'], ['show', 'показ'], ['language', 'lang', 'мова'], ['golden', 'золот'], ['tiebreak', 'тайбрейк', 'тай-брейк'], ['point', 'очк'], ['coach', 'тренер'], ['next', 'наступн'], ['watch', 'apple', 'годинник'], ['round', 'раунд'], ['text', 'текст', 'напис'], ['name', 'ім’я', 'імена', 'імя', 'назв'], ['flag', 'прапор'], ['country', 'країн'], ['seq', 'sequence', 'послідов'], ['board', 'таблиц', 'табло'], ['final', 'фінал', 'кінець', 'end'], ['start', 'старт', 'почат'], ['stop', 'зупин'], ['pause', 'пауза'], ['delete', 'remove', 'видал'], ['add', 'додат'], ['edit', 'редагув'], ['preview', 'перегляд']];
+        const L2U = { q: 'й', w: 'ц', e: 'у', r: 'к', t: 'е', y: 'н', u: 'г', i: 'ш', o: 'щ', p: 'з', '[': 'х', ']': 'ї', a: 'ф', s: 'і', d: 'в', f: 'а', g: 'п', h: 'р', j: 'о', k: 'л', l: 'д', ';': 'ж', "'": 'є', z: 'я', x: 'ч', c: 'с', v: 'м', b: 'и', n: 'т', m: 'ь', ',': 'б', '.': 'ю' };
+        const norm = s => String(s || '').toLowerCase().replace(/[’'`ʼ]/g, '').replace(/\s+/g, ' ').trim();
+        const SYN_N = SYN.map(g => g.map(norm));
+        function alts(tok) {
+            const out = new Set([tok]);
+            SYN_N.forEach(g => { if (g.some(s => s.length >= 2 && (s.indexOf(tok) === 0 || (tok.length >= 3 && tok.indexOf(s) === 0)))) g.forEach(s => out.add(s)); });
+            if (/^[a-z\[\];',.]+$/.test(tok)) { const u = tok.split('').map(ch => L2U[ch] || ch).join(''); out.add(u); SYN_N.forEach(g => { if (g.some(s => s.length >= 2 && s.indexOf(u) === 0)) g.forEach(s => out.add(s)); }); }
+            return Array.from(out);
+        }
+        const ownText = el => { const t = el.cloneNode(true); t.querySelectorAll('select,textarea,script,style,option,svg,canvas,img,input[type=text],input[type=number]').forEach(x => x.remove()); return (t.textContent || '').replace(/\s+/g, ' ').trim(); };
+        let IDX = [];
+        const SEL = '.tcol-head, summary, label, .row > span:first-child, .row > label, button, h1, h2, h3, h4, .card > div:first-child, .section-title, .set-title';
+        function build() {
+            IDX = []; const seen = new Set();
+            const roots = Array.from(document.querySelectorAll('.tab-content, #settings-modal'));
+            roots.forEach(root => {
+                const tabId = root.id, tabName = root.id === 'settings-modal' ? 'Налаштування' : (TABS[root.id] || [root.id])[0];
+                root.querySelectorAll(SEL).forEach(el => {
+                    if (el.closest('#qs-panel') || el.closest('.nav-tabs')) return;
+                    let t = ownText(el); if (t.length < 3 || t.length > 130) return;
+                    t = t.replace(/^[▸▾▶\s]+|[▸▾\s]+$/g, '');
+                    let crumb = ''; let p = el.parentElement;
+                    while (p && p !== root) { const pv = p.previousElementSibling; if (pv && pv.classList && pv.classList.contains('tcol-head')) { crumb = ownText(pv).replace(/[▸▾]/g, '').trim(); break; } const sm = p.tagName === 'DETAILS' ? p.querySelector(':scope > summary') : null; if (sm && sm !== el) { crumb = ownText(sm); break; } p = p.parentElement; }
+                    const key = tabName + '|' + crumb + '|' + norm(t); if (seen.has(key)) return; seen.add(key);
+                    IDX.push({ el, text: t, n: norm(t), crumb, tab: tabName, tabId, head: el.matches('.tcol-head, summary, h1, h2, h3, h4') });
+                });
+            });
+        }
+        function search(q) {
+            const toks = norm(q).split(' ').filter(Boolean); if (!toks.length) return [];
+            const A = toks.map(alts), raw = norm(q), res = [];
+            IDX.forEach(r => {
+                const hay = r.n + ' ' + norm(r.crumb);
+                if (!A.every(al => al.some(a => hay.indexOf(a) >= 0))) return;
+                let sc = 0; if (r.n.indexOf(raw) >= 0) sc += 6; if (r.head) sc += 3; if (A.every(al => al.some(a => r.n.indexOf(a) >= 0))) sc += 2; sc -= r.n.length / 200; res.push({ r, sc });
+            });
+            return res.sort((a, b) => b.sc - a.sc).slice(0, 40).map(x => x.r);
+        }
+        function toast(m) { const t = document.getElementById('qs-toast'); if (!t) return; t.textContent = m; t.style.display = 'block'; clearTimeout(toast.t); toast.t = setTimeout(() => { t.style.display = 'none'; }, 2600); }
+        function reveal(r) {
+            const el = r.el;
+            try { if (r.tabId === 'settings-modal') { if (!document.getElementById('settings-modal').classList.contains('open')) window.openModalSettings && window.openModalSettings(); } else { try { window.closeModalSettings && window.closeModalSettings(); } catch (e) {} document.querySelectorAll('.tab-content').forEach(x => x.classList.remove('active')); document.getElementById(r.tabId).classList.add('active'); const nb = document.querySelectorAll('.nav-tabs .nav-btn'); nb.forEach(b => b.classList.remove('active')); const i = (TABS[r.tabId] || [0, 0])[1]; if (nb[i]) nb[i].classList.add('active'); } } catch (e) {}
+            for (let pass = 0; pass < 4; pass++) {
+                let a = el.parentElement, changed = false;
+                while (a && a !== document.body) {
+                    if (a.tagName === 'DETAILS' && !a.open) { a.open = true; changed = true; }
+                    if (getComputedStyle(a).display === 'none') {
+                        const pv = a.previousElementSibling;
+                        if (pv && pv.classList && pv.classList.contains('tcol-head')) { pv.click(); if (getComputedStyle(a).display === 'none') { a.style.display = 'flex'; pv.classList.add('open'); } changed = true; }
+                    }
+                    a = a.parentElement;
+                }
+                if (!changed) break;
+            }
+            setTimeout(() => {
+                if (!el.getClientRects().length) { toast('Цей пункт недоступний у вашому режимі'); return; }
+                el.scrollIntoView({ block: 'center', behavior: 'smooth' });
+                const o = el.style.outline, bg = el.style.background; el.style.outline = '3px solid #fbbf24'; el.style.outlineOffset = '2px';
+                setTimeout(() => { el.style.outline = o; el.style.outlineOffset = ''; el.style.background = bg; }, 2600);
+            }, 160);
+        }
+        const btn = document.createElement('button'); btn.id = 'qs-btn'; btn.type = 'button'; btn.textContent = '🔍'; btn.setAttribute('aria-label', 'Пошук / Search');
+        btn.style.cssText = 'position:fixed; right:12px; bottom:84px; width:46px; height:46px; border-radius:50%; border:1px solid #555; background:#1f2937; color:#fff; font-size:20px; z-index:99990; box-shadow:0 4px 14px rgba(0,0,0,.5); cursor:pointer;';
+        const panel = document.createElement('div'); panel.id = 'qs-panel'; panel.style.cssText = 'position:fixed; inset:0; z-index:99999; background:rgba(10,10,10,.97); display:none; flex-direction:column; padding:12px; gap:8px;';
+        panel.innerHTML = '<div style="display:flex; gap:8px;"><input id="qs-in" type="search" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="🔍 Пошук / Search: рахунок, logo, таймер, sponsor…" style="flex:1; padding:12px; font-size:16px; border-radius:10px; border:1px solid #555; background:#222; color:#fff; min-width:0;"><button id="qs-x" type="button" style="padding:0 16px; border-radius:10px; border:1px solid #555; background:#333; color:#fff; font-size:18px;">✕</button></div><div id="qs-hint" style="font-size:11px; color:#9ca3af;">Шукає по всіх вкладках і налаштуваннях. Можна українською або англійською (також працює, якщо набрано не в тій розкладці).</div><div id="qs-res" style="flex:1; overflow-y:auto; display:flex; flex-direction:column; gap:6px; padding-bottom:80px;"></div><div id="qs-toast" style="display:none; position:absolute; left:12px; right:12px; bottom:90px; background:#7f1d1d; color:#fff; padding:10px; border-radius:8px; font-size:13px; text-align:center;"></div>';
+        document.body.appendChild(btn); document.body.appendChild(panel);
+        const inp = panel.querySelector('#qs-in'), box = panel.querySelector('#qs-res');
+        const esc = s => String(s).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
+        function render() {
+            const q = inp.value; if (!norm(q)) { box.innerHTML = ''; return; }
+            const res = search(q); window.__qsRes = res;
+            box.innerHTML = res.length ? res.map((r, i) => '<button type="button" data-i="' + i + '" style="text-align:left; padding:10px 12px; border-radius:10px; border:1px solid #333; background:#1b1b1b; color:#fff; cursor:pointer;"><div style="font-size:10px; color:#9ca3af;">' + esc(r.tab + (r.crumb ? ' › ' + r.crumb : '')) + '</div><div style="font-size:14px; font-weight:' + (r.head ? 800 : 600) + ';">' + esc(r.text) + '</div></button>').join('') : '<div style="color:#9ca3af; font-size:13px; padding:10px;">Нічого не знайдено. Спробуйте інше слово (укр / англ).</div>';
+        }
+        function open() { build(); panel.style.display = 'flex'; inp.value = ''; box.innerHTML = ''; setTimeout(() => inp.focus(), 50); }
+        function close() { panel.style.display = 'none'; inp.blur(); }
+        btn.onclick = open; panel.querySelector('#qs-x').onclick = close;
+        inp.addEventListener('input', render);
+        box.addEventListener('click', e => { const b = e.target.closest('button[data-i]'); if (!b) return; const r = (window.__qsRes || [])[+b.getAttribute('data-i')]; if (!r) return; close(); reveal(r); });
+        document.addEventListener('keydown', e => { if (e.key === 'Escape' && panel.style.display === 'flex') close(); else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); open(); } });
+        window.__qsOpen = open; window.__qsTest = { build, search: q => { build(); return search(q); } };
+    })();
     </script>
 </body>
 </html>
