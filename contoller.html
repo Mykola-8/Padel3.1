@@ -8896,13 +8896,25 @@ const h2 = tab.querySelector('h2'); if (h2) { const sw = document.createElement(
     // ===== НАЛАШТУВАННЯ ЗА ЗАМОВЧУВАННЯМ ДЛЯ КОЖНОГО РОЗДІЛУ =====
     (function () {
         const LSK = 'padel_secdef_v1', PEND = 'padel_secdef_pending', FBP = 'padel/courts/_secdefaults';
-        const EXC = /^(phb-card|pb-card|po-ui-upper|po-ui-lower|gr-ui|rdn-card|pado-card|pr-card|clr-card|bk-card|cs-card|sto-card|ic-ui|mascot-panel)$/;
+        const EXC = /^(phb-card|pb-card|rdn-card|pado-card|pr-card|clr-card|bk-card|cs-card|sto-card|ic-ui|mascot-panel)$/;
         const EXT = /назви команд|збереження|очищення|фотобаза|імпорт|фото-табло|синхронізація|категорія турніру/i;
         const SKIPT = ['file', 'button', 'submit', 'reset', 'password', 'image'];
         let store = { auto: true, secs: {} };
         try { const j = JSON.parse(localStorage.getItem(LSK) || 'null'); if (j && j.secs) store = j; } catch (e) {}
         const persist = () => { try { localStorage.setItem(LSK, JSON.stringify(store)); } catch (e) {} try { window.__fbSet && window.__fbSet(FBP, store); } catch (e) {} };
         const fmt = t => { try { return new Date(t).toLocaleString('uk-UA', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }); } catch (e) { return ''; } };
+        function keyed(card, isMi) {
+            const seen = {}, out = [];
+            card.querySelectorAll('input,select,textarea').forEach(e => {
+                if (SKIPT.indexOf(e.type) >= 0 || e.closest('.sd-bar')) return;
+                const g = n => e.getAttribute(n); let raw = null, k = null;
+                if (e.id) { k = e.id; raw = null; } else if (g('data-path')) { raw = g('data-path'); k = 'p:' + raw; } else if (g('data-mi')) { raw = g('data-mi'); k = 'mi:' + raw; } else if (g('data-k')) { raw = g('data-k'); k = 'k:' + raw; } else return;
+                if (raw && (isMi ? /^(title|court|round|date|t\d\.|fin\.)/ : /^(g\.\d|m\.)/).test(raw)) return;
+                if (seen[k] !== undefined) { seen[k]++; k += '#' + seen[k]; } else seen[k] = 0;
+                out.push({ k, e });
+            });
+            return out;
+        }
         function sections() {
             const out = [];
             document.querySelectorAll('#settings-modal .tcol-head, #tab-tournament .tcol-head').forEach(h => {
@@ -8912,17 +8924,18 @@ const h2 = tab.querySelector('h2'); if (h2) { const sw = document.createElement(
                 let p = card, bad = false; while (p && p !== document.body) { if (p.id && EXC.test(p.id)) { bad = true; break; } p = p.parentElement; } if (bad) return;
                 if (h.closest('#pb-card, #phb-card')) return;
                 const root = h.closest('#settings-modal') ? 's' : 't';
-                const ctrls = Array.from(card.querySelectorAll('input,select,textarea')).filter(e => e.id && SKIPT.indexOf(e.type) < 0 && !e.closest('.sd-bar'));
+                const ctrls = keyed(card, /Хто грає/.test(title));
                 if (!ctrls.length) return;
                 out.push({ key: root + '|' + title, title, head: h, card, ctrls });
             });
             return out;
         }
-        const capture = s => { const v = {}; s.ctrls.forEach(e => { v[e.id] = (e.type === 'checkbox' || e.type === 'radio') ? !!e.checked : e.value; }); return v; };
+        const capture = s => { const v = {}; s.ctrls.forEach(o => { const e = o.e; v[o.k] = (e.type === 'checkbox' || e.type === 'radio') ? !!e.checked : e.value; }); return v; };
         function restore(s, vals) {
             let n = 0;
+            const mp = {}; s.ctrls.forEach(o => { mp[o.k] = o.e; });
             Object.keys(vals).forEach(id => {
-                const e = document.getElementById(id); if (!e) return; const v = vals[id];
+                const e = mp[id] || document.getElementById(id); if (!e) return; const v = vals[id];
                 if (e.type === 'checkbox' || e.type === 'radio') { if (!!e.checked === !!v) return; e.checked = !!v; }
                 else { if (String(e.value) === String(v)) return; if (e.tagName === 'SELECT' && !Array.from(e.options).some(o => o.value === String(v))) return; e.value = v; }
                 ['input', 'change'].forEach(t => e.dispatchEvent(new Event(t, { bubbles: true }))); n++;
