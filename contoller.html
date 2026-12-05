@@ -4217,7 +4217,7 @@ function __clearTournamentName() {
                             '<div style="display:flex; gap:6px; align-items:center;"><label style="font-size:10px; color:#9ca3af;">Рейтинг ±<input type="number" data-t="' + ci + ':' + ti + ':d" value="' + (t.d === undefined || t.d === null ? '' : t.d) + '" style="' + ri + ' width:64px;"></label><label style="font-size:10px; color:#9ca3af;">Гейми<input type="number" data-t="' + ci + ':' + ti + ':s" value="' + (t.s === undefined || t.s === null ? '' : t.s) + '" style="' + ri + ' width:64px;"></label><label style="font-size:10px; color:#c4b5fd; display:flex; align-items:center; gap:3px;"><input type="checkbox" data-t="' + ci + ':' + ti + ':hl"' + (t.hl ? ' checked' : '') + '> фіолетовий</label><span style="flex:1"></span><button type="button" class="btn btn-gray" data-dt="' + ci + ':' + ti + '" style="padding:2px 8px; font-size:12px;">✕</button></div></div>').join('') +
                         '<button type="button" class="btn btn-gray" data-at="' + ci + '" style="padding:5px; font-size:11px;">➕ команда</button></div>').join('') + '</div>' +
                     '<div style="display:flex; gap:6px;"><button type="button" class="btn btn-gray" id="rr-addc" style="flex:1; padding:8px; font-size:12px;">➕ Додати корт</button><button type="button" class="btn btn-gray" id="rr-clr" style="padding:8px; font-size:12px;">🗑 Очистити</button></div>' +
-                    '<div style="display:flex; gap:6px;"><button type="button" class="btn btn-green" id="rr-next" style="flex:1; padding:8px; font-size:12px;">➡ Наступний раунд (очистити корти)</button><button type="button" class="btn btn-gray" id="rr-fromteams" style="flex:1; padding:8px; font-size:12px;">🏟 Корти за кількістю команд</button></div><button type="button" class="btn btn-gray" id="rr-resettbl" style="padding:6px; font-size:11px;">♻ Скинути накопичені результати (підсумок усіх раундів)</button>' +
+                    '<div style="display:flex; gap:6px;"><button type="button" class="btn btn-green" id="rr-next" style="flex:1; padding:8px; font-size:12px;">➡ Наступний раунд (очистити корти)</button><button type="button" class="btn btn-gray" id="rr-fromteams" style="flex:1; padding:8px; font-size:12px;">🏟 Корти за кількістю команд</button></div><button type="button" class="btn btn-gray" id="rr-resettbl" style="padding:6px; font-size:11px;">♻ Скинути накопичені результати (підсумок усіх раундів)</button><button type="button" class="btn btn-red" id="rr-fresh" style="padding:10px; font-size:12px; font-weight:800;">🧹 НОВИЙ ТУРНІР: стерти ВСІ старі команди, раунди й результати</button>' +
                     '<div style="background:#1a1a1a; border-radius:8px; padding:8px; display:flex; flex-direction:column; gap:6px;"><div style="font-size:11px; font-weight:700;">📷 Скрін / фото результатів раунду</div><div style="font-size:10px; color:#9bd;">Завантажте скрін із PADO (екран «Матч: N → Court → команди») — імена, різниця й рахунок розпізнаються. Або вставте скрін Ctrl+V / текст нижче. Обов’язково перевірте цифри.</div>' +
                     '<div style="display:flex; gap:6px;"><label class="btn btn-gray" style="flex:1; text-align:center; padding:8px; font-size:12px; cursor:pointer;">📷 Вибрати скрін<input type="file" accept="image/*" id="rr-file" style="display:none;"></label></div>' +
                     '<textarea id="rr-txt" rows="3" placeholder="…або вставте текст (Court 2 / імена / +26 / 7 …) чи Ctrl+V зі скріном" style="' + ri + ' width:100%; resize:vertical;"></textarea><button type="button" class="btn btn-gray" id="rr-parse" style="padding:6px; font-size:12px;">⬇ Розібрати текст</button><div id="rr-st" style="font-size:11px;"></div></div>';
@@ -4250,6 +4250,14 @@ function __clearTournamentName() {
             function syncTable() {
                 const r = R(); if (r.autoTable === false) return; clearTimeout(tblT);
                 tblT = setTimeout(() => { try { const rows = calcRows(r.hist); if (window.__scSetRows) window.__scSetRows(rows); } catch (e) { console.error(e); } }, 700);
+            }
+            function freshAll() {
+                const r = R(); r.courts = []; r.rc = []; r.hist = {}; r.adj = {}; r.applied = {}; r.round = 1;
+                d.list = []; d.items = []; d.from = []; d.shown = []; d.show = false; d.ts = Date.now();
+                try { if (!state.teamRanking || typeof state.teamRanking !== 'object') state.teamRanking = {}; state.teamRanking.teams = []; if (typeof rkRebuildRows === 'function') rkRebuildRows(); } catch (e) { console.error(e); }
+                try { saveRes(true); } catch (e) { console.error(e); }
+                try { if (typeof rkSave === 'function') rkSave(true); } catch (e) { console.error(e); }
+                try { save(true); refresh(true); resUi(true); } catch (e) { console.error(e); }
             }
             function saveRes(now) { try { snapHist(); } catch (e) {} save(now); syncTable(); }
             // ДВОСТОРОННЯ синхронізація з «Таблицею рахунків»: таблиця = (підсумок матчів з «Результатів») + корекція (те, що внесено зі скріна / вручну)
@@ -4290,7 +4298,8 @@ function __clearTournamentName() {
                 else if (b.id === 'rr-next') { r.round = (parseInt(r.round) || 1) + 1; r.courts = []; saveRes(true); resUi(true); }
                 else if (b.id === 'rr-fromteams') { const tr = arrOf(state && state.teamRanking && state.teamRanking.teams).filter(t => t && String(t.n || '').trim()).length, nc = Math.max(1, Math.floor((tr || 6) / 2)); r.courts = Array.from({ length: nc }, (_, i) => ({ name: 'Court ' + (i + 1), teams: [{ n1: '', n2: '', d: '', s: '' }, { n1: '', n2: '', d: '', s: '' }] })); saveRes(true); resUi(true); }
                 else if (b.id === 'rr-resettbl') { if (confirm('Скинути накопичені результати всіх раундів? Таблицю рахунків буде очищено.')) { r.hist = {}; r.adj = {}; saveRes(true); } }
-                else if (b.id === 'rr-clr') { if (confirm('Очистити всі корти й результати?')) { r.courts = []; r.rc = []; saveRes(true); resUi(true); } }
+                else if (b.id === 'rr-fresh') { if (confirm('НОВИЙ ТУРНІР: стерти всі команди, корти, раунди, накопичені результати, список руху й «Рейтинг команд»? Це не можна скасувати.')) freshAll(); }
+                else if (b.id === 'rr-clr') { if (confirm('Очистити всі корти, результати та старий список команд (рух у рейтингу)?')) { r.courts = []; r.rc = []; d.list = []; d.items = []; d.from = []; d.shown = []; saveRes(true); resUi(true); try { refresh(true); } catch (e) {} } }
                 else if (b.id === 'rr-parse') { rrText(resBox.querySelector('#rr-txt').value); }
             });
             function applyParsed(p, msg) {
