@@ -1066,6 +1066,13 @@
         .pr-board .pr-row.pr-pd.first { margin-top: 12px; } .pr-board .pr-row.pr-pd.first::after { content: var(--pn); position: absolute; right: 190px; top: 50%; transform: translateY(-50%); font-weight: 900; font-size: .8em; color: var(--pr-ac); opacity: .9; }
         .pr-board .pr-row.pr-pd.second::after { content: '🔗'; position: absolute; right: 190px; top: 50%; transform: translateY(-50%); font-size: .6em; opacity: .8; }
         .pr-board.pr-merge .pr-row { transition: opacity .5s, transform .5s; opacity: 0; transform: scale(.96); }
+        .pr-board.asm-t { transition: left 1.5s cubic-bezier(.65,0,.25,1), top 1.5s cubic-bezier(.65,0,.25,1), transform 1.5s cubic-bezier(.65,0,.25,1), opacity 1.2s ease; }
+        .pr-board.asm .pl, .pr-board.asm .pr-avg b { visibility: hidden; }
+        .pr-board.asm .pl.got { visibility: visible; animation: prPop .55s cubic-bezier(.2,.9,.3,1.4); }
+        .pr-board.asm .pr-avg b.got { visibility: visible; animation: prAvgIn .7s cubic-bezier(.2,.8,.2,1) both; }
+        .pr-board.pr-left { z-index: 1; } .pr-fly { z-index: 9999 !important; }
+        .pr-fly .pr-row { box-shadow: 0 18px 40px rgba(0,0,0,.35); }
+        @keyframes prPop { from { transform: scale(1.22); filter: brightness(1.5); } to { transform: none; filter: none; } }
         @keyframes prSw { from { opacity: 0; transform: translateY(18px) scale(.985); } to { opacity: 1; transform: none; } }
         .pr-board.pr-swap .pr-grid { animation: prSw .6s cubic-bezier(.2,.8,.2,1) both; }
         .pr-board.noanim .pr-row, .pr-board.noanim .pr-team { animation: none; }
@@ -6077,44 +6084,60 @@
                 if (!board.animate) return;
                 board.querySelectorAll('[data-k]').forEach(e => { const o = old[e.dataset.k], r = e.getBoundingClientRect(); if (!o) return; const dx = (o.x - r.left) / k, dy = (o.y - r.top) / k; if (Math.abs(dx) + Math.abs(dy) < 1) return; e.style.zIndex = '2'; e.animate([{ transform: 'translate(' + dx + 'px,' + dy + 'px)' }, { transform: 'none' }], { duration: Math.max(300, num(cfg.moveSec, 1.1) * 1000), easing: 'cubic-bezier(.4,0,.2,1)', fill: 'both' }); });
             }
-            function clear() { clearTimeout(endT); clearInterval(pgT); clearTimeout(seqT1); clearTimeout(seqT2); clearTimeout(modeT); anT.forEach(clearTimeout); anT = []; pairAnim = null; }
+            function clear() { clearTimeout(endT); clearInterval(pgT); clearTimeout(seqT1); clearTimeout(seqT2); clearTimeout(modeT); anT.forEach(clearTimeout); anT = []; pairAnim = null; try { cleanAsm(); } catch (e) { } }
             const visibleNow = () => { const ct = g(cfg.court, 'all'); return !!cfg.show && __ctOk(ct, courtNum); };
-            function run() {
-                clearTimeout(seqT1); clearTimeout(seqT2); clearInterval(pgT); tweenId++; page = 0; phase = seqOn() ? 0 : 2; vars(); content(false);
-                if (seqOn()) { seqT1 = setTimeout(() => { phase = 1; content(true); if (dlOn()) tween(Math.max(0.4, num(cfg.tweenSec, 1.4))); if (sortOn()) seqT2 = setTimeout(reorder, Math.max(0.3, num(cfg.sortDelay, 1.4)) * 1000 + (dlOn() ? num(cfg.tweenSec, 1.4) * 1000 : 0)); else seqT2 = setTimeout(() => { phase = 2; }, 100); }, Math.max(0.5, num(cfg.avgDelay, 2)) * 1000); }
+            function run(quiet) {
+                clearTimeout(seqT1); clearTimeout(seqT2); clearInterval(pgT); tweenId++; page = 0; phase = (seqOn() && !quiet) ? 0 : 2; vars(); content(!!quiet);
+                if (seqOn() && !quiet) { seqT1 = setTimeout(() => { phase = 1; content(true); if (dlOn()) tween(Math.max(0.4, num(cfg.tweenSec, 1.4))); if (sortOn()) seqT2 = setTimeout(reorder, Math.max(0.3, num(cfg.sortDelay, 1.4)) * 1000 + (dlOn() ? num(cfg.tweenSec, 1.4) * 1000 : 0)); else seqT2 = setTimeout(() => { phase = 2; }, 100); }, Math.max(0.5, num(cfg.avgDelay, 2)) * 1000); }
                 const P = pages(); if (P.pg.length > 1) pgT = setInterval(() => { page = (page + 1) % pages().pg.length; if (page > 0 || phase >= 1) phase = 2; content(false); }, Math.max(2, num(cfg.pageSec, 7)) * 1000);
             }
             // послідовний показ: спочатку кожен гравець окремо → через N с → пари як у PADO (→ за бажанням по колу)
-            // анімація «збирання пар»: беремо першого гравця, до нього підлітає напарник, далі наступна пара…
+            // перехід «гравці → пари»: ліве табло зменшується вліво, праворуч відкривається порожнє табло пар, гравці по одному (3D) летять у свої команди
+            function cleanAsm() {
+                try { wrap.querySelectorAll('.pr-left, .pr-fly').forEach(e => e.remove()); document.querySelectorAll('.pr-fly').forEach(e => e.remove()); } catch (e) { }
+                board.classList.remove('asm', 'asm-t'); board.style.opacity = '';
+            }
             function pairAnimate(done) {
                 const keep = eff; eff = 'teams'; let T0 = []; try { T0 = (pages().pg[0] || []).map(tm => tm.slice()); } catch (e) { } eff = keep;
                 if (!T0.length || T0.some(t => t.length < 2) || !board.animate) { done(); return; }
-                clearTimeout(seqT1); clearTimeout(seqT2); clearInterval(pgT); tweenId++;
+                clearTimeout(seqT1); clearTimeout(seqT2); clearInterval(pgT); tweenId++; cleanAsm();
                 const set = {}; T0.forEach(t => t.forEach(x => { set[x.i] = 1; })); pairAnim = { set }; eff = 'players'; page = 0; phase = 2; vars(); content(true);
-                const grids = board.querySelectorAll('.pr-grid'), grid = grids[grids.length - 1]; if (!grid) { pairAnim = null; done(); return; }
-                const n = T0.length, stepMs = Math.max(700, Math.min(1700, num(cfg.pairSec, 5) * 1000 / n)), leadMs = stepMs * 0.32, moveMs = stepMs * 0.58;
-                const rowOf = i => grid.querySelector('[data-k="p' + i + '"]'), sc = () => board.getBoundingClientRect().width / (board.offsetWidth || 1) || 1;
+                const wL = board.offsetWidth, sc0 = Math.max(0.2, num(cfg.scale, 100) / 100), X0 = num(cfg.x, 50), Y0 = num(cfg.y, 50);
+                const left = board.cloneNode(true); left.removeAttribute('id'); left.classList.add('pr-left', 'asm-t'); wrap.appendChild(left);
+                pairAnim = null; eff = 'teams'; phase = 2; vars(); content(false); const wR = board.offsetWidth;
+                const tL = Math.min(sc0 * 0.62, 900 / wL), tR = Math.min(sc0 * 0.62, 900 / wR);
+                board.classList.add('asm'); board.style.transition = 'none'; board.style.opacity = '0'; board.style.setProperty('--pr-x', 78); board.style.setProperty('--pr-sc', tR * 0.9); void board.offsetWidth;
+                board.classList.add('asm-t'); board.style.transition = '';
                 const at = (fn, ms) => { anT.push(setTimeout(fn, ms)); };
-                const doneRows = []; let t = 400;
-                T0.forEach((tm, ki) => {
-                    at(() => { const ea = rowOf(tm[0].i), eb = rowOf(tm[1].i); if (ea) ea.classList.add('pr-lead'); if (eb) eb.classList.add('pr-call'); }, t);
-                    at(() => {
-                        const ea = rowOf(tm[0].i), eb = rowOf(tm[1].i); if (!ea || !eb) return;
-                        const k = sc(), kids = Array.from(grid.children), old = new Map(); kids.forEach(e => old.set(e, e.getBoundingClientRect()));
-                        doneRows.push(ea, eb); const rest = kids.filter(e => doneRows.indexOf(e) < 0), order = doneRows.concat(rest);
-                        ea.classList.remove('pr-lead'); eb.classList.remove('pr-call'); ea.classList.add('pr-pd', 'first'); eb.classList.add('pr-pd', 'second'); ea.style.setProperty('--pn', '"' + (ki + 1) + '"');
-                        order.forEach(e => grid.appendChild(e));
-                        order.forEach(e => { const o = old.get(e), r = e.getBoundingClientRect(), dx = (o.left - r.left) / k, dy = (o.top - r.top) / k; if (Math.abs(dx) + Math.abs(dy) < 1) return; e.style.zIndex = e === eb ? '5' : (e === ea ? '4' : '1'); e.animate([{ transform: 'translate(' + dx + 'px,' + dy + 'px)' }, { transform: 'none' }], { duration: moveMs, easing: 'cubic-bezier(.3,.9,.25,1)' }).onfinish = () => { e.style.zIndex = ''; }; });
-                        eb.animate([{ boxShadow: '0 0 0 0 var(--pr-ac)' }, { boxShadow: '0 0 0 14px transparent' }], { duration: moveMs + 250, delay: moveMs * 0.6 });
-                    }, t + leadMs);
-                    t += stepMs;
-                });
-                at(() => { board.classList.add('pr-merge'); }, t + 150);
-                at(() => { board.classList.remove('pr-merge'); pairAnim = null; done(); }, t + 750);
+                requestAnimationFrame(() => { left.style.setProperty('--pr-x', 26); left.style.setProperty('--pr-sc', tL); board.style.opacity = '1'; board.style.setProperty('--pr-x', 73); board.style.setProperty('--pr-sc', tR); });
+                const players = []; T0.forEach((tm, ti) => tm.forEach((p, pi) => players.push({ p, ti, pi })));
+                const stepMs = Math.max(380, Math.min(950, num(cfg.pairSec, 5) * 1000 / players.length)), FL = 900, t0 = 1900;
+                const teamEls = () => Array.from(board.querySelectorAll('.pr-team')), cnt = {};
+                players.forEach((it, n) => at(() => {
+                    const src = left.querySelector('[data-k="p' + it.p.i + '"]'), tEl = teamEls()[it.ti], dst = tEl && tEl.querySelectorAll('.pl')[it.pi]; if (!src || !dst) return;
+                    const sr = src.getBoundingClientRect(), dr = dst.getBoundingClientRect(), sw = src.offsetWidth || 1, sh = src.offsetHeight || 1, ks = sr.width / sw;
+                    const fl = document.createElement('div'); fl.className = 'pr-board pr-fly noanim'; fl.style.cssText = board.style.cssText;
+                    fl.style.cssText += ';position:fixed;left:0;top:0;transform-origin:0 0;background:none;box-shadow:none;padding:0;border-radius:0;gap:0;pointer-events:none;z-index:9999;transition:none;opacity:1;width:' + sw + 'px;font-size:' + getComputedStyle(board).fontSize;
+                    const rc = src.cloneNode(true); rc.style.margin = '0'; rc.style.animation = 'none'; rc.classList.add('pr-flyrow'); fl.appendChild(rc); document.body.appendChild(fl);
+                    const kd = dr.width / sw, sx = sr.left, sy = sr.top, dx = dr.left, dy = dr.top + (dr.height - sh * kd) / 2, mx = (sx + dx) / 2, my = Math.min(sy, dy) - 70;
+                    const T = (x, y, s, ry, z) => 'translate3d(' + x + 'px,' + y + 'px,' + z + 'px) perspective(1100px) rotateY(' + ry + 'deg) scale(' + s + ')';
+                    src.style.visibility = 'hidden'; const gap = parseFloat(getComputedStyle(src.parentNode).rowGap) || 0;
+                    src.animate([{ maxHeight: sh + 'px', marginBottom: '0px', paddingTop: getComputedStyle(src).paddingTop, paddingBottom: getComputedStyle(src).paddingBottom }, { maxHeight: '0px', marginBottom: (-gap) + 'px', paddingTop: '0px', paddingBottom: '0px' }], { duration: 520, delay: 150, easing: 'cubic-bezier(.5,0,.2,1)', fill: 'forwards' });
+                    const an = fl.animate([
+                        { transform: T(sx, sy, ks, 0, 0), opacity: 1, offset: 0 },
+                        { transform: T(mx, my, (ks + kd) / 2 * 1.18, -32, 160), opacity: 1, offset: 0.45 },
+                        { transform: T(dx, dy, kd, 0, 0), opacity: 1, offset: 0.86 },
+                        { transform: T(dx, dy, kd, 0, 0), opacity: 0, offset: 1 }], { duration: FL, easing: 'cubic-bezier(.4,.1,.2,1)', fill: 'forwards' });
+                    at(() => { dst.classList.add('got'); cnt[it.ti] = (cnt[it.ti] || 0) + 1; if (cnt[it.ti] >= T0[it.ti].length) { const b = tEl.querySelector('.pr-avg b'); if (b) b.classList.add('got'); } }, FL * 0.82);
+                    an.onfinish = () => fl.remove();
+                }, t0 + n * stepMs));
+                const tEnd = t0 + (players.length - 1) * stepMs + FL + 350;
+                at(() => { left.animate([{ opacity: 1, filter: 'blur(0px)' }, { opacity: 0, filter: 'blur(14px)' }], { duration: 800, fill: 'forwards', easing: 'ease-in' }); board.style.setProperty('--pr-x', X0); board.style.setProperty('--pr-y', Y0); board.style.setProperty('--pr-sc', sc0); }, tEnd);
+                at(() => { cleanAsm(); done(true); }, tEnd + 1700);
             }
             function swap(to) {
-                const go = () => {
-                    eff = to; board.classList.add('pr-swap'); setTimeout(() => board.classList.remove('pr-swap'), 600); run();
+                const go = (quiet) => {
+                    eff = to; if (!quiet) { board.classList.add('pr-swap'); setTimeout(() => board.classList.remove('pr-swap'), 600); } run(quiet);
                     if (!cfg.seqModes) return;
                     if (to === 'players') modeT = setTimeout(() => swap('teams'), Math.max(2, num(cfg.modeSec, 8)) * 1000);
                     else if (cfg.seqLoop && num(cfg.teamSec, 0) > 0) modeT = setTimeout(() => swap('players'), Math.max(2, num(cfg.teamSec, 8)) * 1000);
