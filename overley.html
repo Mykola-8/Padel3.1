@@ -1060,6 +1060,12 @@
         .pr-st { font-size: .7em; font-weight: 600; opacity: .7; }
         .pr-grid { display: grid; grid-template-columns: repeat(var(--pr-cols, 1), minmax(0, 1fr)); gap: 10px 26px; align-items: start; }
         .pr-row { display: flex; align-items: center; gap: 14px; padding: 8px 16px; border-radius: 16px; background: var(--pr-row); animation: prRow .5s cubic-bezier(.2,.8,.2,1) both; animation-delay: var(--pr-d, 0s); }
+        .pr-board .pr-row.pr-lead { transform: scale(1.03); box-shadow: 0 0 0 3px var(--pr-ac), 0 10px 30px rgba(0,0,0,.3); transition: transform .25s, box-shadow .25s; position: relative; z-index: 3; }
+        .pr-board .pr-row.pr-call { box-shadow: 0 0 0 3px var(--pr-ac2); transition: box-shadow .25s; }
+        .pr-board .pr-row.pr-pd { box-shadow: inset 6px 0 0 var(--pr-ac); position: relative; }
+        .pr-board .pr-row.pr-pd.first { margin-top: 12px; } .pr-board .pr-row.pr-pd.first::after { content: var(--pn); position: absolute; right: 190px; top: 50%; transform: translateY(-50%); font-weight: 900; font-size: .8em; color: var(--pr-ac); opacity: .9; }
+        .pr-board .pr-row.pr-pd.second::after { content: '🔗'; position: absolute; right: 190px; top: 50%; transform: translateY(-50%); font-size: .6em; opacity: .8; }
+        .pr-board.pr-merge .pr-row { transition: opacity .5s, transform .5s; opacity: 0; transform: scale(.96); }
         @keyframes prSw { from { opacity: 0; transform: translateY(18px) scale(.985); } to { opacity: 1; transform: none; } }
         .pr-board.pr-swap .pr-grid { animation: prSw .6s cubic-bezier(.2,.8,.2,1) both; }
         .pr-board.noanim .pr-row, .pr-board.noanim .pr-team { animation: none; }
@@ -6015,7 +6021,7 @@
                 s.setProperty('--pr-bg', t.bg + (op < 1 ? Math.round(op * 255).toString(16).padStart(2, '0') : '')); s.setProperty('--pr-tx', t.tx); s.setProperty('--pr-ac', t.ac); s.setProperty('--pr-acx', t.acx); s.setProperty('--pr-ac2', t.ac2 || t.ac); s.setProperty('--pr-row', t.row);
                 s.setProperty('--pr-x', num(cfg.x, 50)); s.setProperty('--pr-y', num(cfg.y, 50)); s.setProperty('--pr-sc', Math.max(20, num(cfg.scale, 100)) / 100); s.setProperty('--pr-w', (dlOn() && !teamsMode() && arr(cfg.rows).length > 8 ? Math.max(num(cfg.width, 1300), 1750) : num(cfg.width, 1300)) + 'px'); s.setProperty('--pr-k', Math.max(0.4, num(cfg.textSize, 100) / 100));
             }
-            let phase = 2, seqT1 = null, seqT2 = null, tweenId = 0, eff = 'players', modeT = null;
+            let phase = 2, seqT1 = null, seqT2 = null, tweenId = 0, eff = 'players', modeT = null, pairAnim = null, anT = [];
             const avgOf = (tm, k) => Math.round(tm.reduce((a, b) => a + b[k], 0) / (tm.length || 1));
             const dlOn = () => !!cfg.showDelta && arr(cfg.rows).some(r => num(r && r.d, 0) !== 0);
             const teamsMode = () => (cfg.seqModes ? eff : g(cfg.mode, 'players')) === 'teams';
@@ -6025,10 +6031,10 @@
                 const R = rows(), team = teamsMode(), per = Math.max(1, num(cfg.perPage, team ? 6 : 12)), dl = dlOn();
                 let items;
                 if (team) { items = []; for (let i = 0; i < R.length; i += 2) { const tm = R.slice(i, i + 2); tm.o = i / 2; tm.k = 't' + tm.o; tm.avg0 = avgOf(tm, 'r'); tm.avg = avgOf(tm, 'f'); items.push(tm); } if (cfg.sortAvg !== false) items.sort((a, b) => b.avg - a.avg || a.o - b.o); }
-                else { items = R.slice(); items.forEach(x => { x.k = 'p' + x.i; }); if (cfg.sort !== false) items.sort((a, b) => b.f - a.f || a.i - b.i); }
+                else { items = R.slice(); if (pairAnim) items = items.filter(x => pairAnim.set[x.i]); items.forEach(x => { x.k = 'p' + x.i; }); if (cfg.sort !== false) items.sort((a, b) => b.f - a.f || a.i - b.i); }
                 // початкові/кінцеві місця (для стрілок руху)
                 const s0 = items.slice().sort((a, b) => (team ? (b.avg0 - a.avg0 || a.o - b.o) : (b.r - a.r || a.i - b.i))), p0 = {}; s0.forEach((x, n) => { p0[x.k] = n + 1; }); items.forEach((x, n) => { x.mv = p0[x.k] - (n + 1); });
-                const pg = []; for (let i = 0; i < items.length; i += per) pg.push(items.slice(i, i + per)); return { pg, team, total: items.length, per, R, dl };
+                const pg = []; const per2 = pairAnim ? 999 : per; for (let i = 0; i < items.length; i += per2) pg.push(items.slice(i, i + per2)); return { pg, team, total: items.length, per, R, dl };
             }
             const sgn = v => (v > 0 ? '+' : (v < 0 ? '−' : '')) + Math.abs(v);
             function content(noanim) {
@@ -6071,7 +6077,7 @@
                 if (!board.animate) return;
                 board.querySelectorAll('[data-k]').forEach(e => { const o = old[e.dataset.k], r = e.getBoundingClientRect(); if (!o) return; const dx = (o.x - r.left) / k, dy = (o.y - r.top) / k; if (Math.abs(dx) + Math.abs(dy) < 1) return; e.style.zIndex = '2'; e.animate([{ transform: 'translate(' + dx + 'px,' + dy + 'px)' }, { transform: 'none' }], { duration: Math.max(300, num(cfg.moveSec, 1.1) * 1000), easing: 'cubic-bezier(.4,0,.2,1)', fill: 'both' }); });
             }
-            function clear() { clearTimeout(endT); clearInterval(pgT); clearTimeout(seqT1); clearTimeout(seqT2); clearTimeout(modeT); }
+            function clear() { clearTimeout(endT); clearInterval(pgT); clearTimeout(seqT1); clearTimeout(seqT2); clearTimeout(modeT); anT.forEach(clearTimeout); anT = []; pairAnim = null; }
             const visibleNow = () => { const ct = g(cfg.court, 'all'); return !!cfg.show && __ctOk(ct, courtNum); };
             function run() {
                 clearTimeout(seqT1); clearTimeout(seqT2); clearInterval(pgT); tweenId++; page = 0; phase = seqOn() ? 0 : 2; vars(); content(false);
@@ -6079,11 +6085,41 @@
                 const P = pages(); if (P.pg.length > 1) pgT = setInterval(() => { page = (page + 1) % pages().pg.length; if (page > 0 || phase >= 1) phase = 2; content(false); }, Math.max(2, num(cfg.pageSec, 7)) * 1000);
             }
             // послідовний показ: спочатку кожен гравець окремо → через N с → пари як у PADO (→ за бажанням по колу)
+            // анімація «збирання пар»: беремо першого гравця, до нього підлітає напарник, далі наступна пара…
+            function pairAnimate(done) {
+                const keep = eff; eff = 'teams'; let T0 = []; try { T0 = (pages().pg[0] || []).map(tm => tm.slice()); } catch (e) { } eff = keep;
+                if (!T0.length || T0.some(t => t.length < 2) || !board.animate) { done(); return; }
+                clearTimeout(seqT1); clearTimeout(seqT2); clearInterval(pgT); tweenId++;
+                const set = {}; T0.forEach(t => t.forEach(x => { set[x.i] = 1; })); pairAnim = { set }; eff = 'players'; page = 0; phase = 2; vars(); content(true);
+                const grids = board.querySelectorAll('.pr-grid'), grid = grids[grids.length - 1]; if (!grid) { pairAnim = null; done(); return; }
+                const n = T0.length, stepMs = Math.max(700, Math.min(1700, num(cfg.pairSec, 5) * 1000 / n)), leadMs = stepMs * 0.32, moveMs = stepMs * 0.58;
+                const rowOf = i => grid.querySelector('[data-k="p' + i + '"]'), sc = () => board.getBoundingClientRect().width / (board.offsetWidth || 1) || 1;
+                const at = (fn, ms) => { anT.push(setTimeout(fn, ms)); };
+                const doneRows = []; let t = 400;
+                T0.forEach((tm, ki) => {
+                    at(() => { const ea = rowOf(tm[0].i), eb = rowOf(tm[1].i); if (ea) ea.classList.add('pr-lead'); if (eb) eb.classList.add('pr-call'); }, t);
+                    at(() => {
+                        const ea = rowOf(tm[0].i), eb = rowOf(tm[1].i); if (!ea || !eb) return;
+                        const k = sc(), kids = Array.from(grid.children), old = new Map(); kids.forEach(e => old.set(e, e.getBoundingClientRect()));
+                        doneRows.push(ea, eb); const rest = kids.filter(e => doneRows.indexOf(e) < 0), order = doneRows.concat(rest);
+                        ea.classList.remove('pr-lead'); eb.classList.remove('pr-call'); ea.classList.add('pr-pd', 'first'); eb.classList.add('pr-pd', 'second'); ea.style.setProperty('--pn', '"' + (ki + 1) + '"');
+                        order.forEach(e => grid.appendChild(e));
+                        order.forEach(e => { const o = old.get(e), r = e.getBoundingClientRect(), dx = (o.left - r.left) / k, dy = (o.top - r.top) / k; if (Math.abs(dx) + Math.abs(dy) < 1) return; e.style.zIndex = e === eb ? '5' : (e === ea ? '4' : '1'); e.animate([{ transform: 'translate(' + dx + 'px,' + dy + 'px)' }, { transform: 'none' }], { duration: moveMs, easing: 'cubic-bezier(.3,.9,.25,1)' }).onfinish = () => { e.style.zIndex = ''; }; });
+                        eb.animate([{ boxShadow: '0 0 0 0 var(--pr-ac)' }, { boxShadow: '0 0 0 14px transparent' }], { duration: moveMs + 250, delay: moveMs * 0.6 });
+                    }, t + leadMs);
+                    t += stepMs;
+                });
+                at(() => { board.classList.add('pr-merge'); }, t + 150);
+                at(() => { board.classList.remove('pr-merge'); pairAnim = null; done(); }, t + 750);
+            }
             function swap(to) {
-                eff = to; board.classList.add('pr-swap'); setTimeout(() => board.classList.remove('pr-swap'), 600); run();
-                if (!cfg.seqModes) return;
-                if (to === 'players') modeT = setTimeout(() => swap('teams'), Math.max(2, num(cfg.modeSec, 8)) * 1000);
-                else if (cfg.seqLoop && num(cfg.teamSec, 0) > 0) modeT = setTimeout(() => swap('players'), Math.max(2, num(cfg.teamSec, 8)) * 1000);
+                const go = () => {
+                    eff = to; board.classList.add('pr-swap'); setTimeout(() => board.classList.remove('pr-swap'), 600); run();
+                    if (!cfg.seqModes) return;
+                    if (to === 'players') modeT = setTimeout(() => swap('teams'), Math.max(2, num(cfg.modeSec, 8)) * 1000);
+                    else if (cfg.seqLoop && num(cfg.teamSec, 0) > 0) modeT = setTimeout(() => swap('players'), Math.max(2, num(cfg.teamSec, 8)) * 1000);
+                };
+                if (to === 'teams' && cfg.pairAnim !== false && eff === 'players') pairAnimate(go); else go();
             }
             function play() {
                 clear(); eff = 'players';
