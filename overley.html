@@ -968,6 +968,10 @@
         .sc-row.pre { opacity: 0; transform: translateX(-60px); }
         .sc-row.in { opacity: 1; transform: none; transition: opacity .6s ease, transform .7s cubic-bezier(.2,.85,.25,1); }
         .sc-row.fade.pre { transform: none; }
+        .scf-up, .scf-dn { display: inline-block; }
+        .scf-up { animation: scFUp 1.8s ease-out; } .scf-dn { animation: scFDn 1.8s ease-out; }
+        @keyframes scFUp { 0% { color: #4ade80; text-shadow: 0 0 .5em #4ade80; transform: scale(1.35); } 100% { text-shadow: none; transform: none; } }
+        @keyframes scFDn { 0% { color: #f87171; text-shadow: 0 0 .5em #f87171; transform: scale(1.35); } 100% { text-shadow: none; transform: none; } }
         .sc-pos span { display: inline-flex; align-items: center; justify-content: center; width: calc(52px * var(--sc-ts, 1)); height: calc(52px * var(--sc-ts, 1)); border-radius: 50%; }
         .sc-pos .m1 { background: linear-gradient(135deg, #ffe27a, #d9a400); color: #4a3500; } .sc-pos .m2 { background: linear-gradient(135deg, #f2f2f2, #9da3ad); color: #333; } .sc-pos .m3 { background: linear-gradient(135deg, #e8a36e, #a5622d); color: #3a1c05; }
         .sc-name { display: flex; flex-direction: column; justify-content: center; line-height: 1.12; min-width: 0; }
@@ -5739,7 +5743,7 @@
             const wrap = document.getElementById('sc-wrap'); if (!wrap) return {};
             const titleEl = document.getElementById('sc-title'), headEl = document.getElementById('sc-head'), list = document.getElementById('sc-list'), foot = document.getElementById('sc-foot');
             const courtNum = parseInt((String(databasePath).match(/court_(\d+)/) || [0, 1])[1]) || 1;
-            let cfg = {}, gcfg = null, mcfg = null, mj = '', running = false, lastTs = 0, endT = null, sig = '', timers = [];
+            let cfg = {}, gcfg = null, mcfg = null, mj = '', running = false, lastTs = 0, endT = null, sig = '', timers = [], prevModel = {}, csig = '';
             const g = (v, d) => (v === undefined || v === null || v === '') ? d : v;
             const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
             const arr = x => Array.isArray(x) ? x : (x && typeof x === 'object' ? Object.values(x) : []);
@@ -5761,33 +5765,49 @@
                 return r.slice(0, Math.max(1, Math.min(40, Math.round(num(cfg.maxRows, 12)))));
             }
             window.__scAll = () => { try { const mr = cfg.maxRows; cfg.maxRows = 40; const m = rowsModel(); cfg.maxRows = mr; return m; } catch (e) { return []; } };
-            function countTo(el, to, dur, fmt) { const f = fmt || String, t0 = performance.now(); (function step(now) { const p = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - p, 3); el.textContent = f(Math.round(to * e)); if (p < 1 && el.isConnected) requestAnimationFrame(step); else el.textContent = f(to); })(t0); }
-            function build() {
-                clearT(); look(); titleEl.textContent = g(cfg.title, 'ТАБЛИЦЯ РАХУНКІВ'); titleEl.style.display = titleEl.textContent ? '' : 'none';
+            function countTo(el, to, dur, fmt, from) { const f = fmt || String, f0 = from || 0, t0 = performance.now(); (function step(now) { const p = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - p, 3); el.textContent = f(Math.round(f0 + (to - f0) * e)); if (p < 1 && el.isConnected) requestAnimationFrame(step); else el.textContent = f(to); })(t0); }
+            function build(upd) {
+                clearT(); look(); const oldTop = {}; if (upd) Array.from(list.children).forEach(r => { if (r.dataset && r.dataset.k) oldTop[r.dataset.k] = r.getBoundingClientRect().top; }); titleEl.textContent = g(cfg.title, 'ТАБЛИЦЯ РАХУНКІВ'); titleEl.style.display = titleEl.textContent ? '' : 'none';
                 const m = rowsModel(), sE = cfg.showElo !== false, sW = cfg.showWdl !== false, sD = cfg.showDiff !== false;
-                if (!m.length) { headEl.style.display = 'none'; foot.style.display = 'none'; list.innerHTML = '<div class="sc-empty">Додайте рядки на пульті (Таблиця рахунків)</div>'; return; }
+                if (!m.length) { prevModel = {}; headEl.style.display = 'none'; foot.style.display = 'none'; list.innerHTML = '<div class="sc-empty">Додайте рядки на пульті (Таблиця рахунків)</div>'; return; }
                 headEl.style.display = ''; const cols = ['86px', '1fr'].concat(sE ? ['120px'] : [], sW ? ['210px'] : [], sD ? ['100px'] : [], ['110px']).join(' ');
                 headEl.style.gridTemplateColumns = cols;
                 headEl.innerHTML = '<span>#</span><span class="sc-hn">' + esc(g(cfg.hPlayers, 'Гравці')) + '</span>' + (sE ? '<span>ELO</span>' : '') + (sW ? '<span>В-Н-П</span>' : '') + (sD ? '<span>±</span>' : '') + '<span>О</span>';
                 const anim = g(cfg.anim, 'slide'), st = Math.max(0, num(cfg.stagger, 0.15)) * 1000, dur = Math.max(300, num(cfg.dur, 1.2) * 1000);
+                const iv = (t, pv, k) => anim === 'none' ? t[k] : (pv ? pv[k] : 0);
                 list.innerHTML = m.map((t, p) => {
+                    const pv = upd ? prevModel[t.n] : null;
                     const nn = t.n.split(/\s+\/\s+/).slice(0, 2).map(x => '<b>' + esc(x) + '</b>').join('');
-                    return '<div class="sc-row ' + (anim === 'none' ? 'in' : 'pre ' + anim) + '" style="grid-template-columns:' + cols + '"><span class="sc-pos"><span class="' + (cfg.medals !== false && p < 3 ? 'm' + (p + 1) : '') + '">' + (p + 1) + '</span></span><span class="sc-name' + (cfg.photos && PH.has(t.n) ? ' hasph' : '') + '">' + (cfg.photos ? PH.html(t.n.split(/\s+\/\s+/), 'sc-ph') + (PH.has(t.n) ? '<span class="ph-nm">' + nn + '</span>' : nn) : nn) + '</span>' +
-                        (sE ? '<span class="sc-elo ' + (t.elo > 0 ? 'pos' : (t.elo < 0 ? 'neg' : '')) + '">' + sgn(anim === 'none' ? t.elo : 0) + '</span>' : '') + (sW ? '<span class="sc-wdl"><i class="w">' + (anim === 'none' ? t.w : 0) + '</i><u>-</u><i class="d">' + (anim === 'none' ? t.d : 0) + '</i><u>-</u><i class="l">' + (anim === 'none' ? t.l : 0) + '</i></span>' : '') +
-                        (sD ? '<span class="sc-diff">' + sgn(anim === 'none' ? t.diff : 0) + '</span>' : '') + '<span class="sc-pts"><em>' + (anim === 'none' ? t.pts : 0) + '</em></span></div>';
+                    return '<div class="sc-row ' + ((anim === 'none' || pv) ? 'in' : 'pre ' + anim) + '" data-k="' + esc(t.n) + '" style="grid-template-columns:' + cols + '"><span class="sc-pos"><span class="' + (cfg.medals !== false && p < 3 ? 'm' + (p + 1) : '') + '">' + (p + 1) + '</span></span><span class="sc-name' + (cfg.photos && PH.has(t.n) ? ' hasph' : '') + '">' + (cfg.photos ? PH.html(t.n.split(/\s+\/\s+/), 'sc-ph') + (PH.has(t.n) ? '<span class="ph-nm">' + nn + '</span>' : nn) : nn) + '</span>' +
+                        (sE ? '<span class="sc-elo ' + (t.elo > 0 ? 'pos' : (t.elo < 0 ? 'neg' : '')) + '">' + sgn(iv(t, pv, 'elo')) + '</span>' : '') + (sW ? '<span class="sc-wdl"><i class="w">' + iv(t, pv, 'w') + '</i><u>-</u><i class="d">' + iv(t, pv, 'd') + '</i><u>-</u><i class="l">' + iv(t, pv, 'l') + '</i></span>' : '') +
+                        (sD ? '<span class="sc-diff">' + sgn(iv(t, pv, 'diff')) + '</span>' : '') + '<span class="sc-pts"><em>' + iv(t, pv, 'pts') + '</em></span></div>';
                 }).join('');
                 foot.style.display = cfg.showLegend === false ? 'none' : ''; foot.textContent = '± Різниця · О Очки' + (sE ? ' · ELO' : '') + (sW ? ' · В-Н-П: перемоги / нічиї / поразки' : '');
-                if (anim !== 'none') Array.from(list.children).forEach((row, j) => timers.push(setTimeout(() => { row.classList.remove('pre'); row.classList.add('in'); const em = row.querySelector('.sc-pts em'); if (em) countTo(em, m[j].pts, dur); const e1 = row.querySelector('.sc-elo'); if (e1) countTo(e1, m[j].elo, dur, sgn); const e2 = row.querySelector('.sc-diff'); if (e2) countTo(e2, m[j].diff, dur, sgn); [['w', 'w'], ['d', 'd'], ['l', 'l']].forEach(k => { const x = row.querySelector('.sc-wdl i.' + k[0]); if (x) countTo(x, m[j][k[1]], dur); }); }, 250 + j * st)));
+                const flash = (el, a, b2) => { if (!el || a === b2) return; el.classList.remove('scf-up', 'scf-dn'); void el.offsetWidth; el.classList.add(b2 > a ? 'scf-up' : 'scf-dn'); timers.push(setTimeout(() => el.classList.remove('scf-up', 'scf-dn'), 2200)); };
+                if (anim !== 'none') Array.from(list.children).forEach((row, j) => {
+                    const pv = upd ? prevModel[m[j].n] : null;
+                    if (pv) {
+                        const dyS = oldTop[m[j].n], nt = row.getBoundingClientRect().top, fct = (row.getBoundingClientRect().height / (row.offsetHeight || 1)) || 1, dy = dyS === undefined ? 0 : (dyS - nt) / fct;
+                        if (Math.abs(dy) > 1) { row.style.position = 'relative'; row.style.zIndex = dy < 0 ? '3' : '2'; row.style.transition = 'none'; row.style.transform = 'translateY(' + dy + 'px)'; void row.offsetWidth; requestAnimationFrame(() => { row.style.transition = 'transform ' + Math.max(0.5, dur / 1000) + 's cubic-bezier(.2,.85,.25,1)'; row.style.transform = 'none'; }); timers.push(setTimeout(() => { row.style.transition = ''; row.style.transform = ''; row.style.zIndex = ''; }, dur + 200)); }
+                        const em = row.querySelector('.sc-pts em'); if (em) { countTo(em, m[j].pts, dur, null, pv.pts); flash(em, pv.pts, m[j].pts); }
+                        const e1 = row.querySelector('.sc-elo'); if (e1) { countTo(e1, m[j].elo, dur, sgn, pv.elo); flash(e1, pv.elo, m[j].elo); }
+                        const e2 = row.querySelector('.sc-diff'); if (e2) { countTo(e2, m[j].diff, dur, sgn, pv.diff); flash(e2, pv.diff, m[j].diff); }
+                        ['w', 'd', 'l'].forEach(k => { const x = row.querySelector('.sc-wdl i.' + k); if (x) { countTo(x, m[j][k], dur, null, pv[k]); flash(x, pv[k], m[j][k]); } });
+                        return;
+                    }
+                    timers.push(setTimeout(() => { row.classList.remove('pre'); row.classList.add('in'); const em = row.querySelector('.sc-pts em'); if (em) countTo(em, m[j].pts, dur); const e1 = row.querySelector('.sc-elo'); if (e1) countTo(e1, m[j].elo, dur, sgn); const e2 = row.querySelector('.sc-diff'); if (e2) countTo(e2, m[j].diff, dur, sgn); [['w', 'w'], ['d', 'd'], ['l', 'l']].forEach(k => { const x = row.querySelector('.sc-wdl i.' + k[0]); if (x) countTo(x, m[j][k[1]], dur); }); }, 250 + j * st));
+                });
+                prevModel = {}; m.forEach(t => { prevModel[t.n] = t; });
             }
             const visibleNow = () => { const ct = g(cfg.court, 'all'); return !!cfg.show && __ctOk(ct, courtNum); };
             function apply(c) {
                 cfg = window.__pvE('sc', c) || {}; look();
                 const v = visibleNow(), ts = cfg.ts || 0;
                 if (v && (!running || ts !== lastTs)) {
-                    lastTs = ts; running = true; sig = JSON.stringify(cfg); build(); wrap.classList.add('on'); clearTimeout(endT);
+                    lastTs = ts; running = true; sig = JSON.stringify(cfg); csig = JSON.stringify(Object.assign({}, cfg, { rows: 0, ts: 0 })); prevModel = {}; build(); wrap.classList.add('on'); clearTimeout(endT);
                     const ah = num(cfg.autoHide, 0); if (ah > 0) endT = setTimeout(() => { wrap.classList.remove('on'); running = false; clearT(); }, ah * 1000);
                 } else if (!v && running) { running = false; wrap.classList.remove('on'); clearTimeout(endT); setTimeout(() => { if (!running) clearT(); }, 700); }
-                else if (v && running) { const s2 = JSON.stringify(cfg); if (s2 !== sig) { sig = s2; build(); } }
+                else if (v && running) { const s2 = JSON.stringify(cfg); if (s2 !== sig) { sig = s2; const cs = JSON.stringify(Object.assign({}, cfg, { rows: 0, ts: 0 })), upd = cs === csig; csig = cs; build(upd); } }
             }
             PH.on(() => { if (running && cfg.photos) build(); });
             let gcfgW = null;
