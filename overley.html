@@ -6087,8 +6087,8 @@
             function clear() { clearTimeout(endT); clearInterval(pgT); clearTimeout(seqT1); clearTimeout(seqT2); clearTimeout(modeT); anT.forEach(clearTimeout); anT = []; pairAnim = null; try { cleanAsm(); } catch (e) { } }
             const visibleNow = () => { const ct = g(cfg.court, 'all'); return !!cfg.show && __ctOk(ct, courtNum); };
             function run(quiet) {
-                clearTimeout(seqT1); clearTimeout(seqT2); clearInterval(pgT); tweenId++; page = 0; phase = (seqOn() && !quiet) ? 0 : 2; vars(); content(!!quiet);
-                if (seqOn() && !quiet) { seqT1 = setTimeout(() => { phase = 1; content(true); if (dlOn()) tween(Math.max(0.4, num(cfg.tweenSec, 1.4))); if (sortOn()) seqT2 = setTimeout(reorder, Math.max(0.3, num(cfg.sortDelay, 1.4)) * 1000 + (dlOn() ? num(cfg.tweenSec, 1.4) * 1000 : 0)); else seqT2 = setTimeout(() => { phase = 2; }, 100); }, Math.max(0.5, num(cfg.avgDelay, 2)) * 1000); }
+                clearTimeout(seqT1); clearTimeout(seqT2); clearInterval(pgT); tweenId++; page = 0; phase = seqOn() ? 0 : 2; vars(); content(!!quiet);
+                if (seqOn()) { seqT1 = setTimeout(() => { phase = 1; content(true); if (dlOn()) tween(Math.max(0.4, num(cfg.tweenSec, 1.4))); if (sortOn()) seqT2 = setTimeout(reorder, Math.max(0.3, num(cfg.sortDelay, 1.4)) * 1000 + (dlOn() ? num(cfg.tweenSec, 1.4) * 1000 : 0)); else seqT2 = setTimeout(() => { phase = 2; }, 100); }, Math.max(0.5, quiet ? num(cfg.pairHold, 5) : num(cfg.avgDelay, 2)) * 1000); }
                 const P = pages(); if (P.pg.length > 1) pgT = setInterval(() => { page = (page + 1) % pages().pg.length; if (page > 0 || phase >= 1) phase = 2; content(false); }, Math.max(2, num(cfg.pageSec, 7)) * 1000);
             }
             // послідовний показ: спочатку кожен гравець окремо → через N с → пари як у PADO (→ за бажанням по колу)
@@ -6098,20 +6098,20 @@
                 board.classList.remove('asm', 'asm-t'); board.style.opacity = '';
             }
             function pairAnimate(done) {
-                const keep = eff; eff = 'teams'; let T0 = []; try { T0 = (pages().pg[0] || []).map(tm => tm.slice()); } catch (e) { } eff = keep;
+                const keep = eff; eff = 'teams'; let T0 = []; try { T0 = (pages().pg[0] || []).map(tm => tm.slice()); if (seqOn()) { const dl0 = dlOn(); T0.sort((a, b) => dl0 ? (b.avg0 - a.avg0 || a.o - b.o) : a.o - b.o); } } catch (e) { } eff = keep;
                 if (!T0.length || T0.some(t => t.length < 2) || !board.animate) { done(); return; }
                 clearTimeout(seqT1); clearTimeout(seqT2); clearInterval(pgT); tweenId++; cleanAsm();
                 const set = {}; T0.forEach(t => t.forEach(x => { set[x.i] = 1; })); pairAnim = { set }; eff = 'players'; page = 0; phase = 2; vars(); content(true);
                 const wL = board.offsetWidth, sc0 = Math.max(0.2, num(cfg.scale, 100) / 100), X0 = num(cfg.x, 50), Y0 = num(cfg.y, 50);
                 const left = board.cloneNode(true); left.removeAttribute('id'); left.classList.add('pr-left', 'asm-t'); wrap.appendChild(left);
-                pairAnim = null; eff = 'teams'; phase = 2; vars(); content(false); const wR = board.offsetWidth;
+                pairAnim = null; eff = 'teams'; phase = seqOn() ? 0 : 2; vars(); content(false); const wR = board.offsetWidth;
                 const tL = Math.min(sc0 * 0.62, 900 / wL), tR = Math.min(sc0 * 0.62, 900 / wR);
                 board.classList.add('asm'); board.style.transition = 'none'; board.style.opacity = '0'; board.style.setProperty('--pr-x', 78); board.style.setProperty('--pr-sc', tR * 0.9); void board.offsetWidth;
                 board.classList.add('asm-t'); board.style.transition = '';
                 const at = (fn, ms) => { anT.push(setTimeout(fn, ms)); };
                 requestAnimationFrame(() => { left.style.setProperty('--pr-x', 26); left.style.setProperty('--pr-sc', tL); board.style.opacity = '1'; board.style.setProperty('--pr-x', 73); board.style.setProperty('--pr-sc', tR); });
-                const players = []; T0.forEach((tm, ti) => tm.forEach((p, pi) => players.push({ p, ti, pi })));
-                const stepMs = Math.max(380, Math.min(950, num(cfg.pairSec, 5) * 1000 / players.length)), FL = 900, t0 = 1900;
+                const players = []; for (let ti = T0.length - 1; ti >= 0; ti--) T0[ti].forEach((p, pi) => players.push({ p, ti, pi })); // «цеглинки»: знизу вгору, у порядку зі скріна
+                const stepMs = Math.max(300, num(cfg.brickSec, 1) * 1000), FL = Math.min(1000, Math.max(700, stepMs * 0.95)), t0 = 1900;
                 const teamEls = () => Array.from(board.querySelectorAll('.pr-team')), cnt = {};
                 players.forEach((it, n) => at(() => {
                     const src = left.querySelector('[data-k="p' + it.p.i + '"]'), tEl = teamEls()[it.ti], dst = tEl && tEl.querySelectorAll('.pl')[it.pi]; if (!src || !dst) return;
@@ -6128,7 +6128,7 @@
                         { transform: T(mx, my, (ks + kd) / 2 * 1.18, -32, 160), opacity: 1, offset: 0.45 },
                         { transform: T(dx, dy, kd, 0, 0), opacity: 1, offset: 0.86 },
                         { transform: T(dx, dy, kd, 0, 0), opacity: 0, offset: 1 }], { duration: FL, easing: 'cubic-bezier(.4,.1,.2,1)', fill: 'forwards' });
-                    at(() => { dst.classList.add('got'); cnt[it.ti] = (cnt[it.ti] || 0) + 1; if (cnt[it.ti] >= T0[it.ti].length) { const b = tEl.querySelector('.pr-avg b'); if (b) b.classList.add('got'); } }, FL * 0.82);
+                    at(() => { dst.classList.add('got'); cnt[it.ti] = (cnt[it.ti] || 0) + 1; cnt[it.ti] = cnt[it.ti]; }, FL * 0.82);
                     an.onfinish = () => fl.remove();
                 }, t0 + n * stepMs));
                 const tEnd = t0 + (players.length - 1) * stepMs + FL + 350;
