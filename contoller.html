@@ -3898,6 +3898,56 @@ function __clearTournamentName() {
         })();
 
         // ===== OCR: розпізнавання тексту з фото/скріна (Tesseract.js, у браузері) =====
+        // ===== ЗВІРКА ІМЕН (укр ↔ англ, нечітке порівняння) з «Рейтингом гравців PADO» та іншими списками =====
+        (function nameDb() {
+            const A = x => Array.isArray(x) ? x : (x && typeof x === 'object' ? Object.values(x) : []);
+            const TL = { а: 'a', б: 'b', в: 'v', г: 'h', ґ: 'g', д: 'd', е: 'e', є: 'ye', ж: 'zh', з: 'z', и: 'y', і: 'i', ї: 'yi', й: 'y', к: 'k', л: 'l', м: 'm', н: 'n', о: 'o', п: 'p', р: 'r', с: 's', т: 't', у: 'u', ф: 'f', х: 'kh', ц: 'ts', ч: 'ch', ш: 'sh', щ: 'shch', ь: '', ю: 'yu', я: 'ya', ы: 'y', э: 'e', ё: 'yo', ъ: '' };
+            const skel = w => {
+                let s = String(w).toLowerCase().replace(/[’'`ʼ]/g, '').replace(/[а-яіїєґыэёъь]/g, c => TL[c] !== undefined ? TL[c] : c);
+                s = s.replace(/shch/g, 'S').replace(/sh/g, 'S').replace(/ch/g, 'C').replace(/zh/g, 'Z').replace(/kh/g, 'H').replace(/ts/g, 'T').replace(/ph/g, 'f')
+                    .replace(/ya/g, 'a').replace(/yu/g, 'u').replace(/ye/g, 'e').replace(/yi/g, 'i').replace(/yo/g, 'o').replace(/[yj]/g, 'i').replace(/w/g, 'v').replace(/[gh]/g, 'H').replace(/x/g, 'ks').replace(/[cq]/g, 'k').replace(/0/g, 'o').replace(/[1|l]/g, 'l');
+                return s.replace(/(.)\1+/g, '$1').replace(/[^a-zA-Z]/g, '');
+            };
+            const LK = { A: 'а', B: 'в', C: 'с', E: 'е', H: 'н', I: 'і', K: 'к', M: 'м', O: 'о', P: 'р', T: 'т', X: 'х', Y: 'у' };
+            const altTok = n => String(n).replace(/[ABCEHIKMOPTXY]/g, c => LK[c]);
+            const toks = n => String(n).split(/[\s\-]+/).map(skel).filter(x => x.length > 0);
+            const lev = (a, b) => { const m = a.length, n = b.length; if (!m) return n; if (!n) return m; let p = []; for (let j = 0; j <= n; j++) p[j] = j; for (let i = 1; i <= m; i++) { const c = [i]; for (let j = 1; j <= n; j++) c[j] = Math.min(p[j] + 1, c[j - 1] + 1, p[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); p = c; } return p[n]; };
+            const sim = (a, b) => { if (a === b) return 1; const L = Math.max(a.length, b.length); if (L <= 2) return 0; return Math.max(0, 1 - lev(a, b) / L); };
+            const mk = (n, pr) => ({ n, t: toks(n), pr });
+            const split = n => String(n || '').split(/\s*[\/\n]\s*/).map(x => x.replace(/\s+/g, ' ').trim()).filter(x => x && x.length < 60);
+            const DB = { pr: [], oth: [] }; let prRemote = [], prAlt = [], photos = [], sc = [];
+            const seen = a => { const o = {}; return a.filter(c => { const k = c.n.toLowerCase(); if (o[k]) return false; o[k] = 1; return c.t.length > 0; }); };
+            function rebuild() {
+                let loc = []; try { if (typeof window.__prNames === 'function') loc = window.__prNames() || []; } catch (e) { }
+                const prl = (loc.length ? loc : (prRemote.length ? prRemote : prAlt));
+                DB.pr = seen(prl.map(n => mk(n, true)));
+                let oth = [].concat(photos, sc); try { A(state && state.teamRanking && state.teamRanking.teams).forEach(r => split(r && r.n).forEach(n => oth.push(n))); } catch (e) { }
+                DB.oth = seen(oth.map(n => mk(n, false)));
+            }
+            const prNames = v => { const o = []; A(v && v.rows).forEach(r => split(r && r.n).forEach(n => o.push(n))); return o; };
+            try {
+                onValue(ref(db, 'padel/prate'), s => { prRemote = prNames(s.val()); }, () => { });
+                onValue(ref(db, 'padel/courts/_prate'), s => { prAlt = prNames(s.val()); }, () => { });
+                onValue(ref(db, 'padel/photos'), s => { const o = []; A(s.val()).forEach(r => { if (r && r.n) o.push(String(r.n)); }); photos = o; }, () => { });
+                onValue(ref(db, 'padel/scoretable'), s => { const o = []; A(s.val() && s.val().rows).forEach(r => split(r && r.n).forEach(n => o.push(n))); sc = o; }, () => { });
+            } catch (e) { console.warn(e); }
+            function score(rt, c) {
+                if (!rt.length) return 0; const used = {};
+                if (rt.length === 1) { let b = 0; c.t.forEach(x => { b = Math.max(b, sim(rt[0], x)); }); return b >= 0.85 ? b - 0.06 : 0; }
+                let tot = 0; rt.slice().sort((a, b) => b.length - a.length).forEach(r => { let bi = -1, bs = 0; c.t.forEach((x, i) => { if (used[i]) return; const v = sim(r, x); if (v > bs) { bs = v; bi = i; } }); if (bi >= 0 && bs >= 0.62) { used[bi] = 1; tot += bs; } });
+                return tot / Math.max(rt.length, c.t.length);
+            }
+            function fix(raw) {
+                const orig = String(raw == null ? '' : raw), cl = orig.replace(/[^A-Za-zА-Яа-яІіЇїЄєҐґЁёЫыЭэ'’ʼ\-\s]/g, ' ').replace(/\s+/g, ' ').trim(); if (!cl) return orig;
+                rebuild(); const rt = toks(cl), rtA = toks(altTok(cl)); if (!rt.length) return orig;
+                let best = null, bs = 0, second = 0;
+                [DB.pr, DB.oth].forEach((L, li) => L.forEach(c => { const v = Math.max(score(rt, c), /[ABCEHIKMOPTXY]/.test(cl) ? score(rtA, c) : 0) + (c.pr ? 0.02 : 0); if (v > bs) { if (best && best.n.toLowerCase() !== c.n.toLowerCase()) second = bs; bs = v; best = c; } else if (v > second && best && c.n.toLowerCase() !== best.n.toLowerCase()) second = v; }));
+                if (!best || bs < 0.78) return orig; if (bs < 0.97 && second > bs - 0.05) return orig;
+                return best.n;
+            }
+            window.__nameFix = fix; window.__nameDbSize = () => { rebuild(); return DB.pr.length + DB.oth.length; };
+            window.__nameFixTeam = (n) => { const parts = String(n || '').split(/\s*\/\s*/); const out = parts.map(p => fix(p)); return out.join(' / '); };
+        })();
         function ocrNorm(text) {
             const out = [];
             String(text || '').split(/\r?\n/).forEach(raw => {
@@ -4143,6 +4193,7 @@ function __clearTournamentName() {
                     if (pend) { pend.pre.push(L); if (pend.pre.length >= 2) { const pl = pend.pre.slice(0, 2); out.push({ court: pend.court, players: pl, n: pl.join(' / '), d: pend.d, sc: pend.sc }); pend = null; } }
                     else names.push(L);
                 }
+                try { if (window.__nameFix) out.forEach(t => { t.players = t.players.map(x => window.__nameFix(x)); t.n = t.players.join(' / '); }); } catch (e) { console.error(e); }
                 return out;
             }
             const sur = p => { const w = String(p).trim().split(' '); const up = w.filter(x => x.length > 1 && x === x.toUpperCase() && /[A-ZА-ЯІЇЄҐ]/.test(x)); return nm(up.length ? up[up.length - 1] : w[w.length - 1]); };
@@ -4303,6 +4354,8 @@ function __clearTournamentName() {
                 else if (b.id === 'rr-parse') { rrText(resBox.querySelector('#rr-txt').value); }
             });
             function applyParsed(p, msg) {
+                let __fx = 0; try { if (window.__nameFix) p.courts.forEach(c => c.teams.forEach(t => { ['n1', 'n2'].forEach(k => { if (!t[k]) return; const f = window.__nameFix(t[k]); if (f !== t[k]) { t[k] = f; __fx++; } }); })); } catch (e) { console.error(e); }
+                if (__fx) msg += ' Імена звірено з «Рейтингом гравців» (виправлено: ' + __fx + ').';
                 window.__rrGotRound = !!p.round; const r = R(); if (p.round) r.round = p.round; if (p.rounds && p.rounds > 1) { r.rounds = Math.max(parseInt(r.rounds) || 5, p.rounds); }
                 r.courts = p.courts.map(c => ({ name: c.name, teams: c.teams })); saveRes(true); resUi(true);
                 rrSt('✅ ' + msg + ' Кортів: ' + p.courts.length + ', команд: ' + p.courts.reduce((s, c) => s + c.teams.length, 0) + '. Перевірте імена й цифри та натисніть «ПОКАЗАТИ».', '#7c7');
@@ -4706,6 +4759,7 @@ function __clearTournamentName() {
                 }
                 if (!res.length) { alert('Не розпізнано жодного рядка. Для скріншота лише з цифрами має бути видно колонки ELO, В-Н-П, ±, О (наприклад: +124  6 - 0 - 1  +16  12).'); return; }
                 if (!confirm('Розпізнано ' + res.length + ' рядків' + (byOrder ? ' (імена — за порядком із «Результати матчів»)' : '') + ':\n\n' + res.map((t, i) => (i + 1) + '. ' + t.n + ' | ELO ' + t.elo + ' | ' + t.w + '-' + t.d + '-' + t.l + ' | ± ' + t.diff + ' | О ' + t.pts).join('\n') + note + '\n\nЗамінити таблицю? (порядок рядків буде як у PADO)')) return;
+                try { if (window.__nameFixTeam && !byOrder) res.forEach(r => { r.n = window.__nameFixTeam(r.n); }); } catch (e) { console.error(e); }
                 d.rows = res; d.sort = false; if (!byOrder) d.namesFromRkm = false; rows(true); refresh(true); save(true);
             };
             function syncNames() {
@@ -4737,6 +4791,7 @@ function __clearTournamentName() {
                 let rows = parseTable(txt), byOrder = false; const warns = [], bad = new Set();
                 if (!rows.length) { const nums = numRows(txt), names = (typeof window.__rkmNames === 'function') ? window.__rkmNames() : []; if (nums.length) { rows = nums.map((r, i) => Object.assign({ n: names[i] || ('Команда ' + (i + 1)) }, r)); byOrder = true; if (!names.length) warns.push('Імена не розпізнано, а в «Результатах матчів» немає списку команд — імена «Команда N», впишіть їх.'); else if (names.length !== nums.length) warns.push('Рядків цифр: ' + nums.length + ', команд у списку: ' + names.length + '. Імена йдуть за порядком списку — перевірте!'); else warns.push('Імена взято з «Результатів матчів» за порядком списку — перевірте, що порядок збігається зі скріном.'); } }
                 if (!rows.length) return null;
+                try { if (window.__nameFixTeam && !byOrder) rows.forEach(r => { r.n = window.__nameFixTeam(r.n); }); } catch (e) { console.error(e); }
                 const gp = rows.map(r => r.w + r.d + r.l), cnt = {}; gp.forEach(v => { cnt[v] = (cnt[v] || 0) + 1; }); const mode = +Object.keys(cnt).sort((a, b) => cnt[b] - cnt[a])[0];
                 gp.forEach((v, i) => { if (rows.length >= 3 && v !== mode) bad.add(i); });
                 if (bad.size) warns.push('У рядках ' + Array.from(bad).map(i => i + 1).join(', ') + ' сума В+Н+П не дорівнює ' + mode + ' (як в інших) — ймовірно, цифру розпізнано неправильно.');
@@ -5703,6 +5758,7 @@ function __clearTournamentName() {
             window.__prClearAll = () => { d.rows = []; d.showDelta = false; drawRowsForce(); save(); };
             onValue(ref(db, 'padel/scoretable'), s => { const v = s.val(); scoreRows = A(v && v.rows); if (d.autoSync) syncDelta(true); }, () => {});
             const adopt = v => { if (!v || card.contains(document.activeElement) || Date.now() - dirty < 2500) return; d = Object.assign({}, JSON.parse(JSON.stringify(DEF)), v); d.rows = A(d.rows).map(r => ({ n: String(r && r.n || ''), r: parseInt(r && r.r) || 0, d: (r && r.d !== undefined && r.d !== null) ? (parseInt(r.d) || 0) : 0, dm: r && r.dm ? 1 : 0 })); fill(); };
+            window.__prNames = () => { try { const o = []; A(d.rows).forEach(r => String((r && r.n) || '').split(/\s*[\/\n]\s*/).forEach(x => { x = x.replace(/\s+/g, ' ').trim(); if (x && x.length < 60) o.push(x); })); return o; } catch (e) { return []; } };
             onValue(ref(db, 'padel/prate'), s => adopt(s.val()), () => {});
             onValue(ref(db, 'padel/courts/_prate'), s => { if (!d.ts) adopt(s.val()); }, () => {});
             fill();
