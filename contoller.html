@@ -5439,7 +5439,7 @@ function dbParseRounds(text) {
             const inp = 'width:100%; padding:6px; border-radius:6px; border:1px solid #444; background:#222; color:#fff; box-sizing:border-box;';
             const ta = 'width:100%; min-height:130px; padding:6px; border-radius:6px; border:1px solid #444; background:#111; color:#eee; box-sizing:border-box; font:11px/1.35 monospace; resize:vertical; white-space:pre;';
             const card = document.createElement('div'); card.id = 'db-card'; card.style.cssText = 'display:none; flex-direction:column; gap:8px;';
-            const head = document.createElement('button'); head.type = 'button'; head.className = 'tcol-head'; head.innerHTML = '<span>' + __ico(__ID, '50%') + 'DropBall (учасники, таблиця, раунди)</span><span class="tcol-arrow">▸</span>';
+            const head = document.createElement('button'); head.type = 'button'; head.className = 'tcol-head'; head.id = 'db-head'; head.innerHTML = '<span>' + __ico(__ID, '50%') + 'DropBall (учасники, таблиця, раунди)</span><span class="tcol-arrow">▸</span>';
             head.onclick = () => { const o = card.style.display === 'none'; card.style.display = o ? 'flex' : 'none'; head.classList.toggle('open', o); };
             { const anc = document.getElementById('bl-card'); if (anc && anc.parentNode === tab) { anc.after(head); head.after(card); } else { tab.appendChild(head); tab.appendChild(card); } }
             setTimeout(() => card.classList.add('card'), 0);
@@ -5578,6 +5578,16 @@ function dbParseRounds(text) {
             setTimeout(() => { loaded = true; }, 3000);
         })();
 
+        // порядок у вкладці «Турнір»: Рейтинг PADO — над Таблицею рахунків; DropBall — під Результатами матчів PADO
+        (function tabOrder() {
+            const tab = document.getElementById('tab-tournament'); if (!tab) return; let n = 0;
+            const t = setInterval(() => {
+                const sc = document.getElementById('sc-card'), rk = document.getElementById('rkm-card'), ph = document.getElementById('pr-head'), pc = document.getElementById('pr-card'), dh = document.getElementById('db-head'), dc = document.getElementById('db-card');
+                try { if (sc && ph && pc && sc.parentNode === tab && !(ph.nextElementSibling === pc && pc.nextElementSibling === sc)) { sc.before(ph); sc.before(pc); } } catch (e) { }
+                try { if (rk && dh && dc && rk.parentNode === tab && !(rk.nextElementSibling === dh && dh.nextElementSibling === dc)) { rk.after(dh); dh.after(dc); } } catch (e) { }
+                if (++n > 80) clearInterval(t);
+            }, 250);
+        })();
         // ===== НАЗВА ТУРНІРУ (padel/tname): назва + мета/деталі, логотип, анімації =====
         (function tnInit() {
             const tab = document.getElementById('tab-tournament'); if (!tab) return;
@@ -5894,7 +5904,7 @@ function dbParseRounds(text) {
             const head = document.createElement('button'); head.type = 'button'; head.className = 'tcol-head'; head.innerHTML = '<span>' + __ico(__IP, '5px') + '⚡ Рейтинг гравців PADO (кожен учасник окремо)</span><span class="tcol-arrow">▾</span>';
             head.onclick = () => { const o = card.style.display === 'none'; card.style.display = o ? 'flex' : 'none'; head.classList.toggle('open', o); };
             tab.appendChild(head); tab.appendChild(card); setTimeout(() => card.classList.add('card'), 0);
-            { let tries = 0; const mv = setInterval(() => { const pc = document.getElementById('pado-card'); if (pc && pc.parentNode) { pc.after(head); head.after(card); clearInterval(mv); } else if (++tries > 40) clearInterval(mv); }, 250); }
+            head.id = 'pr-head';
             const lab = t => '<span style="font-size:11px; color:#ccc;">' + t + '</span>';
             const O = a => a.map(x => '<option value="' + x[0] + '">' + x[1] + '</option>').join('');
             const SEL = (k, l, o) => '<div class="row">' + lab(l + ':') + '<select data-k="' + k + '" style="' + inp + '">' + O(o) + '</select></div>';
@@ -6526,7 +6536,7 @@ function dbParseRounds(text) {
             setInterval(() => { try { tick(); } catch (e) {} }, 400);
             fit();
             // --- універсальна фіолетова кнопка ПЕРЕГЛЯД для всіх таблиць ---
-            const PV = { cr: 'cr-on', rl: 'rl-on', rm: 'rkm-on', ci: 'cib-on', tn: 'tnb-on', wn: 'wnb-on', pr: 'prb-on', sc: 'scb-on', mt: 'mtb-on', poU: 'po-btn-upper', poL: 'po-btn-lower', groups: 'gr-btn-show', introCard: 'ic-btn-show', teamRanking: 'btn-rk-toggle', matchIntro: 'btn-mi-toggle', gt: 'gtb-on', pb: 'pbb-on', mr: 'mrb-on' };
+            const PV = { cr: 'cr-on', rl: 'rl-on', rm: 'rkm-on', ci: 'cib-on', tn: 'tnb-on', wn: 'wnb-on', pr: 'prb-on', sc: 'scb-on', mt: 'mtb-on', poU: 'po-btn-upper', poL: 'po-btn-lower', groups: 'gr-btn-show', introCard: 'ic-btn-show', teamRanking: 'btn-rk-toggle', matchIntro: 'btn-mi-toggle', gt: 'gtb-on', pb: 'pbb-on', mr: 'mrb-on', db: 'dbc-on' };
             const pvOn = {};
             function send(k) { try { if (fr.contentWindow) fr.contentWindow.postMessage({ type: 'pvAny', key: k, on: !!pvOn[k] }, '*'); } catch (e) {} }
             function ui(k, b) { b.style.outline = pvOn[k] ? '3px solid #fff' : 'none'; b.innerText = pvOn[k] ? '👁 ПЕРЕГЛЯД ✓' : '👁 ПЕРЕГЛЯД'; }
