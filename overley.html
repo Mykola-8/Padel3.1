@@ -4498,6 +4498,36 @@
         const GOLD_STYLES = ['one-golden', 'golden-2', 'double'];
         let lastCalloutTxt = '', lastCornerRibbon = null, lastCornerDeuce = 0, lastCornerTiebreak = false, lastPromoSource = "", lastPromoIsVideoFlag = null;
         // ===== Заставка-відео: хромакей (прозорий фон) і «показати один раз» =====
+        // YouTube: керування плеєром через postMessage (автозапуск без звуку → потім звук; повтор; завершення; «розморожування»)
+        window.__ytCtl = (function () {
+            let st = -1, snd = false, once = true, fr = null, id = '', t0 = 0, tmr = 0, tries = 0, unm = false;
+            const cmd = (f, a) => { try { fr.contentWindow.postMessage(JSON.stringify({ event: 'command', func: f, args: a || [] }), '*'); } catch (e) { } };
+            const listen = () => { try { fr.contentWindow.postMessage(JSON.stringify({ event: 'listening', id: 1, channel: 'widget' }), '*'); } catch (e) { } };
+            function done() { try { promoDone = true; const po = document.getElementById('fullscreen-promo-overlay'); if (po) po.classList.remove('visible'); fr.classList.remove('active'); fr.setAttribute('data-k', ''); fr.src = 'about:blank'; } catch (e) { } stop(); }
+            function stop() { clearInterval(tmr); tmr = 0; }
+            function onState(s) {
+                st = s;
+                if (s === 1 && snd && !unm) { unm = true; cmd('unMute'); cmd('setVolume', [100]); setTimeout(() => { if (st !== 1) { cmd('mute'); cmd('playVideo'); } }, 1500); }
+                if (s === 0) { if (once) done(); else { cmd('seekTo', [0, true]); cmd('playVideo'); } }
+            }
+            window.addEventListener('message', e => {
+                if (!fr || e.source !== fr.contentWindow) return; let m = e.data; if (typeof m === 'string') { try { m = JSON.parse(m); } catch (x) { return; } } if (!m) return;
+                if (m.event === 'onStateChange' && typeof m.info === 'number') onState(m.info);
+                else if (m.event === 'infoDelivery' && m.info && typeof m.info.playerState === 'number' && m.info.playerState !== st) onState(m.info.playerState);
+                else if (m.event === 'onReady') { cmd('mute'); cmd('playVideo'); }
+            });
+            // iPhone/Safari: звук дозволено лише після дотику до сторінки — перший дотик «розблоковує» звук
+            const unlock = () => { window.__audioUnlocked = true; try { if (fr && snd && fr.classList.contains('active')) { cmd('unMute'); cmd('setVolume', [100]); cmd('playVideo'); unm = true; } } catch (e) { } try { const pv = document.getElementById('promo-video'); if (pv && pv.classList.contains('active') && !pv.muted === false) pv.play().catch(() => { }); } catch (e) { } };
+            ['pointerdown', 'touchend', 'click', 'keydown'].forEach(ev => window.addEventListener(ev, unlock, { passive: true }));
+            return {
+                start(frame, vid, sound, onc) {
+                    fr = frame; id = vid; snd = !!sound; once = !!onc; st = -1; unm = false; tries = 0; stop();
+                    fr.src = 'https://www.youtube.com/embed/' + vid + '?autoplay=1&mute=1&controls=0&playsinline=1&rel=0&modestbranding=1&iv_load_policy=3&fs=0&disablekb=1&enablejsapi=1&origin=' + encodeURIComponent(location.origin && location.origin !== 'null' ? location.origin : 'https://localhost');
+                    fr.onload = () => { listen(); setTimeout(listen, 500); };
+                    tmr = setInterval(() => { if (!fr.classList.contains('active')) { stop(); return; } listen(); if (st !== 1 && st !== 3 && ++tries > 2 && tries < 12) { cmd('mute'); cmd('playVideo'); } }, 1000);
+                }
+            };
+        })();
         let promoDone = false, promoKeyRaf = 0, promoKeyCol = null, promoKeyCfg = null;
         setTimeout(() => { const pv = document.getElementById('promo-video'); if (pv) pv.addEventListener('ended', () => { if (!pv.loop) { promoDone = true; const po = document.getElementById('fullscreen-promo-overlay'); if (po) po.classList.remove('visible'); promoKeyStop(); } }); }, 0);
         const promoKeyHex = h => { h = String(h || '#00ff00').replace('#', ''); if (h.length === 3) h = h.split('').map(x => x + x).join(''); const n = parseInt(h, 16) || 0; return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; };
@@ -7330,7 +7360,7 @@
                     if (!state.promoTypeIsText && ytM) {
                         promoTextEl.classList.remove('active'); promoImg.classList.remove('active'); promoVideo.classList.remove('active', 'keyed-src'); promoVideo.pause(); lastPromoSource = ''; lastPromoIsVideoFlag = null; promoKeyStop(); document.getElementById('promo-key-canvas').classList.remove('active'); promoOverlay.classList.remove('keyed-mode');
                         const snd = !!state.promoSound && !promoPv, once = state.promoOnce !== false, kk = [ytM[1], snd ? 1 : 0, once ? 1 : 0].join('|');
-                        if (promoYt.getAttribute('data-k') !== kk) { promoYt.setAttribute('data-k', kk); promoYt.src = 'https://www.youtube.com/embed/' + ytM[1] + '?autoplay=1&mute=' + (snd ? 0 : 1) + '&controls=0&playsinline=1&rel=0&modestbranding=1&iv_load_policy=3&fs=0&disablekb=1' + (once ? '' : '&loop=1&playlist=' + ytM[1]); }
+                        if (promoYt.getAttribute('data-k') !== kk) { promoYt.setAttribute('data-k', kk); window.__ytCtl.start(promoYt, ytM[1], snd, once); }
                         promoYt.classList.add('active');
                     } else if (!!state.promoTypeIsText) {
                         promoImg.classList.remove('active'); promoVideo.classList.remove('active', 'keyed-src'); promoVideo.pause(); lastPromoSource = ""; lastPromoIsVideoFlag = null; promoKeyStop(); document.getElementById('promo-key-canvas').classList.remove('active'); promoOverlay.classList.remove('keyed-mode');
