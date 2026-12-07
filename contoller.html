@@ -1129,7 +1129,13 @@
                 <div style="display:flex; flex-direction:column; gap:10px;">
                     <div>
                         <span style="font-size:11px; color:#aaa; display:block; margin-bottom:4px;">Варіант 1. Посилання Інтернет (URL):</span>
-                        <input type="text" id="promo-url-input" placeholder="https://site.com/video.mp4" style="width:100%; box-sizing:border-box;" oninput="updatePromoUrl(this.value)">
+                        <input type="text" id="promo-url-input" placeholder="https://site.com/video.mp4 або посилання YouTube" style="width:100%; box-sizing:border-box;" oninput="updatePromoUrl(this.value)">
+                        <div id="promo-yt-box" style="display:none; margin-top:8px; padding:8px; border-radius:8px; background:rgba(255,0,0,.12); border:1px solid #c33;">
+                            <div style="font-size:11px; font-weight:800; color:#f88; margin-bottom:6px;">▶ Посилання YouTube розпізнано</div>
+                            <div style="display:flex; gap:8px;"><button type="button" class="btn btn-green" style="flex:1; padding:12px; font-weight:800;" id="promo-btn-show" onclick="toggleFullscreenPromo(true); document.getElementById('promo-visibility-checkbox').checked = true;">▶ ПОКАЗАТИ</button><button type="button" class="btn btn-red" style="flex:1; padding:12px; font-weight:800;" id="promo-btn-hide" onclick="toggleFullscreenPromo(false); document.getElementById('promo-visibility-checkbox').checked = false;">■ СХОВАТИ</button></div>
+                            <label style="display:flex; align-items:center; gap:8px; margin-top:8px; font-size:12px; color:#ddd;"><input type="checkbox" id="promo-sound-checkbox" style="width:20px; height:20px;" onchange="setPromoSound(this.checked)"> 🔊 Увімкнути звук відео на трансляції</label>
+                            <div style="font-size:10px; color:#999; margin-top:4px;">У міні-перегляді звук завжди вимкнений. В OBS у Browser Source увімкніть «Control audio via OBS», якщо звук не йде.</div>
+                        </div>
                     </div>
                     
                     <div style="border-top: 1px dashed #444; padding-top: 8px; margin-top: 4px;">
@@ -2078,6 +2084,9 @@
             if (url.match(/\.(mp4|webm|mov|avi)/i)) { state.promoTypeIsVideo = true; document.getElementById('promo-type-video-checkbox').checked = true; }
             document.getElementById('promo-file-status').innerText = "Використовується URL"; set(matchRef, state);
         };
+        window.setPromoSound = function(v) { state.promoSound = !!v; set(matchRef, state); };
+        window.__promoYtSync = function() { const b = document.getElementById('promo-yt-box'), i = document.getElementById('promo-url-input'); if (!b) return; const u = (i && i.value) || (state && (state.promoUrl || '')) || ''; b.style.display = /(youtu\.be\/|youtube(-nocookie)?\.com\/)/i.test(u) ? 'block' : 'none'; };
+        setInterval(() => { try { window.__promoYtSync(); } catch (e) {} }, 1000);
         window.togglePromoTypeVideo = function(c) { state.promoTypeIsVideo = c; set(matchRef, state); };
         window.togglePromoTransparentBg = function(c) { state.promoTransparentBg = c; set(matchRef, state); };
         window.updatePromoBackgroundEffect = function(v) { state.promoBackgroundEffect = v; set(matchRef, state); };
@@ -6570,7 +6579,7 @@ function dbParseRounds(text) {
             setInterval(() => { try { tick(); } catch (e) {} }, 400);
             fit();
             // --- універсальна фіолетова кнопка ПЕРЕГЛЯД для всіх таблиць ---
-            const PV = { cr: 'cr-on', rl: 'rl-on', rm: 'rkm-on', ci: 'cib-on', tn: 'tnb-on', wn: 'wnb-on', pr: 'prb-on', sc: 'scb-on', mt: 'mtb-on', poU: 'po-btn-upper', poL: 'po-btn-lower', groups: 'gr-btn-show', introCard: 'ic-btn-show', teamRanking: 'btn-rk-toggle', matchIntro: 'btn-mi-toggle', gt: 'gtb-on', pb: 'pbb-on', mr: 'mrb-on', db: 'dbc-on' };
+            const PV = { cr: 'cr-on', rl: 'rl-on', rm: 'rkm-on', ci: 'cib-on', tn: 'tnb-on', wn: 'wnb-on', pr: 'prb-on', promo: 'promo-btn-show', sc: 'scb-on', mt: 'mtb-on', poU: 'po-btn-upper', poL: 'po-btn-lower', groups: 'gr-btn-show', introCard: 'ic-btn-show', teamRanking: 'btn-rk-toggle', matchIntro: 'btn-mi-toggle', gt: 'gtb-on', pb: 'pbb-on', mr: 'mrb-on', db: 'dbc-on' };
             const pvOn = {};
             function send(k) { try { if (fr.contentWindow) fr.contentWindow.postMessage({ type: 'pvAny', key: k, on: !!pvOn[k] }, '*'); } catch (e) {} }
             function ui(k, b) { b.style.outline = pvOn[k] ? '3px solid #fff' : 'none'; b.innerText = pvOn[k] ? '👁 ПЕРЕГЛЯД ✓' : '👁 ПЕРЕГЛЯД'; }
@@ -8349,6 +8358,7 @@ const h2 = tab.querySelector('h2'); if (h2) { const sw = document.createElement(
             
             if(document.getElementById('promo-visibility-checkbox')) {
                 document.getElementById('promo-visibility-checkbox').checked = !!state.showFullscreenPromo;
+                { const ps = document.getElementById('promo-sound-checkbox'); if (ps) ps.checked = !!state.promoSound; }
                 const bgFxSel = document.getElementById('promo-bg-effect-selector');
                 if (bgFxSel && document.activeElement !== bgFxSel) bgFxSel.value = state.promoBackgroundEffect || 'none';
                 if (!state.promoSrc) document.getElementById('promo-url-input').value = state.promoUrl || "";
