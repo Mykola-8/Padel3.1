@@ -3160,6 +3160,7 @@
         </div>
         <img id="promo-img" class="fullscreen-media-content" src="">
         <video id="promo-video" class="fullscreen-media-content" loop muted playsinline></video>
+        <iframe id="promo-yt" class="fullscreen-media-content" allow="autoplay; encrypted-media; fullscreen" frameborder="0" referrerpolicy="strict-origin-when-cross-origin" style="border:0;"></iframe>
         <canvas id="promo-key-canvas" class="fullscreen-media-content"></canvas>
         <div id="promo-text" class="fullscreen-text-content"></div>
     </div>
@@ -7320,9 +7321,18 @@
                     }
                 }
 
-                if (!!state.showFullscreenPromo && !promoDone) {
+                const ytM = String((state.promoUrl || state.promoSrc || '')).match(/(?:youtu\.be\/|youtube(?:-nocookie)?\.com\/(?:watch\?(?:.*&)?v=|embed\/|shorts\/|live\/|v\/))([A-Za-z0-9_-]{11})/);
+                const promoPv = !!(window.__pvOn && window.__pvOn.promo), promoShow = !!state.showFullscreenPromo || promoPv;
+                const promoYt = document.getElementById('promo-yt');
+                if (!(promoShow && !promoDone && ytM && !state.promoTypeIsText) && promoYt && promoYt.getAttribute('data-k')) { promoYt.classList.remove('active'); promoYt.setAttribute('data-k', ''); promoYt.src = 'about:blank'; }
+                if (promoShow && !promoDone) {
                     promoOverlay.classList.toggle('transparent-bg-mode', !!state.promoTransparentBg);
-                    if (!!state.promoTypeIsText) {
+                    if (!state.promoTypeIsText && ytM) {
+                        promoTextEl.classList.remove('active'); promoImg.classList.remove('active'); promoVideo.classList.remove('active', 'keyed-src'); promoVideo.pause(); lastPromoSource = ''; lastPromoIsVideoFlag = null; promoKeyStop(); document.getElementById('promo-key-canvas').classList.remove('active'); promoOverlay.classList.remove('keyed-mode');
+                        const snd = !!state.promoSound && !promoPv, once = state.promoOnce !== false, kk = [ytM[1], snd ? 1 : 0, once ? 1 : 0].join('|');
+                        if (promoYt.getAttribute('data-k') !== kk) { promoYt.setAttribute('data-k', kk); promoYt.src = 'https://www.youtube.com/embed/' + ytM[1] + '?autoplay=1&mute=' + (snd ? 0 : 1) + '&controls=0&playsinline=1&rel=0&modestbranding=1&iv_load_policy=3&fs=0&disablekb=1' + (once ? '' : '&loop=1&playlist=' + ytM[1]); }
+                        promoYt.classList.add('active');
+                    } else if (!!state.promoTypeIsText) {
                         promoImg.classList.remove('active'); promoVideo.classList.remove('active', 'keyed-src'); promoVideo.pause(); lastPromoSource = ""; lastPromoIsVideoFlag = null; promoKeyStop(); document.getElementById('promo-key-canvas').classList.remove('active'); promoOverlay.classList.remove('keyed-mode');
                         promoTextEl.innerText = state.promoText || "";
                         promoTextEl.style.color = state.promoTextColor || "#ffffff";
@@ -7350,7 +7360,7 @@
                                 promoVideo.classList.remove('active', 'keyed-src'); promoVideo.pause(); promoImg.src = mediaUrl; promoImg.classList.add('active');
                             }
                         }
-                        if (isVideo) promoVideo.loop = !once;
+                        if (isVideo) { promoVideo.loop = !once; const wm = !(state.promoSound && !promoPv); if (promoVideo.muted !== wm) { promoVideo.muted = wm; if (!wm) promoVideo.play().catch(() => { promoVideo.muted = true; }); } }
                         // хромакей: відео грає приховано, на екрані — полотно з прозорим фоном
                         if (keyed) { promoVideo.classList.add('active', 'keyed-src'); keyCv.classList.add('active'); if (!promoKeyRaf) promoKeyRaf = requestAnimationFrame(promoKeyLoop); }
                         else { promoVideo.classList.remove('keyed-src'); keyCv.classList.remove('active'); promoKeyStop(); }
@@ -7358,7 +7368,7 @@
                     promoOverlay.classList.add('visible');
                 } else {
                     promoOverlay.classList.remove('visible'); promoVideo.pause(); promoTextEl.classList.remove('active'); promoKeyStop();
-                    if (!state.showFullscreenPromo) { lastPromoSource = ""; lastPromoIsVideoFlag = null; promoDone = false; promoOverlay.classList.remove('keyed-mode'); }
+                    if (!promoShow) { lastPromoSource = ""; lastPromoIsVideoFlag = null; promoDone = false; promoOverlay.classList.remove('keyed-mode'); }
                 }
 
                 document.documentElement.classList.toggle('theme-courtgreen', (tvThemeOv(state) || state.boardTheme || 'graydark') === 'courtgreen');
