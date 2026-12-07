@@ -5506,8 +5506,8 @@ function dbParseRounds(text) {
                 });
             });
             $('dbc-on').onclick = () => quick({ show: true }); $('dbc-off').onclick = () => quick({ show: false });
-            ['table', 'players', 'rounds'].forEach(v => { $('dbc-v-' + v).onclick = () => quick({ view: v, show: true }); });
-            $('dbc-replay').onclick = () => quick({ view: 'table', show: true });
+            ['table', 'players', 'rounds'].forEach(v => { $('dbc-v-' + v).onclick = () => quick({ view: v }); });
+            $('dbc-replay').onclick = () => quick({ view: 'table' });
             // ---- OCR ----
             async function prep(file) {
                 const url = URL.createObjectURL(file);
@@ -5585,7 +5585,13 @@ function dbParseRounds(text) {
                 const sc = document.getElementById('sc-card'), rk = document.getElementById('rkm-card'), ph = document.getElementById('pr-head'), pc = document.getElementById('pr-card'), dh = document.getElementById('db-head'), dc = document.getElementById('db-card');
                 try { if (sc && ph && pc && sc.parentNode === tab && !(ph.nextElementSibling === pc && pc.nextElementSibling === sc)) { sc.before(ph); sc.before(pc); } } catch (e) { }
                 try { if (rk && dh && dc && rk.parentNode === tab && !(rk.nextElementSibling === dh && dh.nextElementSibling === dc)) { rk.after(dh); dh.after(dc); } } catch (e) { }
-                if (++n > 80) clearInterval(t);
+                try {
+                    const H = re => Array.from(tab.children).find(e => e.classList && e.classList.contains('tcol-head') && re.test(e.textContent));
+                    const sv = H(/Збереження турніру/), ic = H(/^\s*🎬 Вступне табло/), wp = H(/Хто грає/), mh = document.getElementById('mr-head'), mc = document.getElementById('mr-card');
+                    if (sv && ic && sv.nextElementSibling && ic.nextElementSibling && ic.previousElementSibling !== sv.nextElementSibling) { const svc = sv.nextElementSibling, icc = ic.nextElementSibling; svc.after(ic); ic.after(icc); }
+                    if (wp && mh && mc && wp.nextElementSibling && mh.previousElementSibling !== wp.nextElementSibling) { const wc = wp.nextElementSibling; wc.after(mh); mh.after(mc); }
+                } catch (e) { }
+                if (++n > 120) clearInterval(t);
             }, 250);
         })();
         // ===== НАЗВА ТУРНІРУ (padel/tname): назва + мета/деталі, логотип, анімації =====
@@ -6924,7 +6930,7 @@ rng('radius', 'Скруглення кутів', 0, 60, 1) +
             const head = document.createElement('button'); head.type = 'button'; head.className = 'tcol-head'; head.innerHTML = '<span>🏁 Результат матчу (фінал / півфінал / товариська)</span><span class="tcol-arrow">▸</span>';
             head.onclick = () => { const o = card.style.display === 'none'; card.style.display = o ? 'flex' : 'none'; head.classList.toggle('open', o); };
             anchor.after(head); head.after(card);
-            { let tries = 0; const mv = setInterval(() => { if (head.previousElementSibling !== anchor) { anchor.after(head); head.after(card); } if (++tries > 200) clearInterval(mv); }, 250); }
+            head.id = 'mr-head';
             const lab = t => '<span style="font-size:11px; color:#ccc;">' + t + '</span>';
             const row = (t, h) => '<div class="row">' + lab(t) + h + '</div>';
             const rng = (k, t, mn, mx, stp) => row(t + ': <b data-v="' + k + '"></b>', '<input type="range" data-k="' + k + '" min="' + mn + '" max="' + mx + '" step="' + stp + '">');
