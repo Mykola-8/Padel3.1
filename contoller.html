@@ -2793,7 +2793,6 @@
         }
 function __clearTournamentName() {
             try { set(ref(db, 'padel/tname'), null); set(ref(db, 'padel/courts/_tname'), null); for (let i = 1; i <= 10; i++) set(ref(db, 'padel/courts/court_' + i + '/tnCfg'), null); try { state.tnCfg = null; } catch (e0) {} if (window.__tnReset) window.__tnReset(); } catch (e) {}
-            try { set(ref(db, 'padel/dropball'), null); set(ref(db, 'padel/courts/_dropball'), null); for (let i = 1; i <= 10; i++) set(ref(db, 'padel/courts/court_' + i + '/dbCfg'), null); try { if (window.__dbReset) window.__dbReset(); } catch (e) {} } catch (e) {}
             try { set(ref(db, 'padel/balls'), null); set(ref(db, 'padel/courts/_balls'), null); for (let i = 1; i <= 10; i++) set(ref(db, 'padel/courts/court_' + i + '/ballsCfg'), null); try { state.ballsCfg = null; } catch (e0) {} if (window.__blReset) window.__blReset(); } catch (e) {}
         }
         window.resetMatch = function() { if (confirm("Скинути поточний корт?\n\nРахунок, статистика й назви команд обнуляться. Налаштування пульта та турнірні таблиці (титри, спонсори, організатори…) збережуться, крім табла «Назва турніру» — воно очиститься.")) { __clearTournamentName(); resetMatchWithoutConfirm(); } }
@@ -5583,7 +5582,7 @@ function dbParseRounds(text) {
             const tab = document.getElementById('tab-tournament'); if (!tab) return; let n = 0;
             const t = setInterval(() => {
                 const sc = document.getElementById('sc-card'), rk = document.getElementById('rkm-card'), ph = document.getElementById('pr-head'), pc = document.getElementById('pr-card'), dh = document.getElementById('db-head'), dc = document.getElementById('db-card');
-                try { if (sc && ph && pc && sc.parentNode === tab && !(ph.nextElementSibling === pc && pc.nextElementSibling === sc)) { sc.before(ph); sc.before(pc); } } catch (e) { }
+                try { const hh = e => { const p = e && e.previousElementSibling; return p && p.classList && p.classList.contains('tcol-head') && /Таблиця рахунків PADO/.test(p.textContent) ? p : e; }; const tg = hh(sc); if (sc && ph && pc && !window.__grpDone && sc.parentNode === tab && !(ph.nextElementSibling === pc && pc.nextElementSibling === tg)) { tg.before(ph); tg.before(pc); } } catch (e) { }
                 try { if (rk && dh && dc && rk.parentNode === tab && !(rk.nextElementSibling === dh && dh.nextElementSibling === dc)) { rk.after(dh); dh.after(dc); } } catch (e) { }
                 try {
                     const H = re => Array.from(tab.children).find(e => e.classList && e.classList.contains('tcol-head') && re.test(e.textContent));
@@ -5591,6 +5590,31 @@ function dbParseRounds(text) {
                     if (sv && ic && sv.nextElementSibling && ic.nextElementSibling && ic.previousElementSibling !== sv.nextElementSibling) { const svc = sv.nextElementSibling, icc = ic.nextElementSibling; svc.after(ic); ic.after(icc); }
                     if (wp && mh && mc && wp.nextElementSibling && mh.previousElementSibling !== wp.nextElementSibling) { const wc = wp.nextElementSibling; wc.after(mh); mh.after(mc); }
                 } catch (e) { }
+                try {
+                    if (!window.__grpDone) {
+                        const pc = document.getElementById('pado-card'), ph = document.getElementById('pr-head'), pr = document.getElementById('pr-card'), sc = document.getElementById('sc-card'), rk = document.getElementById('rkm-card'), dh = document.getElementById('db-head'), dc = document.getElementById('db-card'), rc = document.getElementById('rdn-card');
+                        const ok = pc && ph && pr && sc && rk && dh && dc && rc && [pc, ph, pr, sc, rk, dh, dc, rc].every(e => e.parentNode === tab) && rk.nextElementSibling === dh && ph.nextElementSibling === pr && n > 24;
+                        if (ok) {
+                            window.__grpDone = 1;
+                            const mk = (id, html, kids, border) => {
+                                const h = document.createElement('button'); h.type = 'button'; h.className = 'tcol-head'; h.id = id + '-head'; h.style.cssText = 'border-left-color:' + border + '; font-size:14px;'; h.innerHTML = '<span>' + html + '</span><span class="tcol-arrow">▸</span>';
+                                const box = document.createElement('div'); box.id = id; box.style.cssText = 'display:none; flex-direction:column; gap:8px; padding:6px 0 6px 8px; border-left:2px solid ' + border + ';';
+                                h.onclick = () => { const o = box.style.display === 'none'; box.style.display = o ? 'flex' : 'none'; h.classList.toggle('open', o); };
+                                kids[0].before(h); h.after(box); kids.forEach(k => box.appendChild(k)); return h;
+                            };
+                            const rh = Array.from(tab.children).find(e => e.classList && e.classList.contains('tcol-head') && /Rankedin/.test(e.textContent) && e.nextElementSibling === rc);
+                            const Hx = re => Array.from(tab.children).find(e => e.classList && e.classList.contains('tcol-head') && re.test(e.textContent)); const hd = e => { const p = e.previousElementSibling; return (p && p.classList && p.classList.contains('tcol-head') && p !== ph && p !== dh) ? [p, e] : [e]; }; const hx = (e, re) => { const h = Hx(re); return h ? [h, e] : [e]; };
+                            const extra = []; ['phb-card', 'pb-card'].forEach(id => { const e = document.getElementById(id); if (e && e.parentNode) hd(e).forEach(x => extra.push(x)); });
+                            extra.forEach(x => tab.appendChild(x));
+                            const gp = mk('grp-pado', __ico(__IP, '5px') + '<b>PADO</b> — імпорт, рейтинг, таблиця рахунків, результати матчів', hx(pc, /Імпорт з PADO/).concat([ph, pr], hx(sc, /Таблиця рахунків PADO/), hx(rk, /Результати матчів PADO/)), '#c9de3a');
+                            dh.style.fontSize = '14px'; dh.style.borderLeftColor = '#5ec27a';
+                            document.getElementById('grp-pado').after(dh);
+                            const rkids = rh ? [rh, rc] : [rc];
+                            mk('grp-rdn', '<b>Rankedin</b> — імпорт турніру (групи, плей-оф, рейтинг)', rkids, '#4aa3ff');
+                            const rg = document.getElementById('grp-rdn-head'); dc.after(rg); const rb = document.getElementById('grp-rdn'); rg.after(rb); let la = rb; extra.forEach(x => { la.after(x); la = x; });
+                        }
+                    }
+                } catch (e) { console.error(e); }
                 if (++n > 120) clearInterval(t);
             }, 250);
         })();
@@ -5834,7 +5858,7 @@ function dbParseRounds(text) {
             const head = document.createElement('button'); head.type = 'button'; head.className = 'tcol-head'; head.innerHTML = '<span>📸 Фотобаза гравців (фото для табло)</span><span class="tcol-arrow">▾</span>';
             head.onclick = () => { const o = card.style.display === 'none'; card.style.display = o ? 'flex' : 'none'; head.classList.toggle('open', o); };
             tab.appendChild(head); tab.appendChild(card); setTimeout(() => card.classList.add('card'), 0);
-            { let tries = 0; const mv = setInterval(() => { const pc = document.getElementById('pr-card'), pd = document.getElementById('pado-card'); if (pc && pd && pc.previousElementSibling && pc.previousElementSibling.previousElementSibling === pd) { pc.after(head); head.after(card); clearInterval(mv); } else if (++tries > 60) clearInterval(mv); }, 250); }
+            { let tries = 0; const mv = setInterval(() => { if (window.__grpDone) { clearInterval(mv); return; } const pc = document.getElementById('pr-card'), pd = document.getElementById('pado-card'); if (pc && pd && pc.previousElementSibling && pc.previousElementSibling.previousElementSibling === pd) { pc.after(head); head.after(card); clearInterval(mv); } else if (++tries > 60) clearInterval(mv); }, 250); }
             const inp = 'padding:6px; border-radius:6px; border:1px solid #444; background:#222; color:#fff; box-sizing:border-box;';
             card.innerHTML = '<div style="font-size:11px; color:#aaa;">Завантаж фото кожного гравця один раз — воно стискається до квадрата ~320 px. Фото з\'являється на табло лише там, де увімкнено «📸 Показувати фото гравців», і лише для гравців із галочкою «дозволено». Гравці зіставляються за іменем (порядок «Ім\'я Прізвище» не важливий).</div>' +
                 '<div style="display:flex; gap:6px;"><input type="text" id="phb-name" placeholder="Ім\'я Прізвище" style="flex:1; ' + inp + '"><button class="btn" id="phb-add" style="padding:6px 10px;">➕ Додати</button></div>' +
@@ -6187,7 +6211,8 @@ function dbParseRounds(text) {
             card.innerHTML = '<div style="font-size:11px; color:#fa9;">Позначте, що видалити з бази Firebase. Видалення безповоротне, тому перед ним можна автоматично зберегти копію у файл — її можна повернути кнопкою «Відновити» нижче. Налаштування доступу (padel/access) і файли в Storage не чіпаються.</div>' +
                 CK('clr-cur', '<b>Поточний корт</b> — рахунок, імена, налаштування, фото команд') + CK('clr-all', '<b>Усі корти 1–10</b> — рахунок, імена, налаштування, фото команд') +
                 CK('clr-pl', '<b>База гравців</b> (учасники для підказок імен)') + CK('clr-ph', '<b>Фотобаза</b> гравців') + CK('clr-hi', '<b>Історія матчів</b>') +
-                CK('clr-gl', '<b>Спільні табло й таблиці</b> — PADO, переможці, рейтинг, наступні матчі, групи, плей-оф, спонсори, погода тощо') +
+                CK('clr-pado', '<b>Тільки PADO</b> — рейтинг гравців, таблиця рахунків, результати матчів, наступні матчі') + CK('clr-dbl', '<b>Тільки DropBall</b> — учасники, підсумкова таблиця, раунди') + CK('clr-rdn', '<b>Тільки Rankedin / сітка</b> — групи, плей-оф, рейтинг команд, раунди, «Хто грає»') +
+                CK('clr-gl', '<b>Інші спільні табло</b> — переможці, спонсори, погода, заставки тощо (без PADO, DropBall і Rankedin)') +
                 '<div style="display:flex; gap:6px;"><button class="btn" id="clr-sel" style="flex:1; padding:8px;">☑ Позначити все</button><button class="btn" id="clr-none" style="flex:1; padding:8px;">☐ Зняти все</button></div>' +
                 CK('clr-bk', 'Спершу завантажити копію (JSON-файл)') +
                 '<button class="btn btn-red" style="padding:12px; font-weight:800;" id="clr-go">🧹 ОЧИСТИТИ ПОЗНАЧЕНЕ</button>' +
@@ -6195,7 +6220,7 @@ function dbParseRounds(text) {
                 '<div style="border-top:1px dashed #444; padding-top:8px; display:flex; flex-direction:column; gap:6px;"><div style="font-size:12px; font-weight:700;">♻️ Відновити з копії</div><input type="file" accept=".json,application/json" id="clr-file" data-nokey style="font-size:11px;"><div style="font-size:10px; color:#9a9;">Дані з файлу записуються назад у ті самі місця бази, після цього сторінка перезавантажується.</div></div>';
             tab.appendChild(head); tab.appendChild(card); setTimeout(() => card.classList.add('card'), 0);
             const q = s => card.querySelector(s), st = (m, c) => { const e = q('#clr-st'); e.textContent = m; e.style.color = c || '#aaa'; };
-            const ids = ['clr-cur', 'clr-all', 'clr-pl', 'clr-ph', 'clr-hi', 'clr-gl']; q('#clr-bk').checked = true;
+            const ids = ['clr-cur', 'clr-all', 'clr-pl', 'clr-ph', 'clr-hi', 'clr-pado', 'clr-dbl', 'clr-rdn', 'clr-gl']; q('#clr-bk').checked = true;
             q('#clr-sel').onclick = () => ids.forEach(i => { q('#' + i).checked = true; }); q('#clr-none').onclick = () => ids.forEach(i => { q('#' + i).checked = false; });
             const KEEP = ['access'];
             const GL = ['tname', 'balls', 'dropball', 'sponsors', 'scoretable', 'playoff', 'winners', 'weather', 'tv', 'tournTheme', 'stinger', 'seq', 'rules', 'rkmove', 'reactions', 'rdstand', 'ranking', 'qr', 'prate', 'nextmatches', 'miniboard', 'introCard', 'groups', 'gametimer', 'float', 'credits', 'courtinfo', 'cornerBanner', 'breakCfg', 'bars', 'autoSched', 'watch', 'teamRanking', 'matchIntro', 'tvled', 'epilogue'];
@@ -6209,10 +6234,13 @@ function dbParseRounds(text) {
                 if (q('#clr-pl').checked) push('padel/courts/players', '');
                 if (q('#clr-ph').checked) { push('padel/photos', ''); push('padel/courts/_photos', ''); }
                 if (q('#clr-hi').checked) push('padel/history', '');
+                const SETS = { pado: ['prate', 'scoretable', 'rkmove', 'nextmatches'], dbl: ['dropball'], rdn: ['groups', 'playoff', 'ranking', 'rdstand', 'teamRanking', 'matchIntro'] }, OWN = {}; Object.keys(SETS).forEach(s => SETS[s].forEach(k => { OWN[k] = 1; }));
+                const ownKey = k => !!OWN[String(k).replace(/^_(w_)?/, '')];
+                Object.keys(SETS).forEach(s => { if (q('#clr-' + s).checked) SETS[s].forEach(k => { push('padel/' + k, ''); push('padel/courts/_' + k, ''); push('padel/courts/_w_' + k, ''); }); });
                 if (q('#clr-gl').checked) {
-                    GL.forEach(k => { push('padel/' + k, ''); push('padel/courts/_' + k, ''); });
-                    Object.keys(rv).forEach(k => { if (k !== 'courts' && k !== 'photos' && k !== 'history' && KEEP.indexOf(k) < 0) push('padel/' + k, ''); });
-                    Object.keys(cv).forEach(k => { if (k.charAt(0) === '_' && k !== '_photos' && k !== '_cleared') push('padel/courts/' + k, ''); });
+                    GL.forEach(k => { if (OWN[k]) return; push('padel/' + k, ''); push('padel/courts/_' + k, ''); });
+                    Object.keys(rv).forEach(k => { if (k !== 'courts' && k !== 'photos' && k !== 'history' && KEEP.indexOf(k) < 0 && !OWN[k]) push('padel/' + k, ''); });
+                    Object.keys(cv).forEach(k => { if (k.charAt(0) === '_' && k !== '_photos' && k !== '_cleared' && !ownKey(k)) push('padel/courts/' + k, ''); });
                 }
                 const got = await Promise.all(P.map(x => tryGet(x.p))), items = {}, list = [];
                 P.forEach((x, i) => { if (got[i].ok && (got[i].v === null || got[i].v === undefined)) return; if (got[i].ok) items[x.p] = got[i].v; list.push(x); });
@@ -6632,7 +6660,7 @@ function dbParseRounds(text) {
             const head = document.createElement('button'); head.type = 'button'; head.className = 'tcol-head'; head.innerHTML = '<span>🖼 Фото-табло (до 12 скрінів таблиць груп / плей-офф)</span><span class="tcol-arrow">▸</span>';
             head.onclick = () => { const o = card.style.display === 'none'; card.style.display = o ? 'flex' : 'none'; head.classList.toggle('open', o); };
             anchor.after(head); head.after(card);
-            { let tries = 0; const mv = setInterval(() => { const ph = document.getElementById('phb-card'); if (ph && head.previousElementSibling !== ph) { ph.after(head); head.after(card); } if (++tries > 160) clearInterval(mv); }, 250); }
+            { let tries = 0; const mv = setInterval(() => { if (window.__grpDone) { clearInterval(mv); return; } const ph = document.getElementById('phb-card'); if (ph && head.previousElementSibling !== ph) { ph.after(head); head.after(card); } if (++tries > 160) clearInterval(mv); }, 250); }
             const lab = t => '<span style="font-size:11px; color:#ccc;">' + t + '</span>';
             const rng = (k, t, mn, mx, stp, si) => '<div class="row">' + lab(t + ': <b data-v="' + k + '"' + (si ? ' data-s="' + si + '"' : '') + '></b>') + '<input type="range" data-k="' + k + '"' + (si ? ' data-s="' + si + '"' : '') + ' min="' + mn + '" max="' + mx + '" step="' + stp + '"></div>';
             const clr = (k, t) => '<div class="row">' + lab(t + ':') + '<input type="color" data-k="' + k + '"></div>';
