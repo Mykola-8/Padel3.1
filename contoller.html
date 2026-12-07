@@ -1192,6 +1192,21 @@
                             <span style="font-size:11px; color:#ccc;">Розмір тексту:</span>
                             <input type="range" id="promo-text-size-input" min="20" max="150" step="2" value="60" oninput="updatePromoTextSize(this.value)">
                         </div>
+                        <div style="font-size:11px; color:#a78bfa; font-weight:800; margin-top:8px;">Кожен рядок окремо (колір, шрифт, розмір %):</div>
+                        <div id="promo-lines" style="display:flex; flex-direction:column; gap:6px; margin:6px 0;"></div>
+                        <div class="row">
+                            <span style="font-size:11px; color:#ccc;">Фон: <b id="promo-bgop-val">100</b>%</span>
+                            <input type="range" id="promo-bgop-input" min="0" max="100" step="1" value="100" oninput="updatePromoBgOpacity(this.value)">
+                        </div>
+                        <div style="border:1px dashed #555; border-radius:8px; padding:8px; margin:8px 0; display:flex; flex-direction:column; gap:6px;">
+                            <div style="font-size:11px; color:#a78bfa; font-weight:800;">🖼 Логотип на заставці</div>
+                            <div style="display:flex; gap:6px;"><button type="button" class="btn" style="flex:1; background:#4c1d95; padding:10px;" onclick="pastePromoLogo()">📋 Вставити з буфера</button><label class="btn" style="flex:1; background:#4c1d95; padding:10px; text-align:center; margin:0;">📁 Файл<input type="file" accept="image/*" style="display:none" onchange="loadPromoLogoFile(event)"></label></div>
+                            <img id="promo-logo-prev" style="display:none; max-height:70px; max-width:100%; object-fit:contain; background:#333; border-radius:6px; padding:4px;">
+                            <div class="row"><span style="font-size:11px; color:#ccc;">Розташування:</span><select id="promo-logo-pos" onchange="updatePromoLogo('promoLogoPos', this.value)"><option value="top">Над текстом</option><option value="bottom">Під текстом</option></select></div>
+                            <div class="row"><span style="font-size:11px; color:#ccc;">Розмір: <b id="promo-logo-size-val">300</b>px</span><input type="range" id="promo-logo-size" min="80" max="900" step="10" value="300" oninput="updatePromoLogo('promoLogoSize', parseInt(this.value))"></div>
+                            <button type="button" class="btn btn-red" style="padding:8px;" onclick="removePromoLogo()">🗑 Прибрати логотип</button>
+                            <div id="promo-logo-st" style="font-size:10px; color:#9bd;"></div>
+                        </div>
                         <div class="switch-row" style="background: rgba(124, 58, 237, 0.15); padding: 8px; border-radius: 6px;">
                             <span style="font-size:12px; font-weight:800; color: #a78bfa;">ПОКАЗУВАТИ ТЕКСТ (ЗАМІСТЬ МЕДІА):</span>
                             <input type="checkbox" id="promo-type-text-checkbox" style="width:22px; height:22px;" onchange="togglePromoTypeText(this.checked)">
@@ -2095,7 +2110,46 @@
         window.updatePromoText = function(v) {
             clearTimeout(pTextTimeout);
             pTextTimeout = setTimeout(() => { state.promoText = v; set(matchRef, state); }, 400);
+            clearTimeout(window.__plT); window.__plT = setTimeout(() => window.promoLinesUi && window.promoLinesUi(v), 150);
         };
+        const PL_FONTS = ['Montserrat','Oswald','Roboto Condensed','Playfair Display','Russo One','Pacifico','Comfortaa','Caveat','Arial','Courier New'];
+        window.promoLinesUi = function(txt) {
+            const box = document.getElementById('promo-lines'); if (!box) return;
+            if (box.contains(document.activeElement)) return;
+            const t = txt === undefined ? (state.promoText || '') : txt, lines = String(t).split('\n'), pl = state.promoLines || [];
+            const sig = JSON.stringify([lines.map(l => l.slice(0, 18)), pl]); if (box.dataset.sig === sig) return; box.dataset.sig = sig; box.innerHTML = '';
+            let any = false;
+            lines.forEach((ln, i) => {
+                if (!ln.trim()) return; any = true; const s = pl[i] || {};
+                const r = document.createElement('div'); r.style.cssText = 'display:flex; gap:6px; align-items:center;';
+                const lb = document.createElement('span'); lb.style.cssText = 'flex:1; min-width:0; font-size:11px; color:#ccc; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;'; lb.textContent = (i + 1) + '. ' + ln;
+                const col = document.createElement('input'); col.type = 'color'; col.value = s.c || state.promoTextColor || '#ffffff'; col.style.cssText = 'flex:0 0 44px; height:32px; padding:2px; background:#2a2a2a; border:1px solid #444; border-radius:4px;';
+                const sel = document.createElement('select'); sel.style.cssText = 'flex:0 0 120px; padding:4px; background:#2a2a2a; color:#fff; border:1px solid #444; border-radius:4px;'; sel.innerHTML = PL_FONTS.map(f => '<option value="' + f + '">' + f + '</option>').join(''); sel.value = s.f || 'Montserrat';
+                const sz = document.createElement('input'); sz.type = 'number'; sz.min = 30; sz.max = 300; sz.step = 5; sz.placeholder = '%'; sz.value = s.z || ''; sz.title = 'Розмір рядка, % від загального (порожньо = 100)'; sz.style.cssText = 'flex:0 0 52px; padding:4px; background:#2a2a2a; color:#fff; border:1px solid #444; border-radius:4px;';
+                const upd = () => { const a = (state.promoLines || []).slice(); while (a.length < lines.length) a.push(null); a[i] = { c: col.value, f: sel.value, z: parseInt(sz.value) || 0 }; state.promoLines = a; clearTimeout(window.__plS); window.__plS = setTimeout(() => set(matchRef, state), 250); };
+                col.oninput = upd; sel.onchange = upd; sz.oninput = upd;
+                r.appendChild(lb); r.appendChild(col); r.appendChild(sel); r.appendChild(sz); box.appendChild(r);
+            });
+            if (!any) box.innerHTML = '<div style="font-size:10px; color:#888;">Введіть текст вище — тут з’являться налаштування кожного рядка.</div>';
+        };
+        window.updatePromoBgOpacity = function(v) { const n = Math.max(0, Math.min(100, parseInt(v))); state.promoBgOpacity = isFinite(n) ? n : 100; const e = document.getElementById('promo-bgop-val'); if (e) e.innerText = state.promoBgOpacity; clearTimeout(window.__pbS); window.__pbS = setTimeout(() => set(matchRef, state), 200); };
+        window.updatePromoLogo = function(k, v) { state[k] = v; const e = document.getElementById('promo-logo-size-val'); if (e && k === 'promoLogoSize') e.innerText = v; clearTimeout(window.__plgS); window.__plgS = setTimeout(() => set(matchRef, state), 250); };
+        function __logoFromBlob(blob) {
+            const st = document.getElementById('promo-logo-st');
+            const url = URL.createObjectURL(blob), im = new Image();
+            im.onload = () => { const k = Math.min(1, 600 / Math.max(im.width, im.height)), cv = document.createElement('canvas'); cv.width = Math.max(1, Math.round(im.width * k)); cv.height = Math.max(1, Math.round(im.height * k)); cv.getContext('2d').drawImage(im, 0, 0, cv.width, cv.height); URL.revokeObjectURL(url); let d = cv.toDataURL('image/png'); if (d.length > 500000) d = cv.toDataURL('image/webp', 0.85); state.promoLogo = d; if (!state.promoLogoSize) state.promoLogoSize = 300; if (!state.promoLogoPos) state.promoLogoPos = 'top'; set(matchRef, state); window.promoLogoUi(); if (st) st.innerText = '✅ Логотип додано'; };
+            im.onerror = () => { URL.revokeObjectURL(url); if (st) st.innerText = '⚠️ Не вдалося прочитати зображення'; };
+            im.src = url;
+        }
+        window.pastePromoLogo = async function() {
+            const st = document.getElementById('promo-logo-st');
+            try { const items = await navigator.clipboard.read(); for (const it of items) { const ty = it.types.find(t => t.indexOf('image/') === 0); if (ty) { __logoFromBlob(await it.getType(ty)); return; } } if (st) st.innerText = '⚠️ У буфері немає зображення — скопіюйте логотип і спробуйте знову'; }
+            catch (e) { if (st) st.innerText = '⚠️ Буфер недоступний — натисніть у полі тексту і вставте (Ctrl+V / «Вставити»), або оберіть файл'; const z = document.getElementById('promo-text-input'); if (z) z.focus(); }
+        };
+        document.addEventListener('paste', e => { const a = document.activeElement; if (!a || a.id !== 'promo-text-input') return; const it = Array.from((e.clipboardData && e.clipboardData.items) || []).find(x => x.type.indexOf('image/') === 0); if (it) { e.preventDefault(); __logoFromBlob(it.getAsFile()); } });
+        window.loadPromoLogoFile = function(ev) { const f = ev.target.files && ev.target.files[0]; if (f) __logoFromBlob(f); ev.target.value = ''; };
+        window.removePromoLogo = function() { state.promoLogo = ''; set(matchRef, state); window.promoLogoUi(); const st = document.getElementById('promo-logo-st'); if (st) st.innerText = 'Логотип прибрано'; };
+        window.promoLogoUi = function() { const im = document.getElementById('promo-logo-prev'); if (!im) return; if (state.promoLogo) { im.src = state.promoLogo; im.style.display = 'block'; } else { im.removeAttribute('src'); im.style.display = 'none'; } const p = document.getElementById('promo-logo-pos'); if (p) p.value = state.promoLogoPos || 'top'; const s = document.getElementById('promo-logo-size'); if (s) s.value = state.promoLogoSize || 300; const v = document.getElementById('promo-logo-size-val'); if (v) v.innerText = state.promoLogoSize || 300; const bo = document.getElementById('promo-bgop-input'); if (bo && document.activeElement !== bo) bo.value = state.promoBgOpacity == null ? 100 : state.promoBgOpacity; const bv = document.getElementById('promo-bgop-val'); if (bv) bv.innerText = state.promoBgOpacity == null ? 100 : state.promoBgOpacity; };
         window.updatePromoTextColor = function(v) { state.promoTextColor = v; set(matchRef, state); };
         window.updatePromoTextSize = function(v) { state.promoTextSize = parseInt(v) || 60; set(matchRef, state); };
         window.togglePromoTypeText = function(c) {
@@ -2107,7 +2161,7 @@
         window.clearPromoData = function() {
             state.promoUrl = ""; state.promoSrc = ""; state.showFullscreenPromo = false; state.promoTypeIsVideo = false;
             state.promoText = ""; state.promoTypeIsText = false; state.promoTextColor = "#ffffff"; state.promoTextSize = 60;
-            state.promoTransparentBg = false;
+            state.promoTransparentBg = false; state.promoLines = []; state.promoLogo = ''; delete state.promoBgOpacity;
             document.getElementById('promo-url-input').value = ""; document.getElementById('promo-visibility-checkbox').checked = false;
             document.getElementById('promo-type-video-checkbox').checked = false; document.getElementById('promo-file-status').innerText = "Файл не вибрано";
             document.getElementById('promo-text-input').value = ""; document.getElementById('promo-type-text-checkbox').checked = false;
@@ -2131,6 +2185,7 @@
                 promoText: state.promoText || "", promoTypeIsText: !!state.promoTypeIsText,
                 promoTextColor: state.promoTextColor || "#ffffff", promoTextSize: state.promoTextSize || 60,
                 promoTransparentBg: !!state.promoTransparentBg,
+                promoLines: state.promoLines || [], promoLogo: state.promoLogo || '', promoLogoPos: state.promoLogoPos || 'top', promoLogoSize: state.promoLogoSize || 300, promoBgOpacity: state.promoBgOpacity == null ? null : state.promoBgOpacity,
                 promoKey: state.promoKey || null, promoOnce: state.promoOnce !== false, promoDur: state.promoDur || 0
             };
 
@@ -8370,6 +8425,7 @@ const h2 = tab.querySelector('h2'); if (h2) { const sw = document.createElement(
                     if (document.activeElement !== g('promo-key-tol')) g('promo-key-tol').value = pk.tol; if (document.activeElement !== g('promo-key-soft')) g('promo-key-soft').value = pk.soft; g('promo-key-tol-v').innerText = pk.tol; g('promo-key-soft-v').innerText = pk.soft; } }
                 if (document.activeElement !== document.getElementById('promo-text-input')) document.getElementById('promo-text-input').value = state.promoText || "";
                 document.getElementById('promo-type-text-checkbox').checked = !!state.promoTypeIsText;
+                try { window.promoLinesUi(); window.promoLogoUi(); } catch (e) {}
                 document.getElementById('promo-text-color-input').value = state.promoTextColor || "#ffffff";
                 document.getElementById('promo-text-size-input').value = state.promoTextSize || 60;
             }
