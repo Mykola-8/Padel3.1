@@ -4507,7 +4507,7 @@
             function stop() { clearInterval(tmr); tmr = 0; }
             function onState(s) {
                 st = s;
-                if (s === 1 && snd && !unm) { unm = true; cmd('unMute'); cmd('setVolume', [100]); setTimeout(() => { if (st !== 1) { cmd('mute'); cmd('playVideo'); } }, 1500); }
+                if (s === 1 && snd && !unm && window.__audioUnlocked) { unm = true; cmd('unMute'); cmd('setVolume', [100]); setTimeout(() => { if (st !== 1) { unm = false; window.__audioUnlocked = false; cmd('mute'); cmd('playVideo'); } }, 1500); }
                 if (s === 0) { if (once) done(); else { cmd('seekTo', [0, true]); cmd('playVideo'); } }
             }
             window.addEventListener('message', e => {
@@ -4524,7 +4524,7 @@
                     fr = frame; id = vid; snd = !!sound; once = !!onc; st = -1; unm = false; tries = 0; stop();
                     fr.src = 'https://www.youtube.com/embed/' + vid + '?autoplay=1&mute=1&controls=0&playsinline=1&rel=0&modestbranding=1&iv_load_policy=3&fs=0&disablekb=1&enablejsapi=1&origin=' + encodeURIComponent(location.origin && location.origin !== 'null' ? location.origin : 'https://localhost');
                     fr.onload = () => { listen(); setTimeout(listen, 500); };
-                    tmr = setInterval(() => { if (!fr.classList.contains('active')) { stop(); return; } listen(); if (st !== 1 && st !== 3 && ++tries > 2 && tries < 12) { cmd('mute'); cmd('playVideo'); } }, 1000);
+                    tmr = setInterval(() => { if (!fr.classList.contains('active')) { stop(); return; } listen(); if (st !== 1 && st !== 3 && st !== 0 && ++tries > 2) { tries = 0; unm = false; cmd('mute'); cmd('playVideo'); } }, 1500);
                 }
             };
         })();
