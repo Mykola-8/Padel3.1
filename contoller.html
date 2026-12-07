@@ -7218,6 +7218,54 @@ rng('radius', 'Скруглення кутів', 0, 60, 1) +
                 } catch (e) { st('❌ ' + (e && e.message || e)); }
                 busy = false;
             }
+
+            // ---- стиснення картинок прямо в базі (без Storage): менша вага, якість для оверлея збережена ----
+            {
+                const box = document.createElement('div'); box.style.cssText = 'border:2px dashed #60a5fa; border-radius:10px; padding:10px; display:flex; flex-direction:column; gap:6px; background:#101a2a;';
+                box.innerHTML = '<div style="font-size:13px; font-weight:800; color:#60a5fa;">🗜 Стиснути картинки й логотипи</div>' +
+                    '<div style="font-size:10px; color:#9cb;">Перекодовує всі фото та логотипи в базі (WebP/JPEG), зменшує завеликі розміри. Storage не потрібен. Оверлей працює на 1920×1080, тому якість лишається чіткою. Менший файл ≥10% — замінюється, інакше лишається оригінал.</div>' +
+                    '<div class="row"><span style="font-size:11px; color:#ccc;">Якість:</span><select id="cmp-q"><option value="hi">Висока (рекомендовано)</option><option value="mid">Збалансована</option><option value="low">Максимальне стиснення</option></select></div>' +
+                    '<button class="btn btn-blue" id="cmp-run" style="padding:10px; font-weight:800;">🗜 СТИСНУТИ ЗАРАЗ</button><div id="cmp-st" style="font-size:11px; white-space:pre-wrap; color:#cbd5e1;"></div>';
+                $('sto-st').before(box);
+                const PRE = { hi: { photo: 1920, logo: 900, q: 0.88 }, mid: { photo: 1600, logo: 700, q: 0.8 }, low: { photo: 1280, logo: 512, q: 0.68 } };
+                const cst = t => { box.querySelector('#cmp-st').textContent = t; };
+                const memo = {}; let cbusy = false;
+                const loadImg = u => new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(new Error('не читається')); i.src = u; });
+                async function recompress(du, P) {
+                    if (/^data:image\/(svg|gif)/.test(du)) return du;
+                    const im = await loadImg(du), W = im.naturalWidth, H = im.naturalHeight; if (!W || !H) return du;
+                    // чи є прозорість
+                    let cv = document.createElement('canvas'), pw = Math.min(64, W), ph = Math.min(64, H); cv.width = pw; cv.height = ph; let cx = cv.getContext('2d', { willReadFrequently: true }); cx.drawImage(im, 0, 0, pw, ph);
+                    let alpha = false; try { const px = cx.getImageData(0, 0, pw, ph).data; for (let i = 3; i < px.length; i += 4) if (px[i] < 250) { alpha = true; break; } } catch (e) { }
+                    const cap = alpha ? P.logo : P.photo, k = Math.min(1, cap / Math.max(W, H));
+                    cv = document.createElement('canvas'); cv.width = Math.max(1, Math.round(W * k)); cv.height = Math.max(1, Math.round(H * k)); cx = cv.getContext('2d'); cx.imageSmoothingQuality = 'high';
+                    if (!alpha) { cx.fillStyle = '#fff'; cx.fillRect(0, 0, cv.width, cv.height); } cx.drawImage(im, 0, 0, cv.width, cv.height);
+                    let best = du; const cand = [];
+                    const w = cv.toDataURL('image/webp', P.q); if (/^data:image\/webp/.test(w)) cand.push(w);
+                    if (!alpha) cand.push(cv.toDataURL('image/jpeg', P.q)); else if (!cand.length) cand.push(cv.toDataURL('image/png'));
+                    cand.forEach(x => { if (x.length < best.length) best = x; });
+                    return best.length <= du.length * 0.9 ? best : du;
+                }
+                box.querySelector('#cmp-run').onclick = async () => {
+                    if (cbusy) return; cbusy = true; const P = PRE[box.querySelector('#cmp-q').value] || PRE.hi; let n = 0, before = 0, after = 0, skip = 0, fail = 0;
+                    try {
+                        cst('⏳ Шукаю картинки…');
+                        for (const p of await nodes()) {
+                            const v = (await get(ref(db, p))).val(), items = []; walk(v, '', items);
+                            for (const it of items) {
+                                if (!/^data:image\//.test(it.v)) continue;
+                                try {
+                                    const key = hash(it.v) + P.q; let nv = memo[key]; if (nv === undefined) nv = memo[key] = await recompress(it.v, P);
+                                    if (nv !== it.v) { await set(ref(db, p + '/' + it.p), nv); n++; before += it.v.length; after += nv.length; } else skip++;
+                                    cst('⏳ Стиснуто: ' + n + ' • ' + Math.round((before - after) / 1024) + ' КБ зекономлено…');
+                                } catch (e) { fail++; }
+                            }
+                        }
+                        cst(n ? '✅ Стиснуто ' + n + ' шт.: ' + Math.round(before / 1024) + ' КБ → ' + Math.round(after / 1024) + ' КБ (−' + Math.round((1 - after / before) * 100) + '%). Без змін: ' + skip + (fail ? ', помилок: ' + fail : '') + '.' : '✅ Нічого стискати — картинки вже оптимальні (' + skip + ' шт.).' + (fail ? ' Помилок: ' + fail : ''));
+                    } catch (e) { cst('❌ ' + (e && e.message || e)); }
+                    cbusy = false;
+                };
+            }
             $('sto-size').onclick = size; $('sto-run').onclick = () => run(false);
             setTimeout(() => { if (auto.checked) run(true); }, 30000);
             setInterval(() => { if (auto.checked) run(true); }, 20 * 60 * 1000);
