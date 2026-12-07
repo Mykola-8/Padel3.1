@@ -6,6 +6,7 @@
     <title>Padel Overlay</title>
     <!-- Підключено спортивний акцентний шрифт Teko для яскравого вигляду таймерів та написів перерви -->
     <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;600;700;800;900&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=Russo+One&family=Pacifico&family=Comfortaa:wght@700&family=Caveat:wght@700&display=swap" rel="stylesheet">
     <link href="https://fonts.googleapis.com/css2?family=Anton&family=Barlow+Condensed:wght@500;600;700;800&family=Bebas+Neue&family=Inter:wght@400;600;700;800;900&family=Oswald:wght@400;500;600;700&family=Bowlby+One&family=Roboto+Condensed:wght@400;700&family=Rubik:wght@400;500;700;900&display=swap" rel="stylesheet">
     <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght=600;700;800;900&family=Roboto:wght=700;900&family=Teko:wght=600;700&display=swap" rel="stylesheet">
     <style>
@@ -2860,7 +2861,10 @@
             word-break: break-word;
             white-space: pre-wrap;
             text-shadow: 0 4px 18px rgba(0,0,0,0.85);
+            flex-direction: column;
         }
+        .fullscreen-text-content .pt-l { width: 100%; }
+        .fullscreen-text-content img.pt-logo { max-width: 80%; height: auto; object-fit: contain; margin: 20px auto; display: block; filter: drop-shadow(0 4px 14px rgba(0,0,0,.5)); }
         .fullscreen-text-content.active {
             display: flex;
         }
@@ -7356,7 +7360,7 @@
                 const promoYt = document.getElementById('promo-yt');
                 if (!(promoShow && !promoDone && ytM && !state.promoTypeIsText) && promoYt && promoYt.getAttribute('data-k')) { promoYt.classList.remove('active'); promoYt.setAttribute('data-k', ''); promoYt.src = 'about:blank'; }
                 if (promoShow && !promoDone) {
-                    promoOverlay.classList.toggle('transparent-bg-mode', !!state.promoTransparentBg);
+                    promoOverlay.classList.toggle('transparent-bg-mode', !!state.promoTransparentBg); if (!state.promoTypeIsText) promoOverlay.style.backgroundColor = '';
                     if (!state.promoTypeIsText && ytM) {
                         promoTextEl.classList.remove('active'); promoImg.classList.remove('active'); promoVideo.classList.remove('active', 'keyed-src'); promoVideo.pause(); lastPromoSource = ''; lastPromoIsVideoFlag = null; promoKeyStop(); document.getElementById('promo-key-canvas').classList.remove('active'); promoOverlay.classList.remove('keyed-mode');
                         const snd = !!state.promoSound && !promoPv, once = state.promoOnce !== false, kk = [ytM[1], snd ? 1 : 0, once ? 1 : 0].join('|');
@@ -7364,10 +7368,18 @@
                         promoYt.classList.add('active');
                     } else if (!!state.promoTypeIsText) {
                         promoImg.classList.remove('active'); promoVideo.classList.remove('active', 'keyed-src'); promoVideo.pause(); lastPromoSource = ""; lastPromoIsVideoFlag = null; promoKeyStop(); document.getElementById('promo-key-canvas').classList.remove('active'); promoOverlay.classList.remove('keyed-mode');
-                        promoTextEl.innerText = state.promoText || "";
-                        promoTextEl.style.color = state.promoTextColor || "#ffffff";
+                        { const esc = s => String(s).replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch])), base = state.promoTextColor || '#ffffff', pl = state.promoLines || [];
+                          const sig = JSON.stringify([state.promoText, base, pl, state.promoLogo ? state.promoLogo.length : 0, state.promoLogoPos, state.promoLogoSize]);
+                          if (promoTextEl.dataset.sig !== sig) {
+                              promoTextEl.dataset.sig = sig;
+                              const ls = String(state.promoText || '').split('\n').map((t, i) => { const s = pl[i] || {}; return '<div class="pt-l" style="color:' + esc(s.c || base) + ';' + (s.f ? 'font-family:\'' + esc(s.f) + '\', sans-serif;' : '') + (s.z ? 'font-size:' + (s.z / 100) + 'em;' : '') + '">' + (esc(t) || '&nbsp;') + '</div>'; }).join('');
+                              const lg = state.promoLogo ? '<img class="pt-logo" src="' + state.promoLogo + '" style="width:' + (state.promoLogoSize || 300) + 'px;">' : '';
+                              promoTextEl.innerHTML = (state.promoLogoPos === 'bottom' ? ls + lg : lg + ls);
+                          }
+                        }
                         promoTextEl.style.fontSize = (state.promoTextSize || 60) + "px";
                         promoTextEl.classList.add('active');
+                        promoOverlay.style.backgroundColor = (state.promoBgOpacity == null) ? '' : 'rgba(0,0,0,' + (Math.max(0, Math.min(100, state.promoBgOpacity)) / 100) + ')';
                     } else {
                         promoTextEl.classList.remove('active');
                         let mediaUrl = state.promoUrl || state.promoSrc || "";
