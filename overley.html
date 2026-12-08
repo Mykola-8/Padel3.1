@@ -5551,7 +5551,7 @@
             let gcfg = null, ccfg = null, mcfg = null, mj = '', lastTs = null, showUntil = 0, lastHtml = '', lastSty = '', lastCls = '';
             const g = (v, d) => (v === undefined || v === null || v === '') ? d : v;
             const num = (v, d) => { const n = parseFloat(v); return isFinite(n) ? n : d; };
-            const cfg = () => gcfg || ccfg || mcfg || {};
+            const cfg = () => [gcfg, ccfg, mcfg].filter(Boolean).sort((x, y) => (y._u || 0) - (x._u || 0))[0] || {};
             const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
             const TH = {
                 lime: ['#c9de3a', '#111d3c', '#c9de3a', '#f3f5ee', '#111d3c', '#ffffff'], orange: ['#ff7a1a', '#0b1a45', '#ffd400', '#fff6ec', '#0b1a45', '#ffffff'],
@@ -5810,7 +5810,8 @@
             let gcfg = null, ccfg = null, mcfg = null, mj = '', lastTs = null, showUntil = 0, data = null, lastFetch = 0, fetching = false, geo = null, lastHtml = '', lastOn = false;
             const g = (v, d) => (v === undefined || v === null || v === '') ? d : v;
             const num = (v, d) => { const n = parseFloat(v); return isFinite(n) ? n : d; };
-            const cfg = () => { const c0 = gcfg || ccfg || mcfg || {}; try { return TT.gen('wx', c0); } catch (e) { return c0; } };
+            const newest = (a, b, m) => [a, b, m].filter(Boolean).sort((x, y) => (y._u || 0) - (x._u || 0))[0] || {};
+            const cfg = () => { const c0 = newest(gcfg, ccfg, mcfg); try { return TT.gen('wx', c0); } catch (e) { return c0; } };
             const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
             const rgba = (hex, a) => { let h = String(hex || '#000000').replace('#', ''); if (h.length === 3) h = h.split('').map(x => x + x).join(''); const n = parseInt(h, 16) || 0; return 'rgba(' + ((n >> 16) & 255) + ',' + ((n >> 8) & 255) + ',' + (n & 255) + ',' + a + ')'; };
             function fit() { const k = Math.min(window.innerWidth / 1920, window.innerHeight / 1080); wrap.style.transform = 'translate(-50%,-50%) scale(' + k + ')'; }
@@ -7895,7 +7896,7 @@
                         if (keyed) { promoVideo.classList.add('active', 'keyed-src'); keyCv.classList.add('active'); if (!promoKeyRaf) promoKeyRaf = requestAnimationFrame(promoKeyLoop); }
                         else { promoVideo.classList.remove('keyed-src'); keyCv.classList.remove('active'); promoKeyStop(); }
                     }
-                    promoOverlay.classList.toggle('visible', !!(state.promoTypeIsText || state.promoUrl || state.promoSrc));
+                    promoOverlay.classList.add('visible');
                 } else {
                     promoOverlay.classList.remove('visible'); promoVideo.pause(); promoTextEl.classList.remove('active'); promoKeyStop();
                     if (!promoShow) { lastPromoSource = ""; lastPromoIsVideoFlag = null; promoDone = false; promoOverlay.classList.remove('keyed-mode'); }
