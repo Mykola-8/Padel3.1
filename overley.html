@@ -3355,6 +3355,7 @@
     <div class="db-wrap" id="db-wrap"><div class="db-board" id="db-board"></div></div>
     <div class="ar-wrap" id="ar-wrap"><div class="ar-stage" id="ar-stage"></div></div>
     <div class="ar-wrap" id="sq-wrap"><div class="ar-stage" id="sq-stage"></div></div>
+    <div class="ar-wrap" id="sq2-wrap"><div class="ar-stage" id="sq2-stage"></div></div>
     <div class="ys-wrap" id="ys-wrap"><div class="ys-box" id="ys-box"><div class="ys-pill" id="ys-pill">
         <div class="ys-ic" id="ys-like"><svg viewBox="0 0 24 24"><path d="M2 21h4V9H2v12zM22 10c0-1.1-.9-2-2-2h-6.3l1-4.6.03-.3c0-.4-.2-.8-.4-1.1L13.2 1 6.6 7.6C6.2 8 6 8.5 6 9v10c0 1.1.9 2 2 2h9c.8 0 1.5-.5 1.8-1.2l3-7c.1-.2.2-.5.2-.8v-2z"/></svg></div>
         <div class="ys-btn" id="ys-btn"><span id="ys-bt">Підписатися</span><i class="rp" id="ys-rp"></i></div>
@@ -5247,7 +5248,7 @@
             onValue(ref(db, 'padel/spcard'), s => { spc.gcfg = s.val(); apply(spc, src(spc)); }, () => { spc.gcfg = null; });
             // резерв: якщо база не дозволяє padel/crew чи padel/spcard, налаштування лежать у стані корту
             const mirror = (o, v) => { const j = v ? JSON.stringify(v.ts || 0) + JSON.stringify(v.show) + JSON.stringify(v.rows || v.items || '') : ''; if (o.mj === j) return; o.mj = j; o.mcfg = v || null; apply(o, src(o)); };
-            window.__tcMirror = (st) => { if (!st) return; mirror(crew, st.crewCfg); mirror(spc, st.spcardCfg); try { TT.setMirror(st); } catch (e) {} try { window.__crMirror && window.__crMirror(st); } catch (e) {} try { window.__rlMirror && window.__rlMirror(st); } catch (e) {} try { window.__rmMirror && window.__rmMirror(st); } catch (e) {} try { window.__scMirror && window.__scMirror(st); window.__rsMirror && window.__rsMirror(st); } catch (e) {} try { window.__ciMirror && window.__ciMirror(st); } catch (e) {} try { window.__tnMirror && window.__tnMirror(st); } catch (e) {} try { window.__blMirror && window.__blMirror(st); try { window.__dbMirror && window.__dbMirror(st); } catch (e) {} try { window.__arMirror && window.__arMirror(st); } catch (e) {} try { window.__ysMirror && window.__ysMirror(st); } catch (e) {} try { window.__sqMirror && window.__sqMirror(st); } catch (e) {} } catch (e) {} try { window.__mtMirror && window.__mtMirror(st); } catch (e) {} try { window.__mbMirror && window.__mbMirror(st); } catch (e) {} try { window.__annMirror && window.__annMirror(st); } catch (e) {} try { window.__gtMirror && window.__gtMirror(st); } catch (e) {} try { window.__wxMirror && window.__wxMirror(st); } catch (e) {} try { window.__f3Mirror && window.__f3Mirror(st); } catch (e) {} try { window.__stMirror && window.__stMirror(st); } catch (e) {} try { window.__cbMirror && window.__cbMirror(st); } catch (e) {} };
+            window.__tcMirror = (st) => { if (!st) return; mirror(crew, st.crewCfg); mirror(spc, st.spcardCfg); try { TT.setMirror(st); } catch (e) {} try { window.__crMirror && window.__crMirror(st); } catch (e) {} try { window.__rlMirror && window.__rlMirror(st); } catch (e) {} try { window.__rmMirror && window.__rmMirror(st); } catch (e) {} try { window.__scMirror && window.__scMirror(st); window.__rsMirror && window.__rsMirror(st); } catch (e) {} try { window.__ciMirror && window.__ciMirror(st); } catch (e) {} try { window.__tnMirror && window.__tnMirror(st); } catch (e) {} try { window.__blMirror && window.__blMirror(st); try { window.__dbMirror && window.__dbMirror(st); } catch (e) {} try { window.__arMirror && window.__arMirror(st); } catch (e) {} try { window.__ysMirror && window.__ysMirror(st); } catch (e) {} try { window.__sqMirror && window.__sqMirror(st); } catch (e) {} try { window.__sq2Mirror && window.__sq2Mirror(st); } catch (e) {} } catch (e) {} try { window.__mtMirror && window.__mtMirror(st); } catch (e) {} try { window.__mbMirror && window.__mbMirror(st); } catch (e) {} try { window.__annMirror && window.__annMirror(st); } catch (e) {} try { window.__gtMirror && window.__gtMirror(st); } catch (e) {} try { window.__wxMirror && window.__wxMirror(st); } catch (e) {} try { window.__f3Mirror && window.__f3Mirror(st); } catch (e) {} try { window.__stMirror && window.__stMirror(st); } catch (e) {} try { window.__cbMirror && window.__cbMirror(st); } catch (e) {} };
             onValue(ref(db, 'padel/tournTheme'), s => { try { TT.setGlobal(s.val()); } catch (e) {} }, () => {});
             setInterval(() => { [crew, spc].forEach(o => { const v = visible(o); if (v !== o.shown) setVis(o, v); }); }, 500);
             window.addEventListener('resize', () => { look(crew); look(spc); });
@@ -6902,11 +6903,11 @@
                 const spinOn = cfg.spin !== false && mode !== 'still'; const inn2 = (spinOn && (inn === 'flip' || inn === 'spin' || inn === 'unfold')) ? 'appear' : inn;
                 const anim = mode === 'still' ? '' : 'animation-name: ar-in-' + inn2 + '; animation-delay: ' + stg + 'ms;';
                 const th = Math.max(0, Math.min(80, num(cfg.thick, 0))), nl = th > 0 ? Math.min(40, Math.max(2, Math.ceil(th / 2))) : 0; let lys = ''; for (let q = 0; q < nl; q++) lys += '<div class="ar-ly" style="--z:' + ((q / (nl - 1 || 1) - .5) * th).toFixed(1) + 'px"></div>';
-                const club = cfg.backLogo || S.logoUrl || S.logoSrc || '', tm = i < 2 ? cfg.logo1 : cfg.logo2, bm = g(cfg.backMode, 'club'); let bl = '';
+                const pl = s.logo || '', club = cfg.backLogo || '', tm = i < 2 ? cfg.logo1 : cfg.logo2, bm = g(cfg.backMode, 'club'); let bl = '';
                 const lg = (u, cls) => '<img class="bl ' + (cls || '') + '" alt="" src="' + esc(u) + '">';
                 const plate = h => cfg.backPlate === false ? h : '<div class="plate">' + h + '</div>';
                 if (bm === 'team') { const u = tm || club; if (u) bl = plate(lg(u)); } else if (bm === 'both') { if (club) bl = plate(lg(club)); if (tm) bl += lg(tm, 't'); } else if (club) bl = plate(lg(club));
-                const bt = String(g(cfg.backText, 'PADEL')); const bk = bl + (bt ? '<div class="' + (bl ? 'bt' : '') + '">' + esc(bt) + '</div>' : '');
+                if (pl) bl = plate(lg(pl)); const bt = pl ? '' : String(g(cfg.backText, 'PADEL')); const bk = bl + (bt ? '<div class="' + (bl ? 'bt' : '') + '">' + esc(bt) + '</div>' : '');
                 const fv = '--fa:' + Math.max(0, num(cfg.floatAmp, 10)) + 'px; --fr:' + Math.max(0, num(cfg.floatRot, 3)) + 'deg; --fs:' + Math.max(1, num(cfg.floatSec, 4.2)) + 's;';
                 return '<div class="ar-card ' + (g(cfg.style, 'card') === 'cutout' ? 'cutout' : '') + '" data-i="' + i + '" style="--x:' + x + '; --y:' + y + '; --sc:' + sc + '; --tilt:' + tilt + 'deg; --dir:' + (i < 2 ? -1 : 1) + '; --ac:' + esc(ac) + '; --o:' + org + '; --th:' + th + 'px;">' +
                     '<div class="ar-tl' + (cfg.float !== false ? ' float' : '') + '" style="' + fv + '"><div class="ar-3d' + (mode === 'still' ? ' still' : '') + '" style="--dur:' + Math.max(300, num(cfg.durIn, 900)) + 'ms; ' + anim + '"><div class="ar-rot">' + lys +
@@ -7006,11 +7007,11 @@
                 const spinOn = cfg.spin !== false && mode !== 'still'; const inn2 = (spinOn && (inn === 'flip' || inn === 'spin' || inn === 'unfold')) ? 'appear' : inn;
                 const anim = mode === 'still' ? '' : 'animation-name: ar-in-' + inn2 + '; animation-delay: ' + stg + 'ms;';
                 const th = Math.max(0, Math.min(80, num(cfg.thick, 0))), nl = th > 0 ? Math.min(40, Math.max(2, Math.ceil(th / 2))) : 0; let lys = ''; for (let q = 0; q < nl; q++) lys += '<div class="ar-ly" style="--z:' + ((q / (nl - 1 || 1) - .5) * th).toFixed(1) + 'px"></div>';
-                const club = cfg.backLogo || cfg.teamLogo || S.logoUrl || S.logoSrc || '', tm = '', bm = 'club'; let bl = '';
+                const pl = s.logo || '', club = cfg.backLogo || cfg.teamLogo || '', tm = '', bm = 'club'; let bl = '';
                 const lg = (u, cls) => '<img class="bl ' + (cls || '') + '" alt="" src="' + esc(u) + '">';
                 const plate = h => cfg.backPlate === false ? h : '<div class="plate">' + h + '</div>';
                 if (bm === 'team') { const u = tm || club; if (u) bl = plate(lg(u)); } else if (bm === 'both') { if (club) bl = plate(lg(club)); if (tm) bl += lg(tm, 't'); } else if (club) bl = plate(lg(club));
-                const bt = String(g(cfg.backText, 'PADEL')); const bk = bl + (bt ? '<div class="' + (bl ? 'bt' : '') + '">' + esc(bt) + '</div>' : '');
+                if (pl) bl = plate(lg(pl)); const bt = pl ? '' : String(g(cfg.backText, 'PADEL')); const bk = bl + (bt ? '<div class="' + (bl ? 'bt' : '') + '">' + esc(bt) + '</div>' : '');
                 const fv = '--fa:' + Math.max(0, num(cfg.floatAmp, 10)) + 'px; --fr:' + Math.max(0, num(cfg.floatRot, 3)) + 'deg; --fs:' + Math.max(1, num(cfg.floatSec, 4.2)) + 's;';
                 return '<div class="ar-card ' + (g(cfg.style, 'card') === 'cutout' ? 'cutout' : '') + '" data-i="' + i + '" style="--x:' + x + '; --y:' + y + '; --sc:' + sc + '; --tilt:' + tilt + 'deg; --dir:' + (i < 2 ? -1 : 1) + '; --ac:' + esc(ac) + '; --o:' + org + '; --th:' + th + 'px;">' +
                     '<div class="ar-tl' + (cfg.float !== false ? ' float' : '') + '" style="' + fv + '"><div class="ar-3d' + (mode === 'still' ? ' still' : '') + '" style="--dur:' + Math.max(300, num(cfg.durIn, 900)) + 'ms; ' + anim + '"><div class="ar-rot">' + lys +
@@ -7069,6 +7070,109 @@
             onValue(ref(db, 'padel/squad'), s => { gcfg = s.val(); apply(gcfg || ccfg || mcfg); }, () => { gcfg = null; }); window.__pvReg('sq', () => apply(gcfg || ccfg || mcfg));
             onValue(ref(db, 'padel/courts/_squad'), s => { ccfg = s.val(); try { apply(gcfg || ccfg || mcfg); } catch (e) { } }, () => { ccfg = null; });
             window.__sqMirror = (st0) => { const pj = S.p1name + '|' + S.p2name + '|' + (S.logoUrl || S.logoSrc || '').length; if (st0) S = st0; const v = st0 && st0.sqCfg; if (pj !== S.p1name + '|' + S.p2name + '|' + (S.logoUrl || S.logoSrc || '').length && isOn && !leaving) { try { csig = ''; apply(gcfg || ccfg || mcfg); } catch (e) { } } const j = v ? JSON.stringify(v) : ''; if (j === mj) return; mj = j; mcfg = v || null; if (!gcfg && !ccfg) apply(mcfg); };
+            window.addEventListener('resize', look);
+            return { apply };
+        })();
+
+        // ===== ЗБІРНА 2 (padel/squad2): картки 4–15 гравців =====
+        const SQ2X = (function () {
+            const wrap = document.getElementById('sq2-wrap'), stage = document.getElementById('sq2-stage'); if (!wrap || !stage) return {};
+            const courtNum = parseInt((String(databasePath).match(/court_(\d+)/) || [0, 1])[1]) || 1;
+            let cfg = {}, gcfg = null, ccfg = null, mcfg = null, mj = '', csig = '', lastTs = 0, isOn = false, leaving = false, endT = null, offT = null, hideLatch = false, rotId = 0, S = {};
+            const g = (v, d) => (v === undefined || v === null || v === '') ? d : v;
+            const num = (v, d) => { const n = parseFloat(v); return isFinite(n) ? n : d; };
+            const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+            const arr = x => Array.isArray(x) ? x : (x && typeof x === 'object' ? Object.values(x) : []);
+            const INS = ['flip', 'rise', 'drop', 'spin', 'slide', 'pop', 'unfold'], OUTS = ['flip', 'fold', 'fly', 'spin', 'shrink', 'slide', 'dissolve'];
+            const LAY = { court: [[14, 54, 1, 12], [31, 54, 1, 12], [69, 54, 1, -12], [86, 54, 1, -12]], line: [[20, 55, 1, 0], [40, 55, 1, 0], [60, 55, 1, 0], [80, 55, 1, 0]], depth: [[27, 42, .78, 10], [14, 64, 1, 12], [73, 42, .78, -10], [86, 64, 1, -12]], end: [[41, 40, .76, 0], [59, 40, .76, 0], [29, 65, 1, 0], [71, 65, 1, 0]] };
+            function look() { const k = Math.min(window.innerWidth / 1920, window.innerHeight / 1080); wrap.style.transform = 'translate(-50%, -50%) scale(' + k + ')'; }
+            const visibleNow = () => !!cfg.show && __ctOk(g(cfg.court, 'all'), courtNum);
+            function names() { const sl = arr(cfg.slots), n = Math.max(4, Math.min(15, Math.round(num(cfg.count, 8)))), out = []; for (let i = 0; i < n; i++) out.push(Object.assign({}, sl[i] || {}, { n: String((sl[i] || {}).n || '').trim() })); return out; }
+            function grid(n) {
+                const rows = num(cfg.rows, 0) > 0 ? Math.min(4, Math.round(num(cfg.rows, 0))) : (n <= 5 ? 1 : n <= 10 ? 2 : 3), cols = Math.ceil(n / rows);
+                const k = Math.min(1.15, 1760 / (cols * 330), 820 / (rows * 520)), pos = [], cw = 330 * k / 19.2, rh = 520 * k / 10.8, top = 52 + (rows === 1 ? 4 : 0);
+                for (let i = 0; i < n; i++) { const r = Math.floor(i / cols), inRow = r === rows - 1 ? n - cols * (rows - 1) : cols, cI = i - r * cols, x = 50 + (cI - (inRow - 1) / 2) * cw, y = (rows === 1 ? 52 : 12 + rh * (r + 0.5) + (100 - 12 - rh * rows) / 2); pos.push([x, y, k, 0]); }
+                return pos;
+            }
+            let GP = [];
+            function card(s, i, mode) {
+                const d0 = GP[i] || [50, 55, 1, 0];
+                const x = num(s.x, d0[0]), y = num(s.y, d0[1]), sc = num(s.sc, 100) / 100 * d0[2], tilt = num(s.tilt, d0[3]);
+                const w = String(s.n || '').trim().split(/\s+/).filter(Boolean), fn = w.length > 1 ? w.slice(0, -1).join(' ') : '', ln = w.length ? w[w.length - 1] : '';
+                const u = s.photo || ((typeof PH !== 'undefined' && PH.get) ? PH.get(s.n) : '');
+                const c = s.crop || {}, cp = 'clip-path: inset(' + [num(c.t, 0), num(c.r, 0), num(c.b, 0), num(c.l, 0)].map(v => Math.max(0, Math.min(45, v)) + '%').join(' ') + ');';
+                const z = Math.max(100, Math.min(400, num(s.zoom, 100))) / 100, ox = num(s.ox, 0), oy = num(s.oy, 0);
+                const img = u ? '<img alt="" src="' + esc(u) + '" style="transform: translate(' + ox + '%, ' + oy + '%) scale(' + z + ');">' : '<div class="ini">' + esc(((w[0] || '')[0] || '') + (w.length > 1 ? (w[w.length - 1][0] || '') : '')) + '</div>';
+                const insN = g(cfg.enter, 'flip'), inn = insN === 'random' ? INS[(i * 3 + 1) % INS.length] : insN;
+                const org = (g(cfg.exit, 'flip') === 'fold' || inn === 'rise') ? '50% 100%' : '50% 50%';
+                const ac = s.accent || g(cfg.accent1, '#1e88e5');
+                const stg = Math.max(0, num(cfg.stagger, 220)) * i;
+                const spinOn = cfg.spin !== false && mode !== 'still'; const inn2 = (spinOn && (inn === 'flip' || inn === 'spin' || inn === 'unfold')) ? 'appear' : inn;
+                const anim = mode === 'still' ? '' : 'animation-name: ar-in-' + inn2 + '; animation-delay: ' + stg + 'ms;';
+                const th = Math.max(0, Math.min(80, num(cfg.thick, 0))), nl = th > 0 ? Math.min(40, Math.max(2, Math.ceil(th / 2))) : 0; let lys = ''; for (let q = 0; q < nl; q++) lys += '<div class="ar-ly" style="--z:' + ((q / (nl - 1 || 1) - .5) * th).toFixed(1) + 'px"></div>';
+                const pl = s.logo || '', club = cfg.backLogo || cfg.teamLogo || '', tm = '', bm = 'club'; let bl = '';
+                const lg = (u, cls) => '<img class="bl ' + (cls || '') + '" alt="" src="' + esc(u) + '">';
+                const plate = h => cfg.backPlate === false ? h : '<div class="plate">' + h + '</div>';
+                if (bm === 'team') { const u = tm || club; if (u) bl = plate(lg(u)); } else if (bm === 'both') { if (club) bl = plate(lg(club)); if (tm) bl += lg(tm, 't'); } else if (club) bl = plate(lg(club));
+                if (pl) bl = plate(lg(pl)); const bt = pl ? '' : String(g(cfg.backText, 'PADEL')); const bk = bl + (bt ? '<div class="' + (bl ? 'bt' : '') + '">' + esc(bt) + '</div>' : '');
+                const fv = '--fa:' + Math.max(0, num(cfg.floatAmp, 10)) + 'px; --fr:' + Math.max(0, num(cfg.floatRot, 3)) + 'deg; --fs:' + Math.max(1, num(cfg.floatSec, 4.2)) + 's;';
+                return '<div class="ar-card ' + (g(cfg.style, 'card') === 'cutout' ? 'cutout' : '') + '" data-i="' + i + '" style="--x:' + x + '; --y:' + y + '; --sc:' + sc + '; --tilt:' + tilt + 'deg; --dir:' + (i < 2 ? -1 : 1) + '; --ac:' + esc(ac) + '; --o:' + org + '; --th:' + th + 'px;">' +
+                    '<div class="ar-tl' + (cfg.float !== false ? ' float' : '') + '" style="' + fv + '"><div class="ar-3d' + (mode === 'still' ? ' still' : '') + '" style="--dur:' + Math.max(300, num(cfg.durIn, 900)) + 'ms; ' + anim + '"><div class="ar-rot">' + lys +
+                    '<div class="ar-f"><div class="ar-ph" style="' + cp + '">' + img + '</div>' + (cfg.showNames !== false && s.n ? '<div class="ar-nm">' + (fn ? '<div class="fn">' + esc(fn) + '</div>' : '') + '<div class="ln">' + esc(ln) + '</div>' + (s.sub ? '<div class="sb">' + esc(s.sub) + '</div>' : '') + '</div>' : '') + '</div>' +
+                    '<div class="ar-b">' + bk + '</div></div><div class="ar-shadow"></div></div></div></div>';
+            }
+            // обертання при виході (WAAPI): старт зі зворотного боку, пауза на логотипі, плавне сповільнення; потім — необов’язкове постійне обертання
+            function rotate(mode) {
+                const cards = Array.from(stage.querySelectorAll('.ar-card')); if (cfg.style === 'cutout') return;
+                const myB = ++rotId, idle = g(cfg.idle, 'off');
+                const startIdle = (rot, i) => {
+                    if (myB !== rotId || idle === 'off') return; const sec = Math.max(2, num(cfg.idleSec, 8)) * 1000, sg = (i % 2 ? 1 : -1);
+                    const kf = idle === 'swing' ? [{ transform: 'rotateY(0deg)', offset: 0, easing: 'ease-in-out' }, { transform: 'rotateY(' + (sg * 70) + 'deg)', offset: .25, easing: 'ease-in-out' }, { transform: 'rotateY(0deg)', offset: .5, easing: 'ease-in-out' }, { transform: 'rotateY(' + (-sg * 70) + 'deg)', offset: .75, easing: 'ease-in-out' }, { transform: 'rotateY(0deg)', offset: 1 }]
+                        : [{ transform: 'rotateY(0deg)', offset: 0, easing: 'linear' }, { transform: 'rotateY(0deg)', offset: .14, easing: 'ease-in-out' }, { transform: 'rotateY(' + (sg * 180) + 'deg)', offset: .5, easing: 'linear' }, { transform: 'rotateY(' + (sg * 180) + 'deg)', offset: .64, easing: 'ease-in-out' }, { transform: 'rotateY(' + (sg * 360) + 'deg)', offset: 1 }];
+                    rot.animate(kf, { duration: sec, iterations: Infinity, delay: i * 250 });
+                };
+                cards.forEach((cd, i) => {
+                    const rot = cd.querySelector('.ar-rot'); if (!rot || !rot.animate) return;
+                    if (mode === 'still' || cfg.spin === false) { startIdle(rot, i); return; }
+                    const T = Math.max(1, Math.min(8, Math.round(num(cfg.turns, 1)))), ang = (i % 2 ? 1 : -1) * 180 * T, ms = Math.max(400, num(cfg.rotSec, 2.5) * 1000), hold = Math.max(0, num(cfg.backHold, 0.8)) * 1000, tot = ms + hold, sl = Math.max(0, Math.min(100, num(cfg.slow, 60))) / 100;
+                    const eas = 'cubic-bezier(0,' + (0.9 * sl).toFixed(2) + ',' + (1 - 0.9 * sl).toFixed(2) + ',1)';
+                    const kf = [{ transform: 'rotateY(' + ang + 'deg)', offset: 0, easing: 'linear' }, { transform: 'rotateY(' + ang + 'deg)', offset: hold / tot, easing: eas }, { transform: 'rotateY(0deg)', offset: 1 }];
+                    const a = rot.animate(kf, { duration: tot, delay: Math.max(0, num(cfg.stagger, 220)) * i, fill: 'backwards' });
+                    a.onfinish = () => startIdle(rot, i);
+                });
+            }
+            function build(mode) {
+                const sl = names(); GP = grid(sl.length); const list = sl.map((s, i) => ({ s, i }));
+                let h = list.map(o => card(o.s, o.i, mode)).join('');
+                if (cfg.tags !== false && (cfg.title || cfg.teamLogo)) h += '<div class="ar-tag" style="left:50%; top:3.5%; font-size:44px; display:flex; align-items:center; gap:18px;">' + (cfg.teamLogo ? '<img alt="" src="' + esc(cfg.teamLogo) + '" style="height:70px; max-width:120px; object-fit:contain;">' : '') + esc(cfg.title || '') + '</div>';
+                stage.innerHTML = h; try { rotate(mode); } catch (e) { }
+                wrap.classList.toggle('fl', cfg.floor !== false);
+                wrap.style.setProperty('--ar-p', Math.max(400, Math.min(3000, num(cfg.persp, 1400))) + 'px'); stage.style.setProperty('--g', Math.max(30, Math.min(250, num(cfg.scale, 100))) / 100);
+                stage.querySelectorAll('.ar-card').forEach(c => c.style.setProperty('--g', Math.max(30, Math.min(250, num(cfg.scale, 100))) / 100));
+            }
+            function leave() {
+                if (!isOn || leaving) return; leaving = true; clearTimeout(endT);
+                const ex = g(cfg.exit, 'flip'), cards = Array.from(stage.querySelectorAll('.ar-card')), dur = Math.max(300, num(cfg.durOut, 700)), stg = Math.max(0, num(cfg.stagger, 220));
+                cards.forEach((c, k) => { const e = c.querySelector('.ar-3d'); const nm = ex === 'random' ? OUTS[(k * 2 + 3) % OUTS.length] : ex; e.classList.remove('still'); e.style.setProperty('--dur', dur + 'ms'); e.style.setProperty('--o', (nm === 'fold') ? '50% 100%' : '50% 50%'); e.style.transformOrigin = (nm === 'fold') ? '50% 100%' : '50% 50%'; e.style.animationName = 'ar-out-' + nm; e.style.animationDelay = (k * stg * 0.6) + 'ms'; e.style.animationTimingFunction = 'cubic-bezier(.5,0,.75,.2)'; });
+                const sh = stage.querySelectorAll('.ar-tag, .ar-vs'); sh.forEach(e => { e.style.transition = 'opacity .4s'; e.style.opacity = 0; });
+                clearTimeout(offT); offT = setTimeout(() => { wrap.classList.remove('on'); stage.innerHTML = ''; isOn = false; leaving = false; }, dur + cards.length * stg * 0.6 + 150);
+            }
+            function apply(c) {
+                cfg = window.__pvE('sq2', c) || {}; look();
+                const v = visibleNow(), ts = cfg.ts || 0;
+                if (v) {
+                    if (ts !== lastTs) hideLatch = false; if (hideLatch) return;
+                    const sig = JSON.stringify([Object.assign({}, cfg, { show: 0, ts: 0, autoHide: 0, court: 0 }), g(cfg.autoNames, true) ? [S.p1name, S.p2name] : 0, S.logoUrl || S.logoSrc || 0]);
+                    const replay = !isOn || leaving || ts !== lastTs;
+                    if (replay) { clearTimeout(offT); leaving = false; stage.innerHTML = ''; build('in'); wrap.classList.add('on'); isOn = true; clearTimeout(endT); const ah = num(cfg.autoHide, 0); if (ah > 0) endT = setTimeout(() => { hideLatch = true; leave(); }, ah * 1000 + 600); }
+                    else if (sig !== csig) { build('still'); }
+                    csig = sig; lastTs = ts;
+                } else { hideLatch = false; clearTimeout(endT); lastTs = cfg.ts || lastTs; if (isOn) leave(); }
+            }
+            try { PH.on(() => { if (isOn && !leaving) build('still'); }); } catch (e) { }
+            onValue(ref(db, 'padel/squad2'), s => { gcfg = s.val(); apply(gcfg || ccfg || mcfg); }, () => { gcfg = null; }); window.__pvReg('sq2', () => apply(gcfg || ccfg || mcfg));
+            onValue(ref(db, 'padel/courts/_squad2'), s => { ccfg = s.val(); try { apply(gcfg || ccfg || mcfg); } catch (e) { } }, () => { ccfg = null; });
+            window.__sq2Mirror = (st0) => { const pj = S.p1name + '|' + S.p2name + '|' + (S.logoUrl || S.logoSrc || '').length; if (st0) S = st0; const v = st0 && st0.sq2Cfg; if (pj !== S.p1name + '|' + S.p2name + '|' + (S.logoUrl || S.logoSrc || '').length && isOn && !leaving) { try { csig = ''; apply(gcfg || ccfg || mcfg); } catch (e) { } } const j = v ? JSON.stringify(v) : ''; if (j === mj) return; mj = j; mcfg = v || null; if (!gcfg && !ccfg) apply(mcfg); };
             window.addEventListener('resize', look);
             return { apply };
         })();
