@@ -1112,17 +1112,27 @@
         .ar-wrap { position: fixed; left: 50%; top: 50%; width: 1920px; height: 1080px; transform-origin: center center; z-index: 10005; pointer-events: none; visibility: hidden; font-family: 'Montserrat', 'Arial', sans-serif; }
         .ar-wrap.on { visibility: visible; }
         .ar-stage { position: absolute; inset: 0; }
-        .ar-card { --x: 50; --y: 55; --sc: 1; --tilt: 0deg; --dir: 1; --ac: #e53935; --o: 50% 50%;
+        .ar-card { --x: 50; --y: 55; --sc: 1; --tilt: 0deg; --dir: 1; --ac: #e53935; --o: 50% 50%; --th: 0px;
             position: absolute; left: calc(var(--x) * 1%); top: calc(var(--y) * 1%); width: 300px; height: 440px; margin: -220px 0 0 -150px;
             transform: scale(calc(var(--sc) * var(--g, 1))); perspective: var(--ar-p, 1400px); }
         .ar-tl { position: absolute; inset: 0; transform-style: preserve-3d; transform: rotateY(var(--tilt)); }
-        .ar-tl.float { animation: arFloat 4.2s ease-in-out infinite; }
-        @keyframes arFloat { 0%, 100% { transform: rotateY(var(--tilt)) translateY(0); } 50% { transform: rotateY(calc(var(--tilt) + 3deg)) translateY(-10px); } }
+        .ar-tl.float { animation: arFloat var(--fs, 4.2s) ease-in-out infinite; }
+        @keyframes arFloat { 0%, 100% { transform: rotateY(var(--tilt)) translateY(0) rotateZ(0) rotateX(0); } 25% { transform: rotateY(calc(var(--tilt) + var(--fr, 3deg))) translateY(calc(var(--fa, 10px) * -.7)) rotateZ(calc(var(--fr, 3deg) * .35)) rotateX(calc(var(--fr, 3deg) * .4)); } 50% { transform: rotateY(var(--tilt)) translateY(calc(var(--fa, 10px) * -1)) rotateZ(0) rotateX(0); } 75% { transform: rotateY(calc(var(--tilt) - var(--fr, 3deg))) translateY(calc(var(--fa, 10px) * -.7)) rotateZ(calc(var(--fr, 3deg) * -.35)) rotateX(calc(var(--fr, 3deg) * .4)); } }
+        .ar-rot { position: absolute; inset: 0; transform-style: preserve-3d; }
+        .ar-ly { position: absolute; inset: 0; border-radius: 24px; background: color-mix(in srgb, var(--ac) 50%, #000); transform: translateZ(var(--z, 0px)); backface-visibility: visible; }
+        .ar-card.cutout .ar-ly { display: none; }
+        .ar-b .bl { max-width: 72%; max-height: 52%; object-fit: contain; filter: drop-shadow(0 6px 14px rgba(0,0,0,.45)); }
+        .ar-b .bl.t { max-height: 20%; max-width: 40%; }
+        .ar-b .plate { background: rgba(255,255,255,.95); border-radius: 50%; padding: 34px; display: flex; align-items: center; justify-content: center; width: 215px; height: 215px; box-sizing: border-box; box-shadow: 0 10px 30px rgba(0,0,0,.4); }
+        .ar-b .plate .bl { max-width: 100%; max-height: 100%; filter: none; }
+        .ar-b .bt { font-size: 30px; margin-top: 18px; }
+        @keyframes ar-in-appear { 0% { transform: translateY(90px) scale(.5); opacity: 0; } 40% { opacity: 1; } 100% { transform: none; opacity: 1; } }
         .ar-3d { position: absolute; inset: 0; transform-style: preserve-3d; transform-origin: var(--o); animation-duration: var(--dur, 900ms); animation-fill-mode: both; animation-timing-function: cubic-bezier(.2, .85, .25, 1); }
         .ar-3d.still { animation: none !important; }
         .ar-f, .ar-b { position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; border-radius: 24px; overflow: hidden; }
         .ar-f { background: linear-gradient(165deg, #232838 0%, #0c0f18 100%); border: 4px solid var(--ac); box-shadow: 0 22px 50px rgba(0,0,0,.55), inset 0 0 40px rgba(255,255,255,.04); }
-        .ar-b { transform: rotateY(180deg); background: repeating-linear-gradient(135deg, var(--ac) 0 26px, color-mix(in srgb, var(--ac) 78%, #000) 26px 52px); border: 4px solid rgba(255,255,255,.35); display: flex; align-items: center; justify-content: center; color: rgba(255,255,255,.92); font-weight: 900; font-size: 44px; letter-spacing: 6px; text-shadow: 0 4px 14px rgba(0,0,0,.4); box-shadow: 0 22px 50px rgba(0,0,0,.5); }
+        .ar-f { transform: translateZ(calc(var(--th) / 2)); }
+        .ar-b { transform: rotateY(180deg) translateZ(calc(var(--th) / 2)); flex-direction: column; background: repeating-linear-gradient(135deg, var(--ac) 0 26px, color-mix(in srgb, var(--ac) 78%, #000) 26px 52px); border: 4px solid rgba(255,255,255,.35); display: flex; align-items: center; justify-content: center; color: rgba(255,255,255,.92); font-weight: 900; font-size: 44px; letter-spacing: 6px; text-shadow: 0 4px 14px rgba(0,0,0,.4); box-shadow: 0 22px 50px rgba(0,0,0,.5); }
         .ar-ph { position: absolute; left: 0; right: 0; top: 0; height: 350px; overflow: hidden; }
         .ar-ph img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transform-origin: 50% 50%; }
         .ar-ph .ini { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-weight: 900; font-size: 120px; color: rgba(255,255,255,.75); background: radial-gradient(circle at 50% 35%, #3a4260, #151826); }
@@ -1156,6 +1166,33 @@
         @keyframes ar-out-shrink { 0% { transform: none; opacity: 1; filter: blur(0); } 100% { transform: translateY(70px) scale(.15); opacity: 0; filter: blur(6px); } }
         @keyframes ar-out-slide { 0% { transform: none; opacity: 1; } 100% { transform: translateX(calc(var(--dir) * 1000px)) rotateY(calc(var(--dir) * 75deg)); opacity: 0; } }
         @keyframes ar-out-dissolve { 0% { transform: none; opacity: 1; filter: blur(0); } 100% { transform: scale(1.2); opacity: 0; filter: blur(14px); } }
+        /* ===== YOUTUBE «ПІДПИСАТИСЯ» (padel/ytsub) ===== */
+        .ys-wrap { position: fixed; left: 50%; top: 50%; width: 1920px; height: 1080px; transform-origin: center center; z-index: 10006; pointer-events: none; visibility: hidden; font-family: 'Roboto', 'Montserrat', 'Arial', sans-serif; }
+        .ys-wrap.on { visibility: visible; }
+        .ys-box { --x: 50; --y: 88; --sc: 1; position: absolute; left: calc(var(--x) * 1%); top: calc(var(--y) * 1%); transform: translate(-50%, -50%) scale(var(--sc)); }
+        .ys-pill { display: flex; align-items: center; gap: 22px; padding: 18px 30px; border-radius: 999px; background: #fff; color: #0f0f0f; box-shadow: 0 14px 40px rgba(0,0,0,.4); position: relative; opacity: 0; }
+        .ys-box.dark .ys-pill { background: #212121; color: #fff; }
+        .ys-pill.in { animation: ysIn .6s cubic-bezier(.2, 1.3, .3, 1) both; }
+        .ys-pill.out { animation: ysOut .5s cubic-bezier(.5, 0, .75, .2) both; }
+        @keyframes ysIn { from { opacity: 0; transform: translateY(60px) scale(.6); } to { opacity: 1; transform: none; } }
+        @keyframes ysOut { from { opacity: 1; transform: none; } to { opacity: 0; transform: translateY(40px) scale(.7); } }
+        .ys-ic { width: 54px; height: 54px; display: flex; align-items: center; justify-content: center; }
+        .ys-ic svg { width: 46px; height: 46px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linejoin: round; stroke-linecap: round; transition: fill .2s; }
+        .ys-ic.act svg { fill: currentColor; }
+        .ys-ic.pop { animation: ysPop .5s ease; }
+        @keyframes ysPop { 0% { transform: scale(1); } 35% { transform: scale(1.45) rotate(-10deg); } 100% { transform: scale(1); } }
+        .ys-bell.ring svg { animation: ysRing 1s ease; transform-origin: 50% 10%; }
+        @keyframes ysRing { 0%, 100% { transform: rotate(0); } 15% { transform: rotate(22deg); } 30% { transform: rotate(-20deg); } 45% { transform: rotate(14deg); } 60% { transform: rotate(-10deg); } 75% { transform: rotate(5deg); } }
+        .ys-btn { height: 66px; min-width: 250px; padding: 0 36px; border-radius: 999px; background: var(--ysc, #cc0000); color: #fff; font-weight: 700; font-size: 31px; display: flex; align-items: center; justify-content: center; gap: 10px; transition: background .35s, color .35s, min-width .35s; position: relative; overflow: hidden; white-space: nowrap; }
+        .ys-btn.done { background: #e5e5e5; color: #0f0f0f; }
+        .ys-box.dark .ys-btn.done { background: #3a3a3a; color: #fff; }
+        .ys-btn .rp { position: absolute; border-radius: 50%; background: rgba(255,255,255,.55); width: 20px; height: 20px; left: 50%; top: 50%; margin: -10px; transform: scale(0); opacity: 0; }
+        .ys-btn .rp.go { animation: ysRp .6s ease-out; }
+        @keyframes ysRp { from { transform: scale(0); opacity: .9; } to { transform: scale(22); opacity: 0; } }
+        .ys-hand { position: absolute; left: 0; top: 0; width: 84px; height: 84px; opacity: 0; filter: drop-shadow(0 4px 8px rgba(0,0,0,.45)); transform: translate(0, 0); z-index: 3; }
+        .ys-hand svg { width: 100%; height: 100%; }
+        .ys-hand.tap svg { animation: ysTap .28s ease; transform-origin: 22% 8%; }
+        @keyframes ysTap { 50% { transform: scale(.82); } }
         /* ===== DROPBALL: підсумкова таблиця / учасники / раунди (padel/dropball) ===== */
         .db-wrap { position: fixed; left: 50%; top: 50%; width: 1920px; height: 1080px; transform-origin: center center; z-index: 10004; pointer-events: none; opacity: 0; visibility: hidden; transition: opacity .6s ease, visibility 0s linear .6s; font-family: 'Montserrat', 'Arial', sans-serif; }
         .db-wrap.on { opacity: 1; visibility: visible; transition: opacity .45s ease; }
@@ -3317,6 +3354,13 @@
     <div class="bl-wrap" id="bl-wrap"><div class="bl-board" id="bl-board"></div></div>
     <div class="db-wrap" id="db-wrap"><div class="db-board" id="db-board"></div></div>
     <div class="ar-wrap" id="ar-wrap"><div class="ar-stage" id="ar-stage"></div></div>
+    <div class="ar-wrap" id="sq-wrap"><div class="ar-stage" id="sq-stage"></div></div>
+    <div class="ys-wrap" id="ys-wrap"><div class="ys-box" id="ys-box"><div class="ys-pill" id="ys-pill">
+        <div class="ys-ic" id="ys-like"><svg viewBox="0 0 24 24"><path d="M2 21h4V9H2v12zM22 10c0-1.1-.9-2-2-2h-6.3l1-4.6.03-.3c0-.4-.2-.8-.4-1.1L13.2 1 6.6 7.6C6.2 8 6 8.5 6 9v10c0 1.1.9 2 2 2h9c.8 0 1.5-.5 1.8-1.2l3-7c.1-.2.2-.5.2-.8v-2z"/></svg></div>
+        <div class="ys-btn" id="ys-btn"><span id="ys-bt">Підписатися</span><i class="rp" id="ys-rp"></i></div>
+        <div class="ys-ic ys-bell" id="ys-bell"><svg viewBox="0 0 24 24"><path d="M12 22c1.1 0 2-.9 2-2h-4c0 1.1.9 2 2 2zm6-6v-5c0-3.1-1.6-5.6-4.5-6.3V4c0-.8-.7-1.5-1.5-1.5S10.5 3.2 10.5 4v.7C7.6 5.4 6 7.9 6 11v5l-2 2v1h16v-1l-2-2z"/></svg></div>
+        <div class="ys-hand" id="ys-hand"><svg viewBox="0 0 64 64"><path d="M26 6c-3 0-5 2-5 5v22l-4-4c-2-2-5-2-7 0s-2 4 0 6l14 17c3 4 7 6 12 6h4c8 0 13-6 13-14V32c0-3-2-5-5-5-1 0-2 .3-3 1-1-2-3-3-5-3-1 0-3 .5-4 1.5C38 25 36 24 34 24h-3V11c0-3-2-5-5-5z" fill="#fff" stroke="#111" stroke-width="3" stroke-linejoin="round"/></svg></div>
+    </div></div></div>
     <div class="rs-wrap" id="rs-wrap"><div class="rs-board" id="rs-board"><div class="rs-top"><div class="rs-title" id="rs-title"></div><div class="rs-info" id="rs-info"></div></div><div class="rs-head" id="rs-head"></div><div class="rs-list" id="rs-list"></div></div></div>
     <div class="rl-wrap" id="rl-wrap"><div class="rl-dim"></div><div class="rl-box"><div class="rl-title" id="rl-title"></div><div class="rl-view" id="rl-view"><div class="rl-body" id="rl-body"></div></div></div></div>
     <div class="cr-wrap" id="cr-wrap"><div class="cr-bg"></div><div class="cr-fade"><div class="cr-scroll"></div></div></div>
@@ -5203,7 +5247,7 @@
             onValue(ref(db, 'padel/spcard'), s => { spc.gcfg = s.val(); apply(spc, src(spc)); }, () => { spc.gcfg = null; });
             // резерв: якщо база не дозволяє padel/crew чи padel/spcard, налаштування лежать у стані корту
             const mirror = (o, v) => { const j = v ? JSON.stringify(v.ts || 0) + JSON.stringify(v.show) + JSON.stringify(v.rows || v.items || '') : ''; if (o.mj === j) return; o.mj = j; o.mcfg = v || null; apply(o, src(o)); };
-            window.__tcMirror = (st) => { if (!st) return; mirror(crew, st.crewCfg); mirror(spc, st.spcardCfg); try { TT.setMirror(st); } catch (e) {} try { window.__crMirror && window.__crMirror(st); } catch (e) {} try { window.__rlMirror && window.__rlMirror(st); } catch (e) {} try { window.__rmMirror && window.__rmMirror(st); } catch (e) {} try { window.__scMirror && window.__scMirror(st); window.__rsMirror && window.__rsMirror(st); } catch (e) {} try { window.__ciMirror && window.__ciMirror(st); } catch (e) {} try { window.__tnMirror && window.__tnMirror(st); } catch (e) {} try { window.__blMirror && window.__blMirror(st); try { window.__dbMirror && window.__dbMirror(st); } catch (e) {} try { window.__arMirror && window.__arMirror(st); } catch (e) {} } catch (e) {} try { window.__mtMirror && window.__mtMirror(st); } catch (e) {} try { window.__mbMirror && window.__mbMirror(st); } catch (e) {} try { window.__annMirror && window.__annMirror(st); } catch (e) {} try { window.__gtMirror && window.__gtMirror(st); } catch (e) {} try { window.__wxMirror && window.__wxMirror(st); } catch (e) {} try { window.__f3Mirror && window.__f3Mirror(st); } catch (e) {} try { window.__stMirror && window.__stMirror(st); } catch (e) {} try { window.__cbMirror && window.__cbMirror(st); } catch (e) {} };
+            window.__tcMirror = (st) => { if (!st) return; mirror(crew, st.crewCfg); mirror(spc, st.spcardCfg); try { TT.setMirror(st); } catch (e) {} try { window.__crMirror && window.__crMirror(st); } catch (e) {} try { window.__rlMirror && window.__rlMirror(st); } catch (e) {} try { window.__rmMirror && window.__rmMirror(st); } catch (e) {} try { window.__scMirror && window.__scMirror(st); window.__rsMirror && window.__rsMirror(st); } catch (e) {} try { window.__ciMirror && window.__ciMirror(st); } catch (e) {} try { window.__tnMirror && window.__tnMirror(st); } catch (e) {} try { window.__blMirror && window.__blMirror(st); try { window.__dbMirror && window.__dbMirror(st); } catch (e) {} try { window.__arMirror && window.__arMirror(st); } catch (e) {} try { window.__ysMirror && window.__ysMirror(st); } catch (e) {} try { window.__sqMirror && window.__sqMirror(st); } catch (e) {} } catch (e) {} try { window.__mtMirror && window.__mtMirror(st); } catch (e) {} try { window.__mbMirror && window.__mbMirror(st); } catch (e) {} try { window.__annMirror && window.__annMirror(st); } catch (e) {} try { window.__gtMirror && window.__gtMirror(st); } catch (e) {} try { window.__wxMirror && window.__wxMirror(st); } catch (e) {} try { window.__f3Mirror && window.__f3Mirror(st); } catch (e) {} try { window.__stMirror && window.__stMirror(st); } catch (e) {} try { window.__cbMirror && window.__cbMirror(st); } catch (e) {} };
             onValue(ref(db, 'padel/tournTheme'), s => { try { TT.setGlobal(s.val()); } catch (e) {} }, () => {});
             setInterval(() => { [crew, spc].forEach(o => { const v = visible(o); if (v !== o.shown) setVis(o, v); }); }, 500);
             window.addEventListener('resize', () => { look(crew); look(spc); });
@@ -6218,6 +6262,27 @@
                 }
                 h += '</div>' + (P.pg.length > 1 ? '<div class="pr-pg">' + (page + 1) + ' / ' + P.pg.length + '</div>' : '');
                 board.classList.toggle('noanim', !!noanim); board.innerHTML = h;
+                try { if (team && showAvg && ph === 1 && page === 0 && cfg.avgFly !== false) avgFly(); } catch (e) { console.error('avgFly', e); }
+            }
+            // середній рейтинг: кожна команда по черзі — число з’являється великим по центру табла, потім «вставляється» на рядок команди
+            function avgFly() {
+                const bs = Array.from(board.querySelectorAll('.pr-avg b')); if (!bs.length) return;
+                const sec = Math.max(0.3, num(cfg.avgFlySec, 0.8)), gap = Math.max(0, num(cfg.avgFlyGap, 0.35)), kk = board.getBoundingClientRect().width / (board.offsetWidth || 1) || 1;
+                const bR = board.getBoundingClientRect(), cx = bR.left + bR.width / 2, cy = bR.top + bR.height / 2;
+                bs.forEach((b, i) => {
+                    b.classList.remove('in'); b.style.visibility = 'hidden';
+                    const r = b.getBoundingClientRect(), w = b.offsetWidth || 1, h = b.offsetHeight || 1, cs = getComputedStyle(b), txt = b.dataset.to || b.textContent;
+                    const fl = document.createElement('div'); fl.className = 'pr-avgfly'; fl.textContent = txt;
+                    fl.style.cssText = 'position:fixed;left:0;top:0;z-index:2147483000;pointer-events:none;white-space:nowrap;transform-origin:50% 50%;font:' + cs.font + ';color:' + cs.color + ';width:' + w + 'px;height:' + h + 'px;text-align:center;line-height:' + h + 'px;opacity:0;';
+                    document.body.appendChild(fl);
+                    const T = (x, y, s) => 'translate3d(' + (x - w / 2) + 'px,' + (y - h / 2) + 'px,0) scale(' + s + ')', dx = r.left + r.width / 2, dy = r.top + r.height / 2, glow = '0 0 30px ' + cs.color + ', 0 8px 24px rgba(0,0,0,.5)';
+                    const an = fl.animate([
+                        { transform: T(cx, cy, kk * 0.6), opacity: 0, textShadow: 'none', offset: 0 },
+                        { transform: T(cx, cy, kk * 3.6), opacity: 1, textShadow: glow, offset: 0.34, easing: 'ease-out' },
+                        { transform: T(cx, cy, kk * 3.6), opacity: 1, textShadow: glow, offset: 0.52, easing: 'cubic-bezier(.5,0,.2,1)' },
+                        { transform: T(dx, dy, kk * 1.0), opacity: 1, textShadow: 'none', offset: 1 }], { duration: sec * 1000, delay: i * gap * 1000, fill: 'both' });
+                    an.onfinish = () => { fl.remove(); if (!b.isConnected) return; b.style.visibility = ''; try { b.animate([{ transform: 'scale(1.35)', filter: 'brightness(1.6)' }, { transform: 'scale(1)', filter: 'none' }], { duration: 260, easing: 'ease-out' }); } catch (e) { } };
+                });
             }
             // плавна зміна цифр від початкового до кінцевого рейтингу
             function tween(dur) {
@@ -6243,7 +6308,7 @@
             // послідовний показ: спочатку кожен гравець окремо → через N с → пари як у PADO (→ за бажанням по колу)
             // перехід «гравці → пари»: ліве табло зменшується вліво, праворуч відкривається порожнє табло пар, гравці по одному (3D) летять у свої команди
             function cleanAsm() {
-                try { wrap.querySelectorAll('.pr-left, .pr-fly').forEach(e => e.remove()); document.querySelectorAll('.pr-fly').forEach(e => e.remove()); } catch (e) { }
+                try { wrap.querySelectorAll('.pr-left, .pr-fly').forEach(e => e.remove()); document.querySelectorAll('.pr-avgfly').forEach(e => e.remove()); document.querySelectorAll('.pr-fly').forEach(e => e.remove()); } catch (e) { }
                 board.classList.remove('asm', 'asm-t'); board.style.opacity = '';
             }
             function pairAnimate(done) {
@@ -6262,7 +6327,9 @@
                 const players = []; for (let ti = T0.length - 1; ti >= 0; ti--) T0[ti].forEach((p, pi) => players.push({ p, ti, pi })); // «цеглинки»: знизу вгору, у порядку зі скріна
                 const stepMs = Math.max(300, num(cfg.brickSec, 1) * 1000), FL = Math.min(1000, Math.max(700, stepMs * 0.95)), t0 = 1900;
                 const teamEls = () => Array.from(board.querySelectorAll('.pr-team')), cnt = {};
+                const vib = (el, A) => { try { el.animate([{ translate: '0 0', rotate: '0deg' }, { translate: (-A) + 'px 0', rotate: (-A * 0.12) + 'deg' }, { translate: (A * 0.9) + 'px ' + (A * 0.25) + 'px', rotate: (A * 0.1) + 'deg' }, { translate: (-A * 0.7) + 'px 0', rotate: '0deg' }, { translate: (A * 0.5) + 'px ' + (-A * 0.2) + 'px', rotate: (A * 0.06) + 'deg' }, { translate: (-A * 0.25) + 'px 0' }, { translate: '0 0', rotate: '0deg' }], { duration: 480, easing: 'ease-out' }); } catch (e) { } };
                 players.forEach((it, n) => at(() => {
+                    const shelf0 = 0;
                     const src = left.querySelector('[data-k="p' + it.p.i + '"]'), tEl = teamEls()[it.ti], dst = tEl && tEl.querySelectorAll('.pl')[it.pi]; if (!src || !dst) return;
                     const sr = src.getBoundingClientRect(), dr = dst.getBoundingClientRect(), sw = src.offsetWidth || 1, sh = src.offsetHeight || 1, ks = sr.width / sw;
                     const fl = document.createElement('div'); fl.className = 'pr-board pr-fly noanim'; fl.style.cssText = board.style.cssText;
@@ -6272,12 +6339,20 @@
                     const T = (x, y, s, ry, z) => 'translate3d(' + x + 'px,' + y + 'px,' + z + 'px) perspective(1100px) rotateY(' + ry + 'deg) scale(' + s + ')';
                     src.style.visibility = 'hidden'; const gap = parseFloat(getComputedStyle(src.parentNode).rowGap) || 0;
                     src.animate([{ maxHeight: sh + 'px', marginBottom: '0px', paddingTop: getComputedStyle(src).paddingTop, paddingBottom: getComputedStyle(src).paddingBottom }, { maxHeight: '0px', marginBottom: (-gap) + 'px', paddingTop: '0px', paddingBottom: '0px' }], { duration: 520, delay: 150, easing: 'cubic-bezier(.5,0,.2,1)', fill: 'forwards' });
-                    const an = fl.animate([
+                    const shelf = g(cfg.brickFx, 'shelf') === 'shelf', trc = tEl.getBoundingClientRect();
+                    const kf = shelf ? [
+                        { transform: T(sx, sy, ks, 0, 0), opacity: 1, offset: 0, easing: 'cubic-bezier(.4,.1,.2,1)' },
+                        { transform: T(Math.min(sx, trc.left - dr.width - 24), dy, kd, -18, 60), opacity: 1, offset: 0.42, easing: 'cubic-bezier(.25,.7,.2,1)' },
+                        { transform: T(dx + 7, dy, kd, 0, 0), opacity: 1, offset: 0.8, easing: 'ease-out' },
+                        { transform: T(dx - 3, dy, kd, 0, 0), opacity: 1, offset: 0.9, easing: 'ease-in-out' },
+                        { transform: T(dx, dy, kd, 0, 0), opacity: 1, offset: 0.95 },
+                        { transform: T(dx, dy, kd, 0, 0), opacity: 0, offset: 1 }] : [
                         { transform: T(sx, sy, ks, 0, 0), opacity: 1, offset: 0 },
                         { transform: T(mx, my, (ks + kd) / 2 * 1.18, -32, 160), opacity: 1, offset: 0.45 },
                         { transform: T(dx, dy, kd, 0, 0), opacity: 1, offset: 0.86 },
-                        { transform: T(dx, dy, kd, 0, 0), opacity: 0, offset: 1 }], { duration: FL, easing: 'cubic-bezier(.4,.1,.2,1)', fill: 'forwards' });
-                    at(() => { dst.classList.add('got'); cnt[it.ti] = (cnt[it.ti] || 0) + 1; cnt[it.ti] = cnt[it.ti]; }, FL * 0.82);
+                        { transform: T(dx, dy, kd, 0, 0), opacity: 0, offset: 1 }];
+                    const an = fl.animate(kf, { duration: shelf ? Math.max(FL, 850) : FL, easing: 'linear', fill: 'forwards' });
+                    at(() => { dst.classList.add('got'); cnt[it.ti] = (cnt[it.ti] || 0) + 1; const A = 1.5 + 7 * Math.max(0, Math.min(100, num(cfg.brickVib, 60))) / 100; if (num(cfg.brickVib, 60) > 0) { vib(tEl, A); vib(dst, A * 1.2); vib(board, A * 0.4); } }, (shelf ? Math.max(FL, 850) * 0.8 : FL * 0.82));
                     an.onfinish = () => fl.remove();
                 }, t0 + n * stepMs));
                 const tEnd = t0 + (players.length - 1) * stepMs + FL + 350;
@@ -6796,23 +6871,24 @@
         const ARX = (function () {
             const wrap = document.getElementById('ar-wrap'), stage = document.getElementById('ar-stage'); if (!wrap || !stage) return {};
             const courtNum = parseInt((String(databasePath).match(/court_(\d+)/) || [0, 1])[1]) || 1;
-            let cfg = {}, gcfg = null, ccfg = null, mcfg = null, mj = '', csig = '', lastTs = 0, isOn = false, leaving = false, endT = null, offT = null, hideLatch = false;
+            let cfg = {}, gcfg = null, ccfg = null, mcfg = null, mj = '', csig = '', lastTs = 0, isOn = false, leaving = false, endT = null, offT = null, hideLatch = false, rotId = 0, S = {};
             const g = (v, d) => (v === undefined || v === null || v === '') ? d : v;
             const num = (v, d) => { const n = parseFloat(v); return isFinite(n) ? n : d; };
             const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
             const arr = x => Array.isArray(x) ? x : (x && typeof x === 'object' ? Object.values(x) : []);
             const INS = ['flip', 'rise', 'drop', 'spin', 'slide', 'pop', 'unfold'], OUTS = ['flip', 'fold', 'fly', 'spin', 'shrink', 'slide', 'dissolve'];
-            const LAY = { court: [[14, 54, 1, 12], [31, 54, 1, 12], [69, 54, 1, -12], [86, 54, 1, -12]], line: [[20, 55, 1, 0], [40, 55, 1, 0], [60, 55, 1, 0], [80, 55, 1, 0]], depth: [[27, 42, .78, 10], [14, 64, 1, 12], [73, 42, .78, -10], [86, 64, 1, -12]] };
+            const LAY = { court: [[14, 54, 1, 12], [31, 54, 1, 12], [69, 54, 1, -12], [86, 54, 1, -12]], line: [[20, 55, 1, 0], [40, 55, 1, 0], [60, 55, 1, 0], [80, 55, 1, 0]], depth: [[27, 42, .78, 10], [14, 64, 1, 12], [73, 42, .78, -10], [86, 64, 1, -12]], end: [[41, 40, .76, 0], [59, 40, .76, 0], [29, 65, 1, 0], [71, 65, 1, 0]] };
             function look() { const k = Math.min(window.innerWidth / 1920, window.innerHeight / 1080); wrap.style.transform = 'translate(-50%, -50%) scale(' + k + ')'; }
             const visibleNow = () => !!cfg.show && __ctOk(g(cfg.court, 'all'), courtNum);
             function names() {
                 const sl = arr(cfg.slots), out = [];
-                let auto = []; if (cfg.autoNames) { try { const a = String(state.p1name || '').split(/\s*[\/&+\n]\s*/).filter(Boolean), b = String(state.p2name || '').split(/\s*[\/&+\n]\s*/).filter(Boolean); auto = [a[0], a[1], b[0], b[1]]; } catch (e) { } }
+                let auto = []; if (g(cfg.autoNames, true)) { try { const a = String(S.p1name || '').split(/\s*[\/&+\n]\s*/).filter(Boolean), b = String(S.p2name || '').split(/\s*[\/&+\n]\s*/).filter(Boolean); auto = [a[0], a[1], b[0], b[1]]; } catch (e) { } }
                 for (let i = 0; i < 4; i++) { const s = sl[i] || {}; out.push(Object.assign({}, s, { n: String(g(s.n, '') || auto[i] || '').trim() })); }
                 return out;
             }
             function card(s, i, mode) {
-                const L = LAY[g(cfg.layout, 'court')] || LAY.court, d0 = L[i] || [50, 55, 1, 0];
+                const L = LAY[g(cfg.layout, 'court')] || LAY.court; let d0 = (L[i] || [50, 55, 1, 0]).slice();
+                if (g(cfg.layout, 'court') === 'end') { const far = (i < 2) === (String(g(cfg.farTeam, '1')) !== '2'), j = i % 2, fs = Math.max(40, Math.min(95, num(cfg.farScale, 76))) / 100; d0 = far ? [j ? 59 : 41, 40, fs, 0] : [j ? 71 : 29, 65, 1, 0]; if (!far && i < 2) d0[0] = j ? 71 : 29; }
                 const x = num(s.x, d0[0]), y = num(s.y, d0[1]), sc = num(s.sc, 100) / 100 * d0[2], tilt = num(s.tilt, d0[3]);
                 const w = String(s.n || '').trim().split(/\s+/).filter(Boolean), fn = w.length > 1 ? w.slice(0, -1).join(' ') : '', ln = w.length ? w[w.length - 1] : '';
                 const u = s.photo || ((typeof PH !== 'undefined' && PH.get) ? PH.get(s.n) : '');
@@ -6823,17 +6899,46 @@
                 const org = (g(cfg.exit, 'flip') === 'fold' || inn === 'rise') ? '50% 100%' : '50% 50%';
                 const ac = s.accent || (i < 2 ? g(cfg.accent1, '#e53935') : g(cfg.accent2, '#1e88e5'));
                 const stg = Math.max(0, num(cfg.stagger, 220)) * i;
-                const anim = mode === 'still' ? '' : 'animation-name: ar-in-' + inn + '; animation-delay: ' + stg + 'ms;';
-                return '<div class="ar-card ' + (g(cfg.style, 'card') === 'cutout' ? 'cutout' : '') + '" data-i="' + i + '" style="--x:' + x + '; --y:' + y + '; --sc:' + sc + '; --tilt:' + tilt + 'deg; --dir:' + (i < 2 ? -1 : 1) + '; --ac:' + esc(ac) + '; --o:' + org + ';">' +
-                    '<div class="ar-tl' + (cfg.float !== false ? ' float' : '') + '"><div class="ar-3d' + (mode === 'still' ? ' still' : '') + '" style="--dur:' + Math.max(300, num(cfg.durIn, 900)) + 'ms; ' + anim + '">' +
+                const spinOn = cfg.spin !== false && mode !== 'still'; const inn2 = (spinOn && (inn === 'flip' || inn === 'spin' || inn === 'unfold')) ? 'appear' : inn;
+                const anim = mode === 'still' ? '' : 'animation-name: ar-in-' + inn2 + '; animation-delay: ' + stg + 'ms;';
+                const th = Math.max(0, Math.min(80, num(cfg.thick, 0))), nl = th > 0 ? Math.min(40, Math.max(2, Math.ceil(th / 2))) : 0; let lys = ''; for (let q = 0; q < nl; q++) lys += '<div class="ar-ly" style="--z:' + ((q / (nl - 1 || 1) - .5) * th).toFixed(1) + 'px"></div>';
+                const club = cfg.backLogo || S.logoUrl || S.logoSrc || '', tm = i < 2 ? cfg.logo1 : cfg.logo2, bm = g(cfg.backMode, 'club'); let bl = '';
+                const lg = (u, cls) => '<img class="bl ' + (cls || '') + '" alt="" src="' + esc(u) + '">';
+                const plate = h => cfg.backPlate === false ? h : '<div class="plate">' + h + '</div>';
+                if (bm === 'team') { const u = tm || club; if (u) bl = plate(lg(u)); } else if (bm === 'both') { if (club) bl = plate(lg(club)); if (tm) bl += lg(tm, 't'); } else if (club) bl = plate(lg(club));
+                const bt = String(g(cfg.backText, 'PADEL')); const bk = bl + (bt ? '<div class="' + (bl ? 'bt' : '') + '">' + esc(bt) + '</div>' : '');
+                const fv = '--fa:' + Math.max(0, num(cfg.floatAmp, 10)) + 'px; --fr:' + Math.max(0, num(cfg.floatRot, 3)) + 'deg; --fs:' + Math.max(1, num(cfg.floatSec, 4.2)) + 's;';
+                return '<div class="ar-card ' + (g(cfg.style, 'card') === 'cutout' ? 'cutout' : '') + '" data-i="' + i + '" style="--x:' + x + '; --y:' + y + '; --sc:' + sc + '; --tilt:' + tilt + 'deg; --dir:' + (i < 2 ? -1 : 1) + '; --ac:' + esc(ac) + '; --o:' + org + '; --th:' + th + 'px;">' +
+                    '<div class="ar-tl' + (cfg.float !== false ? ' float' : '') + '" style="' + fv + '"><div class="ar-3d' + (mode === 'still' ? ' still' : '') + '" style="--dur:' + Math.max(300, num(cfg.durIn, 900)) + 'ms; ' + anim + '"><div class="ar-rot">' + lys +
                     '<div class="ar-f"><div class="ar-ph" style="' + cp + '">' + img + '</div>' + (cfg.showNames !== false && s.n ? '<div class="ar-nm">' + (fn ? '<div class="fn">' + esc(fn) + '</div>' : '') + '<div class="ln">' + esc(ln) + '</div>' + (s.sub ? '<div class="sb">' + esc(s.sub) + '</div>' : '') + '</div>' : '') + '</div>' +
-                    '<div class="ar-b">' + esc(g(cfg.backText, 'PADEL')) + '</div><div class="ar-shadow"></div></div></div></div>';
+                    '<div class="ar-b">' + bk + '</div></div><div class="ar-shadow"></div></div></div></div>';
+            }
+            // обертання при виході (WAAPI): старт зі зворотного боку, пауза на логотипі, плавне сповільнення; потім — необов’язкове постійне обертання
+            function rotate(mode) {
+                const cards = Array.from(stage.querySelectorAll('.ar-card')); if (cfg.style === 'cutout') return;
+                const myB = ++rotId, idle = g(cfg.idle, 'off');
+                const startIdle = (rot, i) => {
+                    if (myB !== rotId || idle === 'off') return; const sec = Math.max(2, num(cfg.idleSec, 8)) * 1000, sg = (i < 2 ? 1 : -1);
+                    const kf = idle === 'swing' ? [{ transform: 'rotateY(0deg)', offset: 0, easing: 'ease-in-out' }, { transform: 'rotateY(' + (sg * 70) + 'deg)', offset: .25, easing: 'ease-in-out' }, { transform: 'rotateY(0deg)', offset: .5, easing: 'ease-in-out' }, { transform: 'rotateY(' + (-sg * 70) + 'deg)', offset: .75, easing: 'ease-in-out' }, { transform: 'rotateY(0deg)', offset: 1 }]
+                        : [{ transform: 'rotateY(0deg)', offset: 0, easing: 'linear' }, { transform: 'rotateY(0deg)', offset: .14, easing: 'ease-in-out' }, { transform: 'rotateY(' + (sg * 180) + 'deg)', offset: .5, easing: 'linear' }, { transform: 'rotateY(' + (sg * 180) + 'deg)', offset: .64, easing: 'ease-in-out' }, { transform: 'rotateY(' + (sg * 360) + 'deg)', offset: 1 }];
+                    rot.animate(kf, { duration: sec, iterations: Infinity, delay: i * 250 });
+                };
+                cards.forEach((cd, i) => {
+                    const rot = cd.querySelector('.ar-rot'); if (!rot || !rot.animate) return;
+                    if (mode === 'still' || cfg.spin === false) { startIdle(rot, i); return; }
+                    const T = Math.max(1, Math.min(8, Math.round(num(cfg.turns, 1)))), ang = (i < 2 ? 1 : -1) * 180 * T, ms = Math.max(400, num(cfg.rotSec, 2.5) * 1000), hold = Math.max(0, num(cfg.backHold, 0.8)) * 1000, tot = ms + hold, sl = Math.max(0, Math.min(100, num(cfg.slow, 60))) / 100;
+                    const eas = 'cubic-bezier(0,' + (0.9 * sl).toFixed(2) + ',' + (1 - 0.9 * sl).toFixed(2) + ',1)';
+                    const kf = [{ transform: 'rotateY(' + ang + 'deg)', offset: 0, easing: 'linear' }, { transform: 'rotateY(' + ang + 'deg)', offset: hold / tot, easing: eas }, { transform: 'rotateY(0deg)', offset: 1 }];
+                    const a = rot.animate(kf, { duration: tot, delay: Math.max(0, num(cfg.stagger, 220)) * i, fill: 'backwards' });
+                    a.onfinish = () => startIdle(rot, i);
+                });
             }
             function build(mode) {
                 const sl = names(); const list = sl.map((s, i) => ({ s, i })).filter(o => o.s.n || o.s.photo);
                 let h = list.map(o => card(o.s, o.i, mode)).join('');
-                if (cfg.tags !== false && list.length) h += '<div class="ar-tag" style="left:' + (num((LAY[g(cfg.layout, 'court')] || LAY.court)[0][0], 14) + 8) + '%;">' + esc(g(cfg.tag1, 'КОМАНДА 1')) + '</div><div class="ar-tag" style="left:' + (num((LAY[g(cfg.layout, 'court')] || LAY.court)[3][0], 86) - 8) + '%;">' + esc(g(cfg.tag2, 'КОМАНДА 2')) + '</div>' + (g(cfg.layout, 'court') !== 'line' && cfg.vs !== false ? '<div class="ar-vs">VS</div>' : '');
-                stage.innerHTML = h;
+                if (cfg.tags !== false && list.length && g(cfg.layout, 'court') === 'end') { const fa = String(g(cfg.farTeam, '1')) !== '2'; h += '<div class="ar-tag" style="left:50%; top:12%;">' + esc(g(fa ? cfg.tag1 : cfg.tag2, fa ? 'КОМАНДА 1' : 'КОМАНДА 2')) + '</div><div class="ar-tag" style="left:50%; top:90%;">' + esc(g(fa ? cfg.tag2 : cfg.tag1, fa ? 'КОМАНДА 2' : 'КОМАНДА 1')) + '</div>'; }
+                else if (cfg.tags !== false && list.length) h += '<div class="ar-tag" style="left:' + (num((LAY[g(cfg.layout, 'court')] || LAY.court)[0][0], 14) + 8) + '%;">' + esc(g(cfg.tag1, 'КОМАНДА 1')) + '</div><div class="ar-tag" style="left:' + (num((LAY[g(cfg.layout, 'court')] || LAY.court)[3][0], 86) - 8) + '%;">' + esc(g(cfg.tag2, 'КОМАНДА 2')) + '</div>' + (g(cfg.layout, 'court') !== 'line' && g(cfg.layout, 'court') !== 'end' && cfg.vs !== false ? '<div class="ar-vs">VS</div>' : '');
+                stage.innerHTML = h; try { rotate(mode); } catch (e) { }
                 wrap.classList.toggle('fl', cfg.floor !== false);
                 wrap.style.setProperty('--ar-p', Math.max(400, Math.min(3000, num(cfg.persp, 1400))) + 'px'); stage.style.setProperty('--g', Math.max(30, Math.min(250, num(cfg.scale, 100))) / 100);
                 stage.querySelectorAll('.ar-card').forEach(c => c.style.setProperty('--g', Math.max(30, Math.min(250, num(cfg.scale, 100))) / 100));
@@ -6850,7 +6955,7 @@
                 const v = visibleNow(), ts = cfg.ts || 0;
                 if (v) {
                     if (ts !== lastTs) hideLatch = false; if (hideLatch) return;
-                    const sig = JSON.stringify([cfg.slots, cfg.layout, cfg.style, cfg.enter, cfg.exit, cfg.accent1, cfg.accent2, cfg.scale, cfg.persp, cfg.showNames, cfg.float, cfg.floor, cfg.tags, cfg.tag1, cfg.tag2, cfg.vs, cfg.backText, cfg.autoNames, cfg.autoNames ? [state.p1name, state.p2name] : 0, cfg.durIn, cfg.stagger]);
+                    const sig = JSON.stringify([Object.assign({}, cfg, { show: 0, ts: 0, autoHide: 0, court: 0 }), g(cfg.autoNames, true) ? [S.p1name, S.p2name] : 0, S.logoUrl || S.logoSrc || 0]);
                     const replay = !isOn || leaving || ts !== lastTs;
                     if (replay) { clearTimeout(offT); leaving = false; stage.innerHTML = ''; build('in'); wrap.classList.add('on'); isOn = true; clearTimeout(endT); const ah = num(cfg.autoHide, 0); if (ah > 0) endT = setTimeout(() => { hideLatch = true; leave(); }, ah * 1000 + 600); }
                     else if (sig !== csig) { build('still'); }
@@ -6860,7 +6965,162 @@
             try { PH.on(() => { if (isOn && !leaving) build('still'); }); } catch (e) { }
             onValue(ref(db, 'padel/arcards'), s => { gcfg = s.val(); apply(gcfg || ccfg || mcfg); }, () => { gcfg = null; }); window.__pvReg('ar', () => apply(gcfg || ccfg || mcfg));
             onValue(ref(db, 'padel/courts/_arcards'), s => { ccfg = s.val(); try { apply(gcfg || ccfg || mcfg); } catch (e) { } }, () => { ccfg = null; });
-            window.__arMirror = (st0) => { const v = st0 && st0.arCfg; const j = v ? JSON.stringify(v) : ''; if (j === mj) return; mj = j; mcfg = v || null; if (!gcfg && !ccfg) apply(mcfg); };
+            window.__arMirror = (st0) => { const pj = S.p1name + '|' + S.p2name + '|' + (S.logoUrl || S.logoSrc || '').length; if (st0) S = st0; const v = st0 && st0.arCfg; if (pj !== S.p1name + '|' + S.p2name + '|' + (S.logoUrl || S.logoSrc || '').length && isOn && !leaving) { try { csig = ''; apply(gcfg || ccfg || mcfg); } catch (e) { } } const j = v ? JSON.stringify(v) : ''; if (j === mj) return; mj = j; mcfg = v || null; if (!gcfg && !ccfg) apply(mcfg); };
+            window.addEventListener('resize', look);
+            return { apply };
+        })();
+
+        // ===== ЗБІРНА (padel/squad): картки 4–15 гравців =====
+        const SQX = (function () {
+            const wrap = document.getElementById('sq-wrap'), stage = document.getElementById('sq-stage'); if (!wrap || !stage) return {};
+            const courtNum = parseInt((String(databasePath).match(/court_(\d+)/) || [0, 1])[1]) || 1;
+            let cfg = {}, gcfg = null, ccfg = null, mcfg = null, mj = '', csig = '', lastTs = 0, isOn = false, leaving = false, endT = null, offT = null, hideLatch = false, rotId = 0, S = {};
+            const g = (v, d) => (v === undefined || v === null || v === '') ? d : v;
+            const num = (v, d) => { const n = parseFloat(v); return isFinite(n) ? n : d; };
+            const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+            const arr = x => Array.isArray(x) ? x : (x && typeof x === 'object' ? Object.values(x) : []);
+            const INS = ['flip', 'rise', 'drop', 'spin', 'slide', 'pop', 'unfold'], OUTS = ['flip', 'fold', 'fly', 'spin', 'shrink', 'slide', 'dissolve'];
+            const LAY = { court: [[14, 54, 1, 12], [31, 54, 1, 12], [69, 54, 1, -12], [86, 54, 1, -12]], line: [[20, 55, 1, 0], [40, 55, 1, 0], [60, 55, 1, 0], [80, 55, 1, 0]], depth: [[27, 42, .78, 10], [14, 64, 1, 12], [73, 42, .78, -10], [86, 64, 1, -12]], end: [[41, 40, .76, 0], [59, 40, .76, 0], [29, 65, 1, 0], [71, 65, 1, 0]] };
+            function look() { const k = Math.min(window.innerWidth / 1920, window.innerHeight / 1080); wrap.style.transform = 'translate(-50%, -50%) scale(' + k + ')'; }
+            const visibleNow = () => !!cfg.show && __ctOk(g(cfg.court, 'all'), courtNum);
+            function names() { const sl = arr(cfg.slots), n = Math.max(4, Math.min(15, Math.round(num(cfg.count, 8)))), out = []; for (let i = 0; i < n; i++) out.push(Object.assign({}, sl[i] || {}, { n: String((sl[i] || {}).n || '').trim() })); return out; }
+            function grid(n) {
+                const rows = num(cfg.rows, 0) > 0 ? Math.min(4, Math.round(num(cfg.rows, 0))) : (n <= 5 ? 1 : n <= 10 ? 2 : 3), cols = Math.ceil(n / rows);
+                const k = Math.min(1.15, 1760 / (cols * 330), 820 / (rows * 520)), pos = [], cw = 330 * k / 19.2, rh = 520 * k / 10.8, top = 52 + (rows === 1 ? 4 : 0);
+                for (let i = 0; i < n; i++) { const r = Math.floor(i / cols), inRow = r === rows - 1 ? n - cols * (rows - 1) : cols, cI = i - r * cols, x = 50 + (cI - (inRow - 1) / 2) * cw, y = (rows === 1 ? 52 : 12 + rh * (r + 0.5) + (100 - 12 - rh * rows) / 2); pos.push([x, y, k, 0]); }
+                return pos;
+            }
+            let GP = [];
+            function card(s, i, mode) {
+                const d0 = GP[i] || [50, 55, 1, 0];
+                const x = num(s.x, d0[0]), y = num(s.y, d0[1]), sc = num(s.sc, 100) / 100 * d0[2], tilt = num(s.tilt, d0[3]);
+                const w = String(s.n || '').trim().split(/\s+/).filter(Boolean), fn = w.length > 1 ? w.slice(0, -1).join(' ') : '', ln = w.length ? w[w.length - 1] : '';
+                const u = s.photo || ((typeof PH !== 'undefined' && PH.get) ? PH.get(s.n) : '');
+                const c = s.crop || {}, cp = 'clip-path: inset(' + [num(c.t, 0), num(c.r, 0), num(c.b, 0), num(c.l, 0)].map(v => Math.max(0, Math.min(45, v)) + '%').join(' ') + ');';
+                const z = Math.max(100, Math.min(400, num(s.zoom, 100))) / 100, ox = num(s.ox, 0), oy = num(s.oy, 0);
+                const img = u ? '<img alt="" src="' + esc(u) + '" style="transform: translate(' + ox + '%, ' + oy + '%) scale(' + z + ');">' : '<div class="ini">' + esc(((w[0] || '')[0] || '') + (w.length > 1 ? (w[w.length - 1][0] || '') : '')) + '</div>';
+                const insN = g(cfg.enter, 'flip'), inn = insN === 'random' ? INS[(i * 3 + 1) % INS.length] : insN;
+                const org = (g(cfg.exit, 'flip') === 'fold' || inn === 'rise') ? '50% 100%' : '50% 50%';
+                const ac = s.accent || g(cfg.accent1, '#1e88e5');
+                const stg = Math.max(0, num(cfg.stagger, 220)) * i;
+                const spinOn = cfg.spin !== false && mode !== 'still'; const inn2 = (spinOn && (inn === 'flip' || inn === 'spin' || inn === 'unfold')) ? 'appear' : inn;
+                const anim = mode === 'still' ? '' : 'animation-name: ar-in-' + inn2 + '; animation-delay: ' + stg + 'ms;';
+                const th = Math.max(0, Math.min(80, num(cfg.thick, 0))), nl = th > 0 ? Math.min(40, Math.max(2, Math.ceil(th / 2))) : 0; let lys = ''; for (let q = 0; q < nl; q++) lys += '<div class="ar-ly" style="--z:' + ((q / (nl - 1 || 1) - .5) * th).toFixed(1) + 'px"></div>';
+                const club = cfg.backLogo || cfg.teamLogo || S.logoUrl || S.logoSrc || '', tm = '', bm = 'club'; let bl = '';
+                const lg = (u, cls) => '<img class="bl ' + (cls || '') + '" alt="" src="' + esc(u) + '">';
+                const plate = h => cfg.backPlate === false ? h : '<div class="plate">' + h + '</div>';
+                if (bm === 'team') { const u = tm || club; if (u) bl = plate(lg(u)); } else if (bm === 'both') { if (club) bl = plate(lg(club)); if (tm) bl += lg(tm, 't'); } else if (club) bl = plate(lg(club));
+                const bt = String(g(cfg.backText, 'PADEL')); const bk = bl + (bt ? '<div class="' + (bl ? 'bt' : '') + '">' + esc(bt) + '</div>' : '');
+                const fv = '--fa:' + Math.max(0, num(cfg.floatAmp, 10)) + 'px; --fr:' + Math.max(0, num(cfg.floatRot, 3)) + 'deg; --fs:' + Math.max(1, num(cfg.floatSec, 4.2)) + 's;';
+                return '<div class="ar-card ' + (g(cfg.style, 'card') === 'cutout' ? 'cutout' : '') + '" data-i="' + i + '" style="--x:' + x + '; --y:' + y + '; --sc:' + sc + '; --tilt:' + tilt + 'deg; --dir:' + (i < 2 ? -1 : 1) + '; --ac:' + esc(ac) + '; --o:' + org + '; --th:' + th + 'px;">' +
+                    '<div class="ar-tl' + (cfg.float !== false ? ' float' : '') + '" style="' + fv + '"><div class="ar-3d' + (mode === 'still' ? ' still' : '') + '" style="--dur:' + Math.max(300, num(cfg.durIn, 900)) + 'ms; ' + anim + '"><div class="ar-rot">' + lys +
+                    '<div class="ar-f"><div class="ar-ph" style="' + cp + '">' + img + '</div>' + (cfg.showNames !== false && s.n ? '<div class="ar-nm">' + (fn ? '<div class="fn">' + esc(fn) + '</div>' : '') + '<div class="ln">' + esc(ln) + '</div>' + (s.sub ? '<div class="sb">' + esc(s.sub) + '</div>' : '') + '</div>' : '') + '</div>' +
+                    '<div class="ar-b">' + bk + '</div></div><div class="ar-shadow"></div></div></div></div>';
+            }
+            // обертання при виході (WAAPI): старт зі зворотного боку, пауза на логотипі, плавне сповільнення; потім — необов’язкове постійне обертання
+            function rotate(mode) {
+                const cards = Array.from(stage.querySelectorAll('.ar-card')); if (cfg.style === 'cutout') return;
+                const myB = ++rotId, idle = g(cfg.idle, 'off');
+                const startIdle = (rot, i) => {
+                    if (myB !== rotId || idle === 'off') return; const sec = Math.max(2, num(cfg.idleSec, 8)) * 1000, sg = (i % 2 ? 1 : -1);
+                    const kf = idle === 'swing' ? [{ transform: 'rotateY(0deg)', offset: 0, easing: 'ease-in-out' }, { transform: 'rotateY(' + (sg * 70) + 'deg)', offset: .25, easing: 'ease-in-out' }, { transform: 'rotateY(0deg)', offset: .5, easing: 'ease-in-out' }, { transform: 'rotateY(' + (-sg * 70) + 'deg)', offset: .75, easing: 'ease-in-out' }, { transform: 'rotateY(0deg)', offset: 1 }]
+                        : [{ transform: 'rotateY(0deg)', offset: 0, easing: 'linear' }, { transform: 'rotateY(0deg)', offset: .14, easing: 'ease-in-out' }, { transform: 'rotateY(' + (sg * 180) + 'deg)', offset: .5, easing: 'linear' }, { transform: 'rotateY(' + (sg * 180) + 'deg)', offset: .64, easing: 'ease-in-out' }, { transform: 'rotateY(' + (sg * 360) + 'deg)', offset: 1 }];
+                    rot.animate(kf, { duration: sec, iterations: Infinity, delay: i * 250 });
+                };
+                cards.forEach((cd, i) => {
+                    const rot = cd.querySelector('.ar-rot'); if (!rot || !rot.animate) return;
+                    if (mode === 'still' || cfg.spin === false) { startIdle(rot, i); return; }
+                    const T = Math.max(1, Math.min(8, Math.round(num(cfg.turns, 1)))), ang = (i % 2 ? 1 : -1) * 180 * T, ms = Math.max(400, num(cfg.rotSec, 2.5) * 1000), hold = Math.max(0, num(cfg.backHold, 0.8)) * 1000, tot = ms + hold, sl = Math.max(0, Math.min(100, num(cfg.slow, 60))) / 100;
+                    const eas = 'cubic-bezier(0,' + (0.9 * sl).toFixed(2) + ',' + (1 - 0.9 * sl).toFixed(2) + ',1)';
+                    const kf = [{ transform: 'rotateY(' + ang + 'deg)', offset: 0, easing: 'linear' }, { transform: 'rotateY(' + ang + 'deg)', offset: hold / tot, easing: eas }, { transform: 'rotateY(0deg)', offset: 1 }];
+                    const a = rot.animate(kf, { duration: tot, delay: Math.max(0, num(cfg.stagger, 220)) * i, fill: 'backwards' });
+                    a.onfinish = () => startIdle(rot, i);
+                });
+            }
+            function build(mode) {
+                const sl = names(); GP = grid(sl.length); const list = sl.map((s, i) => ({ s, i }));
+                let h = list.map(o => card(o.s, o.i, mode)).join('');
+                if (cfg.tags !== false && (cfg.title || cfg.teamLogo)) h += '<div class="ar-tag" style="left:50%; top:3.5%; font-size:44px; display:flex; align-items:center; gap:18px;">' + (cfg.teamLogo ? '<img alt="" src="' + esc(cfg.teamLogo) + '" style="height:70px; max-width:120px; object-fit:contain;">' : '') + esc(cfg.title || '') + '</div>';
+                stage.innerHTML = h; try { rotate(mode); } catch (e) { }
+                wrap.classList.toggle('fl', cfg.floor !== false);
+                wrap.style.setProperty('--ar-p', Math.max(400, Math.min(3000, num(cfg.persp, 1400))) + 'px'); stage.style.setProperty('--g', Math.max(30, Math.min(250, num(cfg.scale, 100))) / 100);
+                stage.querySelectorAll('.ar-card').forEach(c => c.style.setProperty('--g', Math.max(30, Math.min(250, num(cfg.scale, 100))) / 100));
+            }
+            function leave() {
+                if (!isOn || leaving) return; leaving = true; clearTimeout(endT);
+                const ex = g(cfg.exit, 'flip'), cards = Array.from(stage.querySelectorAll('.ar-card')), dur = Math.max(300, num(cfg.durOut, 700)), stg = Math.max(0, num(cfg.stagger, 220));
+                cards.forEach((c, k) => { const e = c.querySelector('.ar-3d'); const nm = ex === 'random' ? OUTS[(k * 2 + 3) % OUTS.length] : ex; e.classList.remove('still'); e.style.setProperty('--dur', dur + 'ms'); e.style.setProperty('--o', (nm === 'fold') ? '50% 100%' : '50% 50%'); e.style.transformOrigin = (nm === 'fold') ? '50% 100%' : '50% 50%'; e.style.animationName = 'ar-out-' + nm; e.style.animationDelay = (k * stg * 0.6) + 'ms'; e.style.animationTimingFunction = 'cubic-bezier(.5,0,.75,.2)'; });
+                const sh = stage.querySelectorAll('.ar-tag, .ar-vs'); sh.forEach(e => { e.style.transition = 'opacity .4s'; e.style.opacity = 0; });
+                clearTimeout(offT); offT = setTimeout(() => { wrap.classList.remove('on'); stage.innerHTML = ''; isOn = false; leaving = false; }, dur + cards.length * stg * 0.6 + 150);
+            }
+            function apply(c) {
+                cfg = window.__pvE('sq', c) || {}; look();
+                const v = visibleNow(), ts = cfg.ts || 0;
+                if (v) {
+                    if (ts !== lastTs) hideLatch = false; if (hideLatch) return;
+                    const sig = JSON.stringify([Object.assign({}, cfg, { show: 0, ts: 0, autoHide: 0, court: 0 }), g(cfg.autoNames, true) ? [S.p1name, S.p2name] : 0, S.logoUrl || S.logoSrc || 0]);
+                    const replay = !isOn || leaving || ts !== lastTs;
+                    if (replay) { clearTimeout(offT); leaving = false; stage.innerHTML = ''; build('in'); wrap.classList.add('on'); isOn = true; clearTimeout(endT); const ah = num(cfg.autoHide, 0); if (ah > 0) endT = setTimeout(() => { hideLatch = true; leave(); }, ah * 1000 + 600); }
+                    else if (sig !== csig) { build('still'); }
+                    csig = sig; lastTs = ts;
+                } else { hideLatch = false; clearTimeout(endT); lastTs = cfg.ts || lastTs; if (isOn) leave(); }
+            }
+            try { PH.on(() => { if (isOn && !leaving) build('still'); }); } catch (e) { }
+            onValue(ref(db, 'padel/squad'), s => { gcfg = s.val(); apply(gcfg || ccfg || mcfg); }, () => { gcfg = null; }); window.__pvReg('sq', () => apply(gcfg || ccfg || mcfg));
+            onValue(ref(db, 'padel/courts/_squad'), s => { ccfg = s.val(); try { apply(gcfg || ccfg || mcfg); } catch (e) { } }, () => { ccfg = null; });
+            window.__sqMirror = (st0) => { const pj = S.p1name + '|' + S.p2name + '|' + (S.logoUrl || S.logoSrc || '').length; if (st0) S = st0; const v = st0 && st0.sqCfg; if (pj !== S.p1name + '|' + S.p2name + '|' + (S.logoUrl || S.logoSrc || '').length && isOn && !leaving) { try { csig = ''; apply(gcfg || ccfg || mcfg); } catch (e) { } } const j = v ? JSON.stringify(v) : ''; if (j === mj) return; mj = j; mcfg = v || null; if (!gcfg && !ccfg) apply(mcfg); };
+            window.addEventListener('resize', look);
+            return { apply };
+        })();
+
+
+        // ===== YOUTUBE «ПІДПИСАТИСЯ» (padel/ytsub): картка з курсором, лайк → підписка → дзвіночок =====
+        const YSX = (function () {
+            const wrap = document.getElementById('ys-wrap'), box = document.getElementById('ys-box'), pill = document.getElementById('ys-pill'); if (!wrap || !box || !pill) return {};
+            const $ = id => document.getElementById(id), like = $('ys-like'), btn = $('ys-btn'), bt = $('ys-bt'), bell = $('ys-bell'), hand = $('ys-hand'), rp = $('ys-rp');
+            const courtNum = parseInt((String(databasePath).match(/court_(\d+)/) || [0, 1])[1]) || 1;
+            let cfg = {}, gcfg = null, ccfg = null, mcfg = null, mj = '', lastTs = 0, isOn = false, timers = [], rep = null, hideLatch = false, vsig = '';
+            const g = (v, d) => (v === undefined || v === null || v === '') ? d : v;
+            const num = (v, d) => { const n = parseFloat(v); return isFinite(n) ? n : d; };
+            const st = (fn, ms) => { timers.push(setTimeout(fn, ms)); }; const clearT = () => { timers.forEach(clearTimeout); timers = []; };
+            function look() { const k = Math.min(window.innerWidth / 1920, window.innerHeight / 1080); wrap.style.transform = 'translate(-50%, -50%) scale(' + k + ')'; }
+            const PRE = { bl: [14, 90], bc: [50, 90], br: [86, 90], tr: [86, 10], tl: [14, 10], c: [50, 50] };
+            function vars() { const p = PRE[g(cfg.pos, 'bc')], x = cfg.pos === 'custom' ? num(cfg.x, 50) : (p ? p[0] : 50), y = cfg.pos === 'custom' ? num(cfg.y, 88) : (p ? p[1] : 90); box.style.setProperty('--x', x); box.style.setProperty('--y', y); box.style.setProperty('--sc', Math.max(30, Math.min(300, num(cfg.scale, 100))) / 100); box.classList.toggle('dark', g(cfg.theme, 'light') === 'dark'); box.style.setProperty('--ysc', g(cfg.color, '#cc0000')); }
+            const center = el => { const a = el.getBoundingClientRect(), b = box.getBoundingClientRect(), k = b.width / box.offsetWidth || 1; return { x: (a.left + a.width / 2 - b.left) / k, y: (a.top + a.height / 2 - b.top) / k }; };
+            function moveHand(el, ms, dx, dy) { const c = center(el), pw = pill.offsetLeft, ph = pill.offsetTop; const x = c.x - 14 + (dx || 0), y = c.y - 8 + (dy || 0); hand.style.transition = 'transform ' + ms + 'ms cubic-bezier(.45,.05,.2,1), opacity .3s'; hand.style.transform = 'translate(' + x + 'px,' + y + 'px)'; }
+            function tap() { hand.classList.remove('tap'); void hand.offsetWidth; hand.classList.add('tap'); }
+            function reset() { clearT(); pill.classList.remove('in', 'out'); like.classList.remove('act', 'pop'); bell.classList.remove('ring', 'act'); btn.classList.remove('done'); bt.textContent = g(cfg.subText, 'Підписатися'); hand.style.opacity = 0; hand.style.transition = 'none'; pill.style.opacity = 0; }
+            function play() {
+                reset(); vars(); void pill.offsetWidth; pill.classList.add('in');
+                const sp = Math.max(0.5, Math.min(2.5, num(cfg.speed, 1))), T = n => Math.round(n / sp);
+                // стартова позиція курсору — праворуч знизу від картки
+                const b0 = center(like); hand.style.transform = 'translate(' + (pill.offsetWidth * 0.78) + 'px,' + (pill.offsetHeight + 70) + 'px)'; void hand.offsetWidth;
+                st(() => { hand.style.opacity = 1; moveHand(like, T(800)); }, T(700));
+                st(() => { tap(); like.classList.add('act', 'pop'); }, T(1600));
+                st(() => { moveHand(btn, T(700), 20, 6); }, T(2050));
+                st(() => { tap(); rp.classList.remove('go'); void rp.offsetWidth; rp.classList.add('go'); }, T(2800));
+                st(() => { btn.classList.add('done'); bt.textContent = g(cfg.doneText, 'Ви підписані'); }, T(2950));
+                if (cfg.bell !== false) { st(() => { moveHand(bell, T(700), 6, 6); }, T(3600)); st(() => { tap(); bell.classList.add('ring', 'act'); }, T(4350)); }
+                const endAt = T(cfg.bell !== false ? 5200 : 4000);
+                st(() => { hand.style.opacity = 0; }, endAt);
+                st(() => { const hold = Math.max(0, num(cfg.holdSec, 3)) * 1000; if (cfg.holdSec == 0 || hold > 0) st(out, hold); }, endAt + 200);
+            }
+            function out() { pill.classList.remove('in'); pill.classList.add('out'); st(() => { wrap.classList.remove('on'); isOn = false; scheduleRepeat(); }, 600); }
+            function scheduleRepeat() { clearTimeout(rep); const r = num(cfg.repeatMin, 0); if (r > 0 && visibleNow() && !hideLatch) rep = setTimeout(() => { if (visibleNow()) { wrap.classList.add('on'); isOn = true; play(); } }, r * 60000); }
+            const visibleNow = () => !!cfg.show && __ctOk(g(cfg.court, 'all'), courtNum);
+            function apply(c) {
+                cfg = window.__pvE('ys', c) || {}; look();
+                const v = visibleNow(), ts = cfg.ts || 0;
+                if (v) {
+                    if (ts !== lastTs) hideLatch = false; if (hideLatch) return;
+                    if (!isOn || ts !== lastTs) { clearTimeout(rep); wrap.classList.add('on'); isOn = true; vars(); play(); }
+                    else { const sg = JSON.stringify([cfg.pos, cfg.x, cfg.y, cfg.scale, cfg.theme, cfg.color]); if (sg !== vsig) vars(); vsig = sg; }
+                    lastTs = ts;
+                } else { clearTimeout(rep); hideLatch = false; lastTs = cfg.ts || lastTs; if (isOn) { clearT(); out(); } }
+            }
+            onValue(ref(db, 'padel/ytsub'), s => { gcfg = s.val(); apply(gcfg || ccfg || mcfg); }, () => { gcfg = null; }); window.__pvReg('ys', () => apply(gcfg || ccfg || mcfg));
+            onValue(ref(db, 'padel/courts/_ytsub'), s => { ccfg = s.val(); try { apply(gcfg || ccfg || mcfg); } catch (e) { } }, () => { ccfg = null; });
+            window.__ysMirror = (st0) => { const v = st0 && st0.ysCfg; const j = v ? JSON.stringify(v) : ''; if (j === mj) return; mj = j; mcfg = v || null; if (!gcfg && !ccfg) apply(mcfg); };
             window.addEventListener('resize', look);
             return { apply };
         })();
