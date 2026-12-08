@@ -7388,6 +7388,7 @@
                         const keySig = JSON.stringify([pkc.mode, pkc.color]);
                         if (keyed && promoKeyCfg && JSON.stringify([promoKeyCfg.mode, promoKeyCfg.color]) !== keySig) promoKeyCol = null;
                         promoKeyCfg = keyed ? pkc : null;
+                        if (!mediaUrl) { promoImg.classList.remove('active'); promoImg.removeAttribute('src'); promoVideo.classList.remove('active', 'keyed-src'); try { promoVideo.pause(); promoVideo.removeAttribute('src'); promoVideo.load(); } catch (e) { } lastPromoSource = ''; lastPromoIsVideoFlag = null; }
                         const keyCv = document.getElementById('promo-key-canvas');
                         promoOverlay.classList.toggle('keyed-mode', keyed);
                         if (mediaUrl && (mediaUrl !== lastPromoSource || isVideo !== lastPromoIsVideoFlag)) {
@@ -7407,7 +7408,7 @@
                         if (keyed) { promoVideo.classList.add('active', 'keyed-src'); keyCv.classList.add('active'); if (!promoKeyRaf) promoKeyRaf = requestAnimationFrame(promoKeyLoop); }
                         else { promoVideo.classList.remove('keyed-src'); keyCv.classList.remove('active'); promoKeyStop(); }
                     }
-                    promoOverlay.classList.add('visible');
+                    promoOverlay.classList.toggle('visible', !!(state.promoTypeIsText || state.promoUrl || state.promoSrc));
                 } else {
                     promoOverlay.classList.remove('visible'); promoVideo.pause(); promoTextEl.classList.remove('active'); promoKeyStop();
                     if (!promoShow) { lastPromoSource = ""; lastPromoIsVideoFlag = null; promoDone = false; promoOverlay.classList.remove('keyed-mode'); }
