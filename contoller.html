@@ -1214,6 +1214,8 @@
                     </div>
 
                     <button class="btn btn-red" style="padding:6px; font-size:9px;" onclick="clearPromoData()">Скинути заставку</button>
+                    <button class="btn btn-red" style="padding:6px; font-size:9px;" onclick="clearPromoMedia(false)">🗑 Очистити фото/відео</button>
+                    <button class="btn btn-red" style="padding:6px; font-size:9px;" onclick="clearPromoMedia(true)">🗑 Очистити фото/відео на ВСІХ кортах</button>
 
                     <div id="admin-promo-broadcast-row" style="display:none; border-top:1px dashed #7c3aed; padding-top:10px; margin-top:4px; flex-direction:column; gap:6px;">
                         <div style="font-size:10px; color:#a78bfa; font-weight:800; text-transform:uppercase;">👑 ADMIN — Глобальна трансляція заставки</div>
@@ -2086,6 +2088,7 @@
         };
 
         window.toggleFullscreenPromo = function(c) {
+            if (c && !state.promoUrl && !state.promoSrc && !(state.promoTypeIsText && state.promoText)) { alert('Спершу додайте фото, відео, посилання або текст для заставки.'); const cb0 = document.getElementById('promo-visibility-checkbox'); if (cb0) cb0.checked = false; return; }
             saveToHistory(state); state.showFullscreenPromo = c; set(matchRef, state);
             clearTimeout(promoAutoOffT);
             // «один раз»: вимикаємо заставку-відео після завершення ролика
@@ -2158,8 +2161,16 @@
             set(matchRef, state);
         };
 
+        window.clearPromoMedia = function(all) {
+            if (all && !confirm('Очистити фото/відео заставки на ВСІХ 10 кортах?')) return;
+            const F = { promoUrl: '', promoSrc: '', promoTypeIsVideo: false, promoDur: 0, promoKey: null };
+            state.promoUrl = ''; state.promoSrc = ''; state.promoTypeIsVideo = false; state.promoDur = 0; state.promoKey = null; state.showFullscreenPromo = false;
+            try { document.getElementById('promo-url-input').value = ''; document.getElementById('promo-visibility-checkbox').checked = false; document.getElementById('promo-type-video-checkbox').checked = false; document.getElementById('promo-file-status').innerText = 'Файл не вибрано'; const yb = document.getElementById('promo-yt-box'); if (yb) yb.style.display = 'none'; } catch (e) {}
+            set(matchRef, state);
+            if (all) for (let i = 1; i <= 10; i++) { const b = 'padel/courts/court_' + i + '/'; Object.keys(F).forEach(k => set(ref(db, b + k), F[k])); set(ref(db, b + 'showFullscreenPromo'), false); }
+        };
         window.clearPromoData = function() {
-            state.promoUrl = ""; state.promoSrc = ""; state.showFullscreenPromo = false; state.promoTypeIsVideo = false;
+            state.promoUrl = ""; state.promoSrc = ""; state.showFullscreenPromo = false; state.promoTypeIsVideo = false; state.promoDur = 0; state.promoKey = null;
             state.promoText = ""; state.promoTypeIsText = false; state.promoTextColor = "#ffffff"; state.promoTextSize = 60;
             state.promoTransparentBg = false; state.promoLines = []; state.promoLogo = ''; delete state.promoBgOpacity;
             document.getElementById('promo-url-input').value = ""; document.getElementById('promo-visibility-checkbox').checked = false;
@@ -7186,8 +7197,9 @@ rng('radius', 'Скруглення кутів', 0, 60, 1) +
             async function nodes() {
                 const dbu = firebaseConfig.databaseURL, list = [];
                 const top = await (await fetch(dbu + '/padel.json?shallow=true')).json() || {};
+                if (top.error) throw new Error(top.error);
                 for (const k of Object.keys(top)) {
-                    if (k === 'courts') { const c = await (await fetch(dbu + '/padel/courts.json?shallow=true')).json() || {}; Object.keys(c).forEach(x => list.push('padel/courts/' + x)); }
+                    if (k === 'courts') { const c = await (await fetch(dbu + '/padel/courts.json?shallow=true')).json() || {}; if (c.error) throw new Error(c.error); Object.keys(c).forEach(x => list.push('padel/courts/' + x)); }
                     else list.push('padel/' + k);
                 }
                 return list;
@@ -7247,21 +7259,24 @@ rng('radius', 'Скруглення кутів', 0, 60, 1) +
                     return best.length <= du.length * 0.9 ? best : du;
                 }
                 box.querySelector('#cmp-run').onclick = async () => {
-                    if (cbusy) return; cbusy = true; const P = PRE[box.querySelector('#cmp-q').value] || PRE.hi; let n = 0, before = 0, after = 0, skip = 0, fail = 0;
+                    if (cbusy) return; cbusy = true; const P = PRE[box.querySelector('#cmp-q').value] || PRE.hi; let n = 0, before = 0, after = 0, skip = 0, fail = 0, denied = 0, wdenied = 0;
                     try {
                         cst('⏳ Шукаю картинки…');
-                        for (const p of await nodes()) {
-                            const v = (await get(ref(db, p))).val(), items = []; walk(v, '', items);
+                        let NL = []; try { NL = await nodes(); } catch (e) { NL = ['padel/courts/court_1', 'padel/courts/court_2', 'padel/courts/court_3', 'padel/courts/court_4', 'padel/courts/court_5', 'padel/courts/court_6', 'padel/courts/court_7', 'padel/courts/court_8', 'padel/courts/court_9', 'padel/courts/court_10', 'padel/photos', 'padel/courts/_photos']; }
+                        for (const p of NL) {
+                            let v = null; try { v = (await get(ref(db, p))).val(); } catch (e) { denied++; continue; }
+                            const items = []; walk(v, '', items);
                             for (const it of items) {
                                 if (!/^data:image\//.test(it.v)) continue;
                                 try {
                                     const key = hash(it.v) + P.q; let nv = memo[key]; if (nv === undefined) nv = memo[key] = await recompress(it.v, P);
                                     if (nv !== it.v) { await set(ref(db, p + '/' + it.p), nv); n++; before += it.v.length; after += nv.length; } else skip++;
                                     cst('⏳ Стиснуто: ' + n + ' • ' + Math.round((before - after) / 1024) + ' КБ зекономлено…');
-                                } catch (e) { fail++; }
+                                } catch (e) { fail++; if (/denied/i.test(String(e && (e.code || e.message)))) wdenied++; }
                             }
                         }
-                        cst(n ? '✅ Стиснуто ' + n + ' шт.: ' + Math.round(before / 1024) + ' КБ → ' + Math.round(after / 1024) + ' КБ (−' + Math.round((1 - after / before) * 100) + '%). Без змін: ' + skip + (fail ? ', помилок: ' + fail : '') + '.' : '✅ Нічого стискати — картинки вже оптимальні (' + skip + ' шт.).' + (fail ? ' Помилок: ' + fail : ''));
+                        const note = (denied || wdenied) ? '\n⚠️ Деякі вузли недоступні для читання/запису правилами бази (' + (denied + wdenied) + ') — вони пропущені.' : '';
+                        cst(n ? '✅ Стиснуто ' + n + ' шт.: ' + Math.round(before / 1024) + ' КБ → ' + Math.round(after / 1024) + ' КБ (−' + Math.round((1 - after / before) * 100) + '%). Без змін: ' + skip + (fail ? ', помилок: ' + fail : '') + '.' + note : '✅ Нічого стискати — картинки вже оптимальні (' + skip + ' шт.).' + (fail ? ' Помилок: ' + fail : '') + note);
                     } catch (e) { cst('❌ ' + (e && e.message || e)); }
                     cbusy = false;
                 };
