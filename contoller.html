@@ -2088,7 +2088,6 @@
         };
 
         window.toggleFullscreenPromo = function(c) {
-            if (c && !state.promoUrl && !state.promoSrc && !(state.promoTypeIsText && state.promoText)) { alert('Спершу додайте фото, відео, посилання або текст для заставки.'); const cb0 = document.getElementById('promo-visibility-checkbox'); if (cb0) cb0.checked = false; return; }
             saveToHistory(state); state.showFullscreenPromo = c; set(matchRef, state);
             clearTimeout(promoAutoOffT);
             // «один раз»: вимикаємо заставку-відео після завершення ролика
@@ -2183,11 +2182,6 @@
 
         window.broadcastPromoToAllCourts = function(enable) {
             const statusEl = document.getElementById('admin-promo-broadcast-status');
-            if (enable && !state.promoUrl && !state.promoSrc && !(state.promoTypeIsText && state.promoText)) {
-                statusEl.style.color = "#ef4444";
-                statusEl.innerText = "⚠️ Спочатку завантажте фото/відео/текст заставки на цьому корті";
-                return;
-            }
             if (!confirm(enable ? "Показати цю заставку на ВСІХ 10 кортах одразу?" : "Вимкнути заставку на ВСІХ 10 кортах?")) return;
 
             const promoFields = {
@@ -3635,7 +3629,7 @@ function __clearTournamentName() {
                 inner.insertBefore(h, card); heads.push(h);
                 h.onclick = () => { apply(i, card.style.display === 'none'); persist(); };
             });
-            cards.forEach((_, i) => apply(i, i === 1 ? saved[i] !== false : saved[i] === true));   // «Назви команд» за замовчуванням розгорнуті
+            cards.forEach((_, i) => apply(i, false));   // усі блоки за замовчуванням згорнуті
             const tools = document.createElement('div'); tools.className = 'tcol-tools';
             tools.innerHTML = '<button type="button" data-a="open">▾ Розгорнути всі</button><button type="button" data-a="close">▴ Згорнути всі</button>';
             tools.onclick = (e) => { const a = e.target.getAttribute && e.target.getAttribute('data-a'); if (!a) return; cards.forEach((_, i) => apply(i, a === 'open')); persist(); };
@@ -4772,7 +4766,7 @@ function __clearTournamentName() {
                 '<div style="font-size:10px; color:#9bd;">Дані беруться зі сторінки «Таблиця» в PADO: виділіть усе, скопіюйте й вставте нижче — або заповніть вручну. Табло одразу з’являється на всіх кортах після «ПОКАЗАТИ».</div>' +
                 '<div style="display:flex; gap:8px;"><button class="btn btn-green" style="flex:1; padding:12px; font-weight:800;" id="scb-on">▶ ПОКАЗАТИ</button><button class="btn btn-red" style="flex:1; padding:12px; font-weight:800;" id="scb-off">■ СХОВАТИ</button></div>' +
                 '<div id="scb-st" style="font-size:11px;"></div>' +
-                '<details open style="background:#1a1a1a; border-radius:6px; padding:6px;"><summary style="font-size:12px; font-weight:700; cursor:pointer;">' + __ico(__IP, '5px') + '⬇ Імпорт з PADO (фото або текст таблиці)</summary><div style="display:flex; flex-direction:column; gap:6px; margin-top:6px;"><div style="font-size:10px; color:#9bd;">📷 Вставте ФОТО/скріншот таблиці (Ctrl+V у цьому блоці або вибір файлу) — рядки розпізнаються автоматично.</div><label style="font-size:11px; display:flex; gap:6px; align-items:center;"><input type="checkbox" id="scb-imp-num" checked> Скріншот ТІЛЬКИ з цифрами (ELO, В-Н-П, ±, О) — імена беру за порядком з блоку «Результати матчів»</label><input type="file" accept="image/*" id="scb-imp-file" style="font-size:11px;"><div id="scb-imp-ocr" style="font-size:11px;"></div><textarea id="scb-imp" rows="6" placeholder="1&#10;Сергій БЕРЕЗЮК&#10;Ярослав ЛІПСЬКИЙ&#10;+84&#10;5 - 0 - 0&#10;+9&#10;10&#10;2&#10;..." style="' + inp + ' font-size:11px;"></textarea><button class="btn btn-green" style="padding:10px; font-weight:800;" id="scb-imp-go">⬇ Імпортувати таблицю</button></div></details>' +
+                '<details style="background:#1a1a1a; border-radius:6px; padding:6px;"><summary style="font-size:12px; font-weight:700; cursor:pointer;">' + __ico(__IP, '5px') + '⬇ Імпорт з PADO (фото або текст таблиці)</summary><div style="display:flex; flex-direction:column; gap:6px; margin-top:6px;"><div style="font-size:10px; color:#9bd;">📷 Вставте ФОТО/скріншот таблиці (Ctrl+V у цьому блоці або вибір файлу) — рядки розпізнаються автоматично.</div><label style="font-size:11px; display:flex; gap:6px; align-items:center;"><input type="checkbox" id="scb-imp-num" checked> Скріншот ТІЛЬКИ з цифрами (ELO, В-Н-П, ±, О) — імена беру за порядком з блоку «Результати матчів»</label><input type="file" accept="image/*" id="scb-imp-file" style="font-size:11px;"><div id="scb-imp-ocr" style="font-size:11px;"></div><textarea id="scb-imp" rows="6" placeholder="1&#10;Сергій БЕРЕЗЮК&#10;Ярослав ЛІПСЬКИЙ&#10;+84&#10;5 - 0 - 0&#10;+9&#10;10&#10;2&#10;..." style="' + inp + ' font-size:11px;"></textarea><button class="btn btn-green" style="padding:10px; font-weight:800;" id="scb-imp-go">⬇ Імпортувати таблицю</button></div></details>' +
                 '<label style="font-size:11px; display:flex; gap:6px; align-items:center; color:#ddd;"><input type="checkbox" id="scb-names-rkm" checked> Імена команд — автоматично з «Результати матчів» (за порядком списку)</label>' +
                 '<div style="font-size:11px; color:#ccc;">Рядки таблиці: <b>Команда · ELO · В · Н · П · ± · Очки</b></div>' +
                 '<div id="scb-rows" style="display:flex; flex-direction:column; gap:4px; background:#1a1a1a; border-radius:6px; padding:6px;"></div>' +
@@ -5375,7 +5369,7 @@ function __clearTournamentName() {
                 if (f.t === 'ta') return '<div class="row">' + lab(f.l + ':') + '<textarea data-k="' + f.k + '" id="' + id + '" rows="' + (f.rows || 2) + '" style="' + inp + ' resize:vertical; font-family:inherit; font-weight:700;"></textarea></div>';
                 return '<div class="row">' + lab(f.l + ':') + '<input type="number" min="0" step="1" data-k="' + f.k + '" id="' + id + '" style="' + inp + ' max-width:90px;"></div>';
             }
-            const sec = (t, keys, open, pre) => '<details' + (open ? ' open' : '') + ' style="background:#161616; border-radius:8px; padding:6px 8px;"><summary style="font-size:12px; font-weight:800; cursor:pointer; color:#e0b878;">' + t + '</summary><div style="display:flex; flex-direction:column; gap:6px; margin-top:6px;">' + (pre || '') + keys.map(k => fld(F.find(f => f.k === k))).join('') + '</div></details>';
+            const sec = (t, keys, open, pre) => '<details' + ' style="background:#161616; border-radius:8px; padding:6px 8px;"><summary style="font-size:12px; font-weight:800; cursor:pointer; color:#e0b878;">' + t + '</summary><div style="display:flex; flex-direction:column; gap:6px; margin-top:6px;">' + (pre || '') + keys.map(k => fld(F.find(f => f.k === k))).join('') + '</div></details>';
             const upl = (n) => '<div style="display:flex; gap:6px; align-items:center;"><span style="font-size:11px; color:#ccc; width:62px;">Фото ' + n + '</span><input type="file" accept="image/*" id="blb-file' + n + '" style="flex:1; font-size:11px; min-width:0;"><button class="btn" data-clr="img' + n + '" style="padding:6px 10px; font-size:11px;">✖</button><img id="blb-prev' + n + '" style="display:none; height:44px; width:44px; object-fit:contain; background:#333; border-radius:6px;"></div>';
             const MAINK = ['court', 'kicker', 'brand', 'sub'], IMGK = ['imgCount', 'imgPos', 'imgSize', 'imgGap', 'imgRound', 'imgShadow', 'imgIn', 'imgDur', 'imgStep', 'imgFx', 'fxDur'], LOGOK = ['logoPos', 'logoSize', 'logoAnim'], ANIMK = ['anim', 'dur', 'textAnim', 'step', 'textGlow'];
             const REST = F.map(f => f.k).filter(k => MAINK.concat(IMGK, LOGOK, ANIMK).indexOf(k) < 0);
@@ -5691,7 +5685,7 @@ function dbParseRounds(text) {
                 '<div style="display:flex; gap:6px;"><button class="btn btn-blue" style="flex:1; padding:8px;" id="arc-replay">🔁 Повторити вихід</button><button class="btn" style="flex:1; padding:8px; background:#374151;" id="arc-fill">⚡ Взяти гравців з матчу</button></div>' +
                 chk('autoNames', 'Автоматично підставляти гравців поточного матчу (для порожніх імен)') +
                 '<div id="arc-st" style="font-size:11px;"></div>' + [0, 1, 2, 3].map(slotUi).join('') +
-                '<details style="background:#161616; border-radius:8px; padding:6px 8px;" open><summary style="font-size:12px; font-weight:800; cursor:pointer; color:#e0b878;">🎬 Анімація і вигляд</summary><div style="display:flex; flex-direction:column; gap:6px; margin-top:6px;">' +
+                '<details style="background:#161616; border-radius:8px; padding:6px 8px;"><summary style="font-size:12px; font-weight:800; cursor:pointer; color:#e0b878;">🎬 Анімація і вигляд</summary><div style="display:flex; flex-direction:column; gap:6px; margin-top:6px;">' +
                 sel('enter', 'Вихід (поява)', IN) + sel('exit', 'Закривання', OUT) + rng('stagger', 'Затримка між картками, мс', 0, 800, 10) + rng('durIn', 'Тривалість виходу, мс', 300, 2500, 50) + rng('durOut', 'Тривалість закривання, мс', 300, 2500, 50) +
                 sel('layout', 'Розташування', [['court', 'По половинах корту (2 + 2)'], ['end', '🎾 Камера з торця (одна команда в глибині, друга ближче)'], ['depth', 'Об’ємне (дальні менші)'], ['line', 'В один ряд']]) + sel('farTeam', 'У глибині (для «з торця»)', [['1', 'Команда 1'], ['2', 'Команда 2']]) + rng('farScale', 'Розмір дальніх карток, % (з торця)', 40, 95) + sel('style', 'Стиль', [['card', 'Картка з рамкою'], ['cutout', 'Вирізане фото (PNG без фону)']]) +
                 rng('scale', 'Загальний масштаб, %', 30, 250) + rng('persp', 'Глибина 3D (перспектива)', 500, 3000, 50) + chk('showNames', 'Показувати імена') + chk('float', 'Легке «плавання» карток') + chk('floor', 'Тінь на підлозі') + chk('tags', 'Підписи команд') + chk('vs', 'Напис VS') +
@@ -5862,7 +5856,7 @@ function dbParseRounds(text) {
                 '<div style="display:flex; gap:8px;"><button class="btn btn-green" style="flex:1; padding:12px; font-weight:800;" id="sqc-on">▶ ПОКАЗАТИ</button><button class="btn btn-red" style="flex:1; padding:12px; font-weight:800;" id="sqc-off">■ СХОВАТИ</button></div>' +
                 '<div style="display:flex; gap:6px;"><button class="btn btn-blue" style="flex:1; padding:8px;" id="sqc-replay">🔁 Повторити вихід</button><button class="btn" style="flex:1; padding:8px; background:#374151;" id="sqc-fill">⚡ Взяти гравців з матчу</button></div>' +
                                 '<div id="sqc-st" style="font-size:11px;"></div>' + Array.from({ length: 15 }, (_, q) => q).map(slotUi).join('') +
-                '<details style="background:#161616; border-radius:8px; padding:6px 8px;" open><summary style="font-size:12px; font-weight:800; cursor:pointer; color:#e0b878;">🎬 Анімація і вигляд</summary><div style="display:flex; flex-direction:column; gap:6px; margin-top:6px;">' +
+                '<details style="background:#161616; border-radius:8px; padding:6px 8px;"><summary style="font-size:12px; font-weight:800; cursor:pointer; color:#e0b878;">🎬 Анімація і вигляд</summary><div style="display:flex; flex-direction:column; gap:6px; margin-top:6px;">' +
                 sel('enter', 'Вихід (поява)', IN) + sel('exit', 'Закривання', OUT) + rng('stagger', 'Затримка між картками, мс', 0, 600, 10) + rng('durIn', 'Тривалість виходу, мс', 300, 2500, 50) + rng('durOut', 'Тривалість закривання, мс', 300, 2500, 50) +
                 rng('count', 'Кількість гравців (картки)', 4, 15) + rng('rows', 'Рядів (0 = авто)', 0, 4) + txt('title', 'Назва команди / збірної (угорі)') + sel('style', 'Стиль', [['card', 'Картка з рамкою'], ['cutout', 'Вирізане фото (PNG без фону)']]) +
                 rng('scale', 'Загальний масштаб, %', 30, 250) + rng('persp', 'Глибина 3D (перспектива)', 500, 3000, 50) + chk('showNames', 'Показувати імена') + chk('float', 'Легке «плавання» карток') + chk('floor', 'Тінь на підлозі') + chk('tags', 'Назва команди угорі') +
@@ -5978,7 +5972,7 @@ function dbParseRounds(text) {
                 '<div style="display:flex; gap:8px;"><button class="btn btn-green" style="flex:1; padding:12px; font-weight:800;" id="sqc2-on">▶ ПОКАЗАТИ</button><button class="btn btn-red" style="flex:1; padding:12px; font-weight:800;" id="sqc2-off">■ СХОВАТИ</button></div>' +
                 '<div style="display:flex; gap:6px;"><button class="btn btn-blue" style="flex:1; padding:8px;" id="sqc2-replay">🔁 Повторити вихід</button><button class="btn" style="flex:1; padding:8px; background:#374151;" id="sqc2-fill">⚡ Взяти гравців з матчу</button></div>' +
                                 '<div id="sqc2-st" style="font-size:11px;"></div>' + Array.from({ length: 15 }, (_, q) => q).map(slotUi).join('') +
-                '<details style="background:#161616; border-radius:8px; padding:6px 8px;" open><summary style="font-size:12px; font-weight:800; cursor:pointer; color:#e0b878;">🎬 Анімація і вигляд</summary><div style="display:flex; flex-direction:column; gap:6px; margin-top:6px;">' +
+                '<details style="background:#161616; border-radius:8px; padding:6px 8px;"><summary style="font-size:12px; font-weight:800; cursor:pointer; color:#e0b878;">🎬 Анімація і вигляд</summary><div style="display:flex; flex-direction:column; gap:6px; margin-top:6px;">' +
                 sel('enter', 'Вихід (поява)', IN) + sel('exit', 'Закривання', OUT) + rng('stagger', 'Затримка між картками, мс', 0, 600, 10) + rng('durIn', 'Тривалість виходу, мс', 300, 2500, 50) + rng('durOut', 'Тривалість закривання, мс', 300, 2500, 50) +
                 rng('count', 'Кількість гравців (картки)', 4, 15) + rng('rows', 'Рядів (0 = авто)', 0, 4) + txt('title', 'Назва команди / збірної (угорі)') + sel('style', 'Стиль', [['card', 'Картка з рамкою'], ['cutout', 'Вирізане фото (PNG без фону)']]) +
                 rng('scale', 'Загальний масштаб, %', 30, 250) + rng('persp', 'Глибина 3D (перспектива)', 500, 3000, 50) + chk('showNames', 'Показувати імена') + chk('float', 'Легке «плавання» карток') + chk('floor', 'Тінь на підлозі') + chk('tags', 'Назва команди угорі') +
@@ -6144,7 +6138,7 @@ function dbParseRounds(text) {
                 return '<div class="row">' + lab(f.l + ':') + '<input type="number" min="0" step="1" data-k="' + f.k + '" id="' + id + '" style="' + inp + ' max-width:90px;"></div>';
             }
             const MAIN = ['court', 'kicker', 'title', 'sub'], ANIM = ['anim', 'dur', 'textAnim', 'step', 'fx'], LOGO = ['logoPos', 'logoSize', 'logoRound', 'logoAnim'];
-            const sec = (t, keys, open) => '<details' + (open ? ' open' : '') + ' style="background:#161616; border-radius:8px; padding:6px 8px;"><summary style="font-size:12px; font-weight:800; cursor:pointer; color:#e0b878;">' + t + '</summary><div style="display:flex; flex-direction:column; gap:6px; margin-top:6px;">' + keys.map(k => fld(F.find(f => f.k === k))).join('') + '</div></details>';
+            const sec = (t, keys, open) => '<details' + ' style="background:#161616; border-radius:8px; padding:6px 8px;"><summary style="font-size:12px; font-weight:800; cursor:pointer; color:#e0b878;">' + t + '</summary><div style="display:flex; flex-direction:column; gap:6px; margin-top:6px;">' + keys.map(k => fld(F.find(f => f.k === k))).join('') + '</div></details>';
             const REST = F.map(f => f.k).filter(k => MAIN.concat(ANIM, LOGO).indexOf(k) < 0);
             card.innerHTML = '<div style="font-size:11px; font-weight:700;">🏆 Табло «Назва турніру» (назва + мета / деталі)</div>' +
                 '<div style="font-size:10px; color:#9bd;">Велике табло по центру екрана: назва турніру, під нею мета або деталі (дата, місце, формат). Є різні анімації появи табла й тексту, логотип, масштаб, прозорість фону 0–100%. Фіолетова кнопка «Перегляд» показує табло лише в моніторі пульта.</div>' +
@@ -6152,7 +6146,7 @@ function dbParseRounds(text) {
                 '<button class="btn btn-blue" style="padding:10px; font-weight:800;" id="tnb-all">📺 ПОКАЗАТИ НА ВСІХ КОРТАХ</button>' +
                 '<div id="tnb-st" style="font-size:11px;"></div>' +
                 sec('✍️ Текст', MAIN, true) +
-                '<details open style="background:#161616; border-radius:8px; padding:6px 8px;"><summary style="font-size:12px; font-weight:800; cursor:pointer; color:#e0b878;">🖼 Логотип</summary><div style="display:flex; flex-direction:column; gap:6px; margin-top:6px;">' +
+                '<details style="background:#161616; border-radius:8px; padding:6px 8px;"><summary style="font-size:12px; font-weight:800; cursor:pointer; color:#e0b878;">🖼 Логотип</summary><div style="display:flex; flex-direction:column; gap:6px; margin-top:6px;">' +
                 '<div style="display:flex; gap:6px; align-items:center;"><input type="file" id="tnb-file" accept="image/*" style="flex:1; font-size:11px;"><button class="btn" id="tnb-logo-clr" style="padding:6px 10px; font-size:11px;">✖ Прибрати</button></div><img id="tnb-prev" style="display:none; max-height:70px; max-width:100%; object-fit:contain; background:#333; border-radius:6px; padding:4px;">' +
                 LOGO.map(k => fld(F.find(f => f.k === k))).join('') + '</div></details>' +
                 sec('🎬 Анімації', ANIM, false) + sec('🎨 Вигляд: позиція, розмір, фон, кольори', REST, false);
@@ -6425,7 +6419,7 @@ function dbParseRounds(text) {
             card.innerHTML = '<div style="font-size:11px; color:#aaa;">Рейтинг ⚡ кожного учасника PADO. Показуємо кожного гравця окремо (таблиця за рейтингом) або парами, як у PADO. Рядки йдуть парами: 1-й і 2-й — одна команда, 3-й і 4-й — наступна тощо.</div>' +
                 '<div style="display:flex; gap:8px;"><button class="btn btn-green" style="flex:1; padding:12px; font-weight:800;" id="prb-on">▶ ПОКАЗАТИ</button><button class="btn btn-red" style="flex:1; padding:12px; font-weight:800;" id="prb-off">■ ПРИХОВАТИ</button></div>' +
                 SEL('court', 'Показувати на', [['all', 'Усіх кортах']].concat(Array.from({ length: 10 }, (_, i) => [String(i + 1), 'Корт ' + (i + 1)]))) +
-                '<details open style="background:#1a1a1a; border-radius:6px; padding:6px;"><summary style="font-size:12px; font-weight:700; cursor:pointer;">' + __ico(__IP, '5px') + '⬇ Імпорт з PADO (фото або текст)</summary><div style="display:flex; flex-direction:column; gap:6px; margin-top:6px;"><div style="font-size:10px; color:#9bd;">📷 Вставте скрін сторінки учасників (Ctrl+V у цьому блоці) або виберіть фото. Розпізнається «Ім’я Прізвище ⚡ рейтинг», по два гравці на команду.</div><input type="file" accept="image/*" id="prb-file" style="font-size:11px;"><div id="prb-ocr" style="font-size:11px;"></div><textarea id="prb-txt" rows="6" placeholder="Микола ГУРСЬКИЙ 1588&#10;Valentyn HORCHYTSIA 931&#10;Vlad TAIENCHUK 1518&#10;…" style="' + inp + '"></textarea><div style="display:flex; gap:6px;"><button class="btn btn-green" style="flex:1; padding:8px;" id="prb-go">Додати до таблиці</button><button class="btn" style="padding:8px;" id="prb-rep">Замінити таблицю</button></div></div></details>' +
+                '<details style="background:#1a1a1a; border-radius:6px; padding:6px;"><summary style="font-size:12px; font-weight:700; cursor:pointer;">' + __ico(__IP, '5px') + '⬇ Імпорт з PADO (фото або текст)</summary><div style="display:flex; flex-direction:column; gap:6px; margin-top:6px;"><div style="font-size:10px; color:#9bd;">📷 Вставте скрін сторінки учасників (Ctrl+V у цьому блоці) або виберіть фото. Розпізнається «Ім’я Прізвище ⚡ рейтинг», по два гравці на команду.</div><input type="file" accept="image/*" id="prb-file" style="font-size:11px;"><div id="prb-ocr" style="font-size:11px;"></div><textarea id="prb-txt" rows="6" placeholder="Микола ГУРСЬКИЙ 1588&#10;Valentyn HORCHYTSIA 931&#10;Vlad TAIENCHUK 1518&#10;…" style="' + inp + '"></textarea><div style="display:flex; gap:6px;"><button class="btn btn-green" style="flex:1; padding:8px;" id="prb-go">Додати до таблиці</button><button class="btn" style="padding:8px;" id="prb-rep">Замінити таблицю</button></div></div></details>' +
                 '<div><div style="display:flex; justify-content:space-between; align-items:center;"><span style="font-size:12px; font-weight:700;">Учасники (пари: 1+2, 3+4 …)</span><span><button class="btn" style="padding:4px 8px;" id="prb-add">+ рядок</button> <button class="btn btn-red" style="padding:4px 8px;" id="prb-clr">Очистити</button></span></div><div id="prb-rows" style="display:flex; flex-direction:column; gap:4px; margin-top:6px;"></div></div>' +
                 H0('Рейтинг ДО → ПІСЛЯ турніру') + '<div style="font-size:10px; color:#9bd;">Поточний рейтинг гравців = рейтинг на початку. Зміна (±) береться з «Таблиці рахунків PADO» (колонка ELO) автоматично за іменами гравців — або вписується вручну в колонці ± біля кожного гравця.</div>' + CHK('autoSync', 'Автосинхронізація зі «Таблицею рахунків PADO»') + SEL('split', 'Як ділити ELO команди', [['same', 'Кожному гравцеві стільки ж, як команді'], ['half', 'Навпіл між двома гравцями']]) + CHK('showDelta', 'Показувати зміну рейтингу (початок → кінець, +/−, анімація)') +
                 '<div style="display:flex; gap:6px;"><button class="btn" style="flex:1; padding:8px;" id="prb-sync">🔄 Синхронізувати зараз</button><button class="btn" style="flex:1; padding:8px; background:#6d3df5; color:#fff; font-weight:800;" id="prb-delta">📈 Показати ДО → ПІСЛЯ</button></div>' +
@@ -7372,13 +7366,13 @@ rng('opR', 'Непрозорість правого блоку, %', 0, 100, 1) +
 '<div class="row">' + lab('Колір рамки:') + '<input type="color" data-k="border" style="width:60px; height:30px; padding:0;"></div>' +
 rng('borderOp', 'Непрозорість рамки, %', 0, 100, 1) +
 rng('radius', 'Скруглення кутів', 0, 60, 1) +
-'<div class="row">' + lab('Розташування:') + '<select data-k="anchor"><option value="tr">Правий верхній кут (за замовчуванням)</option><option value="custom">Власна позиція (X, Y)</option></select></div>' + rng('mr', 'Відступ від правого краю (для кута)', 0, 600, 5) + rng('mt', 'Відступ зверху (для кута)', 0, 600, 5) + rng('x', 'Позиція X (по горизонталі)', 0, 1920, 5) + rng('y', 'Позиція Y (по вертикалі)', 0, 1080, 5) + rng('scale', 'Розмір, %', 30, 200, 1);
+'<div class="row">' + lab('Розташування:') + '<select data-k="anchor"><option value="tr">Правий верхній кут (за замовчуванням)</option><option value="custom">Власна позиція (X, Y)</option></select></div>' + '<button type="button" class="btn btn-gray" id="wxb-tr" style="padding:8px !important; font-size:12px !important;">⌖ Поставити в правий верхній кут</button>' + rng('mr', 'Відступ від правого краю (для кута)', 0, 600, 5) + rng('mt', 'Відступ зверху (для кута)', 0, 600, 5) + rng('x', 'Позиція X (по горизонталі)', 0, 1920, 5) + rng('y', 'Позиція Y (по вертикалі)', 0, 1080, 5) + rng('scale', 'Розмір, %', 30, 200, 1);
             const $ = id => document.getElementById(id);
             function st(ok, m) { const e = $('wxb-st'); if (e) { e.innerText = ok ? '☁️ Збережено ✅' + (m ? ' — ' + m : '') : '⚠️ ' + m; e.style.color = ok ? '#7c7' : '#f66'; } }
             function save(now) {
                 const run = () => {
                     if (!loaded) { setTimeout(run, 500); return; }
-                    const data = JSON.parse(JSON.stringify(d));
+                    const data = JSON.parse(JSON.stringify(d)); data._u = Date.now();
                     const fail = () => set(ref(db, 'padel/courts/_weather'), data).then(() => st(true, 'окремо від кортів'), e2 => { try { try { state.wxCfg = data; } catch (e0) {} for (let i = 1; i <= 10; i++) set(ref(db, 'padel/courts/court_' + i + '/wxCfg'), data); st(true, 'через корти'); } catch (e4) { st(false, (e2 && e2.message) || 'помилка'); } });
                     try { set(ref(db, 'padel/weather'), data).then(() => st(true), fail); } catch (e) { fail(); }
                 };
@@ -7393,6 +7387,7 @@ rng('radius', 'Скруглення кутів', 0, 60, 1) +
             }));
 
             const pickFile = (id, key) => { $(id).onchange = e => { const f = e.target.files[0]; if (f) tvResize(f, 360, 360, 'image/png', url => { d[key] = url; fill(); save(true); }); e.target.value = ''; }; };
+            $('wxb-tr').onclick = () => { d.anchor = 'tr'; d.mr = 30; d.mt = 30; fill(); save(true); };
             pickFile('wxb-f1', 'logo1'); pickFile('wxb-f2', 'logo2');
             const stOn = () => { try { $('wxb-on').style.outline = d.show ? '3px solid #fff' : 'none'; $('wxb-off').style.outline = d.show ? 'none' : '3px solid #fff'; } catch (e) {} };
             $('wxb-on').onclick = () => { d.show = true; save(true); stOn(); };
@@ -7446,7 +7441,7 @@ rng('radius', 'Скруглення кутів', 0, 60, 1) +
             const sel = (k, o) => '<select data-k="' + k + '">' + o + '</select>';
             const opts = m => Object.keys(m).map(k => '<option value="' + k + '">' + m[k] + '</option>').join('');
             const up = (k, t) => '<div style="display:flex; gap:6px; align-items:center;"><img data-th="' + k + '" style="width:34px; height:34px; object-fit:cover; border-radius:6px; background:#222; display:none;"><span style="font-size:11px; color:#ccc; min-width:74px;">' + t + '</span><input type="file" accept="image/*" data-up="' + k + '" style="font-size:11px; color:#ccc; flex:1; min-width:0;"><button type="button" class="btn btn-gray" data-clr="' + k + '" style="width:auto; padding:5px 10px !important; font-size:12px !important;">✖</button></div>';
-            const team = t => '<details open style="border:1px dashed #555; border-radius:8px; padding:6px;"><summary style="font-size:12px; color:#e0b878; cursor:pointer; font-weight:700;">👥 Команда ' + t + '</summary><div style="display:flex; flex-direction:column; gap:6px; margin-top:6px;">' +
+            const team = t => '<details style="border:1px dashed #555; border-radius:8px; padding:6px;"><summary style="font-size:12px; color:#e0b878; cursor:pointer; font-weight:700;">👥 Команда ' + t + '</summary><div style="display:flex; flex-direction:column; gap:6px; margin-top:6px;">' +
                 '<input type="text" list="cib-dl" data-pick="' + t + '" placeholder="▾ Обрати зі списку команд (Ім\'я / Ім\'я)" style="' + inp + '">' +
                 '<div style="display:flex; gap:6px;">' + txt('t' + t + 'p1', 'Гравець 1') + '<input type="text" data-k="t' + t + 'c1" maxlength="3" placeholder="🏳 ua" style="' + inp + ' width:64px;"></div>' +
                 '<div style="display:flex; gap:6px;">' + txt('t' + t + 'p2', 'Гравець 2') + '<input type="text" data-k="t' + t + 'c2" maxlength="3" placeholder="🏳 ua" style="' + inp + ' width:64px;"></div>' +
@@ -7469,6 +7464,7 @@ rng('radius', 'Скруглення кутів', 0, 60, 1) +
                 row('Блиск повторюється:', sel('shineEvery', '<option value="0">Один раз</option><option value="3">Кожні ~3 с</option><option value="5">Кожні ~5 с</option><option value="8">Кожні ~8 с</option><option value="12">Кожні ~12 с</option><option value="20">Кожні ~20 с</option>')) +
                 row('Ефекти (учасники / блиск / текст):', sel('fx', '<option value="all">Усі ефекти</option><option value="stack">3D-стек (шаруваті рамки + блиск + текст)</option><option value="stag">Тільки поява учасників по черзі</option><option value="shine">Тільки блиск</option><option value="text">Тільки анімація тексту</option><option value="off">Вимкнено</option>')) +
                 rng('rad', 'Заокруглення кутів, px (-1 = за варіантом)', -1, 120, 1) + rng('skew', 'Нахил (паралелограм), °', -30, 30, 1) + rng('taper', 'Верх вужчий ↔ ширший, %', -35, 35, 1) +
+                '<button type="button" class="btn btn-gray" id="mrb-ctr" style="padding:6px !important; font-size:12px !important;">⌖ Розмістити по центру екрана</button>' +
                 '<button type="button" class="btn btn-gray" id="mrb-shape0" style="padding:6px !important; font-size:12px !important;">↺ Скинути форму</button>' +
                 rng('scale', 'Масштаб', 0.3, 1.6, 0.05) + rng('x', 'Зсув по горизонталі, px', -960, 960, 5) + rng('y', 'Зсув по вертикалі, px', -540, 540, 5) +
                 row('Етап:', sel('stagePre', opts(STAGES) + '<option value="custom">Свій текст</option>')) + txt('stage', 'Текст етапу (напр. ФІНАЛ)') + txt('tournament', 'Назва турніру') + txt('club', 'Назва клубу') + txt('date', 'Дата (необов\'язково)') +
@@ -7482,7 +7478,7 @@ rng('radius', 'Скруглення кутів', 0, 60, 1) +
             function save(now) {
                 const run = () => {
                     if (!loaded) { setTimeout(run, 500); return; }
-                    const data = JSON.parse(JSON.stringify(d));
+                    const data = JSON.parse(JSON.stringify(d)); data._u = Date.now();
                     const fail = () => set(ref(db, 'padel/courts/_matchresult'), data).then(() => st(true, 'окремо від кортів'), e2 => { try { try { state.mrCfg = data; } catch (e0) {} for (let i = 1; i <= 10; i++) set(ref(db, 'padel/courts/court_' + i + '/mrCfg'), data); st(true, 'через корти'); } catch (e4) { st(false, (e2 && e2.message) || 'помилка'); } });
                     try { set(ref(db, 'padel/matchresult'), data).then(() => st(true), fail); } catch (e) { fail(); }
                 };
@@ -7529,6 +7525,7 @@ rng('radius', 'Скруглення кутів', 0, 60, 1) +
                     d.win = 'auto'; d.enabled = false; fill(); save(true);
                 } catch (e) {}
             };
+            $('mrb-ctr').onclick = () => { d.x = 0; d.y = 0; fill(); save(true); };
             $('mrb-shape0').onclick = () => { d.rad = -1; d.skew = 0; d.taper = 0; fill(); save(false); };
             fill();
             const apply = v => { if (card.contains(document.activeElement) || Date.now() - dirty < 3000) return; d = Object.assign({}, DEF, v); fill(); };
@@ -8245,7 +8242,7 @@ rng('radius', 'Скруглення кутів', 0, 60, 1) +
                 card.parentNode.insertBefore(h, card); heads.push(h);
                 h.onclick = () => { apply(i, card.style.display === 'none'); persist(); if (card.style.display !== 'none') h.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); };
             });
-            cards.forEach((_, i) => apply(i, saved[i] === true));
+            cards.forEach((_, i) => apply(i, false));   // усі блоки за замовчуванням згорнуті
             const tools = document.createElement('div'); tools.className = 'tcol-tools';
             tools.innerHTML = '<select id="tcol-court" style="flex:0 0 auto; width:auto; min-width:96px; font-weight:800; font-size:12px; color:#fff; background:#15803d; border:1px solid #166534; border-radius:6px; padding:6px 4px; text-align:center; text-align-last:center;">' + [1,2,3,4,5,6,7,8,9,10].map(n => '<option value="' + n + '">Корт №' + n + '</option>').join('') + '</select><button type="button" data-a="open">▾ Розгорнути всі</button><button type="button" data-a="close">▴ Згорнути всі</button>';
             tools.onclick = (e) => { const a = e.target.getAttribute && e.target.getAttribute('data-a'); if (!a) return; cards.forEach((_, i) => apply(i, a === 'open')); persist(); };
