@@ -2864,7 +2864,7 @@
         // Усі налаштування пульта й турнірні таблиці (не рахунок): зберігаються при скиданні корту й у локальній копії
         function settingKeys() {
             return TS_SETTING_KEYS.concat(TS_CONTENT_KEYS, ['sponsorLogos', 'sponsorInfos', 'sponsorQrs', 'sponsorQrDescs', 'qrSponsorSync', 'sponsorLogoDisplayMode', 'sponsorLogoIntervalSec', 'sponsorLogoAnimStyle', 'showSponsorLogos',
-                'sponsorInfoPos', 'tickerSlides', 'tickerLogo', 'tvCfg', 'tournTheme', 'crewCfg', 'spcardCfg', 'creditsCfg', 'rulesCfg', 'rkmCfg', 'tnCfg', 'ballsCfg', 'dbCfg', 'arCfg', 'cbCfg', 'autoSchedCfg', 'brkCfg', 'anCfg', 'mascotId', 'boardOpacity', 'teamNameWidth', 'teamNameFontSize', 'promoBackgroundEffect', 'serverIconType', 'serverIconColor']);
+                'sponsorInfoPos', 'tickerSlides', 'tickerLogo', 'tvCfg', 'tournTheme', 'crewCfg', 'spcardCfg', 'creditsCfg', 'rulesCfg', 'rkmCfg', 'tnCfg', 'ballsCfg', 'dbCfg', 'arCfg', 'ysCfg', 'sqCfg', 'cbCfg', 'autoSchedCfg', 'brkCfg', 'anCfg', 'mascotId', 'boardOpacity', 'teamNameWidth', 'teamNameFontSize', 'promoBackgroundEffect', 'serverIconType', 'serverIconColor']);
         }
 function __clearTournamentName() {
             try { set(ref(db, 'padel/tname'), null); set(ref(db, 'padel/courts/_tname'), null); for (let i = 1; i <= 10; i++) set(ref(db, 'padel/courts/court_' + i + '/tnCfg'), null); try { state.tnCfg = null; } catch (e0) {} if (window.__tnReset) window.__tnReset(); } catch (e) {}
@@ -2963,7 +2963,7 @@ function __clearTournamentName() {
             'serverIconType', 'serverIconColor', 'showServerIndicator', 'showBoardPlate', 'showBoardFlash', 'showBallAnimations', 'showActionLabels',
             'americanoLimit', 'americanoTotal', 'mexicanoLimit', 'proSetLimit', 'superTiebreakLimit', 'tickerWidth', 'adBarWidth'];
         function tsMsg(t, ok) { const el = document.getElementById('ts-status'); if (el) { el.innerText = t; el.style.color = ok === false ? '#f87171' : '#86efac'; } }
-        const TS_EXTRA = [['crew', 'padel/crew', 'crewCfg'], ['spcard', 'padel/spcard', 'spcardCfg'], ['credits', 'padel/credits', 'creditsCfg'], ['rules', 'padel/rules', 'rulesCfg'], ['tname', 'padel/tname', 'tnCfg'], ['balls', 'padel/balls', 'ballsCfg'], ['dropball', 'padel/dropball', 'dbCfg'], ['arcards', 'padel/arcards', 'arCfg'], ['rkm', 'padel/rkmove', 'rkmCfg'], ['sc', 'padel/scoretable', 'scCfg'], ['mt', 'padel/nextmatches', 'mtCfg'], ['mb', 'padel/miniboard', 'mbCfg'], ['stinger', 'padel/stinger', 'stCfg'], ['cb', 'padel/cornerBanner', 'cbCfg'], ['prate', 'padel/prate', null], ['winners', 'padel/winners', null], ['seq', 'padel/seq', null], ['tournTheme', 'padel/tournTheme', 'tournTheme'], ['autoSched', 'padel/autoSched', 'autoSchedCfg'], ['breakCfg', 'padel/breakCfg', 'brkCfg'], ['tv', 'padel/tv', 'tvCfg'], ['mascots', 'padel/mascots', null]];
+        const TS_EXTRA = [['crew', 'padel/crew', 'crewCfg'], ['spcard', 'padel/spcard', 'spcardCfg'], ['credits', 'padel/credits', 'creditsCfg'], ['rules', 'padel/rules', 'rulesCfg'], ['tname', 'padel/tname', 'tnCfg'], ['balls', 'padel/balls', 'ballsCfg'], ['dropball', 'padel/dropball', 'dbCfg'], ['arcards', 'padel/arcards', 'arCfg'], ['ytsub', 'padel/ytsub', 'ysCfg'], ['squad', 'padel/squad', 'sqCfg'], ['rkm', 'padel/rkmove', 'rkmCfg'], ['sc', 'padel/scoretable', 'scCfg'], ['mt', 'padel/nextmatches', 'mtCfg'], ['mb', 'padel/miniboard', 'mbCfg'], ['stinger', 'padel/stinger', 'stCfg'], ['cb', 'padel/cornerBanner', 'cbCfg'], ['prate', 'padel/prate', null], ['winners', 'padel/winners', null], ['seq', 'padel/seq', null], ['tournTheme', 'padel/tournTheme', 'tournTheme'], ['autoSched', 'padel/autoSched', 'autoSchedCfg'], ['breakCfg', 'padel/breakCfg', 'brkCfg'], ['tv', 'padel/tv', 'tvCfg'], ['mascots', 'padel/mascots', null]];
         window.tsExport = async function() {
             try {
                 const extra = {};
@@ -5655,7 +5655,7 @@ function dbParseRounds(text) {
         // ===== AR-КАРТКИ ГРАВЦІВ (padel/arcards): 2+2 фото, масштаб, обрізання країв, 3D-вихід/закривання =====
         (function arInit() {
             const tab = document.getElementById('tab-tournament'); if (!tab) return;
-            const DEF = { show: false, court: 'all', layout: 'court', style: 'card', enter: 'flip', exit: 'flip', stagger: 220, durIn: 900, durOut: 700, scale: 100, persp: 1400, showNames: true, float: true, floor: true, tags: true, vs: true, tag1: 'КОМАНДА 1', tag2: 'КОМАНДА 2', backText: 'PADEL', accent1: '#e53935', accent2: '#1e88e5', autoHide: 0, autoNames: false, slots: [{}, {}, {}, {}] };
+            const DEF = { show: false, court: 'all', layout: 'court', style: 'card', enter: 'flip', exit: 'flip', stagger: 220, durIn: 900, durOut: 700, scale: 100, persp: 1400, showNames: true, float: true, floor: true, tags: true, vs: true, tag1: 'КОМАНДА 1', tag2: 'КОМАНДА 2', backText: 'PADEL', accent1: '#e53935', accent2: '#1e88e5', autoHide: 0, autoNames: true, spin: true, turns: 1, rotSec: 2.5, backHold: 0.8, slow: 60, idle: 'off', idleSec: 8, thick: 14, floatAmp: 10, floatRot: 3, floatSec: 4.2, farTeam: '1', farScale: 76, backMode: 'club', backPlate: true, backLogo: '', logo1: '', logo2: '', slots: [{}, {}, {}, {}] };
             let d = JSON.parse(JSON.stringify(DEF)), timer, loaded = false, prim = false, dirty = 0;
             const inp = 'width:100%; padding:6px; border-radius:6px; border:1px solid #444; background:#222; color:#fff; box-sizing:border-box;';
             const card = document.createElement('div'); card.id = 'ar-card'; card.className = 'card'; card.style.cssText = 'display:none; flex-direction:column; gap:8px;';
@@ -5691,10 +5691,18 @@ function dbParseRounds(text) {
                 '<div id="arc-st" style="font-size:11px;"></div>' + [0, 1, 2, 3].map(slotUi).join('') +
                 '<details style="background:#161616; border-radius:8px; padding:6px 8px;" open><summary style="font-size:12px; font-weight:800; cursor:pointer; color:#e0b878;">🎬 Анімація і вигляд</summary><div style="display:flex; flex-direction:column; gap:6px; margin-top:6px;">' +
                 sel('enter', 'Вихід (поява)', IN) + sel('exit', 'Закривання', OUT) + rng('stagger', 'Затримка між картками, мс', 0, 800, 10) + rng('durIn', 'Тривалість виходу, мс', 300, 2500, 50) + rng('durOut', 'Тривалість закривання, мс', 300, 2500, 50) +
-                sel('layout', 'Розташування', [['court', 'По половинах корту (2 + 2)'], ['depth', 'Об’ємне (дальні менші)'], ['line', 'В один ряд']]) + sel('style', 'Стиль', [['card', 'Картка з рамкою'], ['cutout', 'Вирізане фото (PNG без фону)']]) +
+                sel('layout', 'Розташування', [['court', 'По половинах корту (2 + 2)'], ['end', '🎾 Камера з торця (одна команда в глибині, друга ближче)'], ['depth', 'Об’ємне (дальні менші)'], ['line', 'В один ряд']]) + sel('farTeam', 'У глибині (для «з торця»)', [['1', 'Команда 1'], ['2', 'Команда 2']]) + rng('farScale', 'Розмір дальніх карток, % (з торця)', 40, 95) + sel('style', 'Стиль', [['card', 'Картка з рамкою'], ['cutout', 'Вирізане фото (PNG без фону)']]) +
                 rng('scale', 'Загальний масштаб, %', 30, 250) + rng('persp', 'Глибина 3D (перспектива)', 500, 3000, 50) + chk('showNames', 'Показувати імена') + chk('float', 'Легке «плавання» карток') + chk('floor', 'Тінь на підлозі') + chk('tags', 'Підписи команд') + chk('vs', 'Напис VS') +
                 txt('tag1', 'Підпис команди 1') + txt('tag2', 'Підпис команди 2') + txt('backText', 'Текст на звороті картки') + col('accent1', 'Колір команди 1') + col('accent2', 'Колір команди 2') +
                 sel('court', 'Показувати на', [['all', 'Усі корти']].concat(Array.from({ length: 10 }, (_, i) => [String(i + 1), 'Корт ' + (i + 1)]))) + rng('autoHide', 'Сховати через, с (0 = вручну)', 0, 120) +
+                '</div></details>' +
+                '<details style="background:#161616; border-radius:8px; padding:6px 8px;"><summary style="font-size:12px; font-weight:800; cursor:pointer; color:#e0b878;">🔄 Обертання, коливання, товщина, лого на звороті</summary><div style="display:flex; flex-direction:column; gap:6px; margin-top:6px;">' +
+                chk('spin', 'Обертання картки при виході (старт зі зворотного боку)') + rng('rotSec', 'Швидкість обертання: тривалість, с', 0.5, 8, 0.1) + rng('turns', 'Півоборотів (непарне = старт із зворотного боку)', 1, 8) + rng('backHold', 'Затримка на зворотному боці (лого), с', 0, 4, 0.1) + rng('slow', 'Заповільнення в кінці обертання, %', 0, 100) +
+                sel('idle', 'Постійне обертання, поки картка відкрита', [['off', 'Вимкнено'], ['turn', 'Повний оберт із паузами на лого'], ['swing', 'Погойдування ±70°']]) + rng('idleSec', 'Період постійного обертання, с', 2, 30) +
+                rng('thick', 'Товщина картки, px', 0, 80) + rng('floatAmp', 'Коливання в повітрі: висота, px', 0, 50) + rng('floatRot', 'Коливання: нахил, °', 0, 12, 0.5) + rng('floatSec', 'Коливання: період, с', 1, 12, 0.2) +
+                '<div style="font-size:11px; font-weight:700; color:#e0b878; margin-top:4px;">Логотип на звороті</div>' +
+                sel('backMode', 'Що показувати', [['club', 'Лого клубу (з трансляції, або своє нижче)'], ['team', 'Лого команди (кожній своє)'], ['both', 'Клуб + мала команда']]) + chk('backPlate', 'Біла підкладка під лого') +
+                ['backLogo|Лого клубу (порожньо = логотип табло)', 'logo1|Лого команди 1', 'logo2|Лого команди 2'].map(t => { const [k, l] = t.split('|'); return '<div style="display:flex; gap:6px; align-items:center;"><label class="btn" style="flex:1; background:#4c1d95; padding:8px; text-align:center; margin:0; font-size:11px;">📁 ' + l + '<input type="file" accept="image/*" data-lg="' + k + '" style="display:none"></label><button type="button" class="btn btn-red" data-lgc="' + k + '" style="padding:8px;">🗑</button><img data-lgt="' + k + '" style="display:none; height:40px; max-width:60px; object-fit:contain; border-radius:6px; background:#555;"></div>'; }).join('') +
                 '</div></details>';
             const $ = s => card.querySelector(s);
             function st(ok, m) { const e = $('#arc-st'); if (e) { e.innerText = ok ? '☁️ Збережено ✅' + (m ? ' — ' + m : '') : '⚠️ ' + m; e.style.color = ok ? '#7c7' : '#f66'; } }
@@ -5717,6 +5725,7 @@ function dbParseRounds(text) {
                 card.querySelectorAll('[data-k]').forEach(el => { if (document.activeElement === el) return; const k = el.dataset.k, v = d[k] === undefined ? DEF[k] : d[k]; if (el.type === 'checkbox') el.checked = !!v; else el.value = v; const lv = card.querySelector('[data-v="' + k + '"]'); if (lv) lv.innerText = v; });
                 card.querySelectorAll('[data-s]').forEach(el => { if (document.activeElement === el) return; const [i, k] = [el.dataset.s.split('.')[0], el.dataset.s.split('.').slice(1).join('.')]; let v = gv(+i, k); if (v === undefined || v === null) v = el.type === 'range' ? ({ sc: 100, zoom: 100, ox: 0, oy: 0, 'crop.t': 0, 'crop.b': 0, 'crop.l': 0, 'crop.r': 0, x: [14, 31, 69, 86][i], y: 54, tilt: [12, 12, -12, -12][i] }[k] || 0) : (el.type === 'color' ? (i < 2 ? '#e53935' : '#1e88e5') : ''); el.value = v; const lv = card.querySelector('[data-sv="' + i + '.' + k + '"]'); if (lv) lv.innerText = v; });
                 [0, 1, 2, 3].forEach(i => { const s = A(d.slots)[i] || {}, n = card.querySelector('[data-sn="' + i + '"]'); if (n) n.innerText = s.n ? '• ' + s.n : ''; const im = card.querySelector('[data-th="' + i + '"]'); if (im) { if (s.photo) { im.src = s.photo; im.style.display = ''; } else { im.removeAttribute('src'); im.style.display = 'none'; } } });
+                card.querySelectorAll('[data-lgt]').forEach(im => { const u = d[im.dataset.lgt]; if (u) { im.src = u; im.style.display = ''; } else { im.removeAttribute('src'); im.style.display = 'none'; } });
                 $('#arc-on').style.outline = d.show ? '3px solid #fff' : 'none'; $('#arc-off').style.outline = d.show ? 'none' : '3px solid #fff';
             }
             card.querySelectorAll('[data-k]').forEach(el => el.addEventListener(el.tagName === 'SELECT' || el.type === 'checkbox' ? 'change' : 'input', () => {
@@ -5737,6 +5746,8 @@ function dbParseRounds(text) {
                 });
             }
             card.querySelectorAll('[data-up]').forEach(el => el.addEventListener('change', async () => { const f = el.files && el.files[0]; if (!f) return; try { slot(+el.dataset.up).photo = await shrink(f, 900); fill(); save(true); } catch (e) { st(false, 'не вдалося прочитати фото'); } el.value = ''; }));
+            card.querySelectorAll('[data-lg]').forEach(el => el.addEventListener('change', async () => { const f = el.files && el.files[0]; if (!f) return; try { d[el.dataset.lg] = await shrink(f, 500); fill(); save(true); } catch (e) { st(false, 'не вдалося прочитати лого'); } el.value = ''; }));
+            card.querySelectorAll('[data-lgc]').forEach(b => b.onclick = () => { d[b.dataset.lgc] = ''; fill(); save(true); });
             $('#arc-on').onclick = () => quick({ show: true }); $('#arc-off').onclick = () => { d.show = false; fill(); save(true); };
             $('#arc-replay').onclick = () => quick({ show: true });
             $('#arc-fill').onclick = () => {
@@ -5751,6 +5762,170 @@ function dbParseRounds(text) {
             onValue(ref(db, 'padel/arcards'), snap => { gvv = snap.val(); loaded = true; prim = !!gvv; pick(); }, () => { loaded = true; pick(); });
             onValue(ref(db, 'padel/courts/_arcards'), snap => { cv = snap.val(); if (cv && !gvv) { loaded = true; pick(); } });
             window.__arReset = () => { gvv = null; cv = null; prim = false; d = JSON.parse(JSON.stringify(DEF)); dirty = 0; fill(); };
+            setTimeout(() => { loaded = true; }, 3000);
+        })();
+
+        // ===== YOUTUBE «ПІДПИСАТИСЯ» (padel/ytsub) =====
+        (function ysInit() {
+            const tab = document.getElementById('tab-tournament'); if (!tab) return;
+            const DEF = { show: false, court: 'all', pos: 'bc', x: 50, y: 88, scale: 100, theme: 'light', color: '#cc0000', subText: 'Підписатися', doneText: 'Ви підписані', bell: true, speed: 1, holdSec: 3, repeatMin: 0 };
+            let d = Object.assign({}, DEF), timer, loaded = false, prim = false, dirty = 0;
+            const inp = 'width:100%; padding:6px; border-radius:6px; border:1px solid #444; background:#222; color:#fff; box-sizing:border-box;';
+            const card = document.createElement('div'); card.id = 'ys-card'; card.className = 'card'; card.style.cssText = 'display:none; flex-direction:column; gap:8px;';
+            const head = document.createElement('button'); head.type = 'button'; head.className = 'tcol-head'; head.id = 'ys-head'; head.innerHTML = '<span>▶️ YouTube «Підписатися» (анімація)</span><span class="tcol-arrow">▸</span>';
+            head.onclick = () => { const o = card.style.display === 'none'; card.style.display = o ? 'flex' : 'none'; head.classList.toggle('open', o); };
+            { const anc = document.getElementById('ar-card'); if (anc && anc.parentNode === tab) { anc.after(head); head.after(card); } else { tab.appendChild(head); tab.appendChild(card); } }
+            const lab = t => '<span style="font-size:11px; color:#ccc;">' + t + '</span>';
+            const sel = (k, l, o) => '<div class="row">' + lab(l + ':') + '<select data-k="' + k + '">' + o.map(x => '<option value="' + x[0] + '">' + x[1] + '</option>').join('') + '</select></div>';
+            const rng = (k, l, mn, mx, stp) => '<div class="row">' + lab(l + ': <b data-v="' + k + '"></b>') + '<input type="range" data-k="' + k + '" min="' + mn + '" max="' + mx + '" step="' + (stp || 1) + '"></div>';
+            const txt = (k, l) => '<div class="row">' + lab(l + ':') + '<input type="text" data-k="' + k + '" style="' + inp + '"></div>';
+            card.innerHTML = '<div style="font-size:11px; font-weight:700;">▶️ Кнопка «Підписатися»</div>' +
+                '<div style="font-size:10px; color:#9bd;">Картка з’являється, курсор тисне лайк, потім «Підписатися» (стає «Ви підписані»), потім дзвіночок, і картка зникає. «👁 ПЕРЕГЛЯД» — лише на міні-екрані.</div>' +
+                '<div style="display:flex; gap:8px;"><button class="btn btn-green" style="flex:1; padding:12px; font-weight:800;" id="ysc-on">▶ ПОКАЗАТИ</button><button class="btn btn-red" style="flex:1; padding:12px; font-weight:800;" id="ysc-off">■ СХОВАТИ</button></div>' +
+                '<div id="ysc-st" style="font-size:11px;"></div>' +
+                sel('pos', 'Положення', [['bc', 'Знизу по центру'], ['bl', 'Знизу зліва'], ['br', 'Знизу справа'], ['tr', 'Зверху справа'], ['tl', 'Зверху зліва'], ['c', 'По центру'], ['custom', 'Свої координати']]) +
+                rng('x', 'X, % (для «Свої координати»)', 0, 100, 0.5) + rng('y', 'Y, %', 0, 100, 0.5) + rng('scale', 'Масштаб, %', 30, 300) + sel('theme', 'Тема', [['light', 'Світла'], ['dark', 'Темна']]) +
+                '<div class="row">' + lab('Колір кнопки:') + '<input type="color" data-k="color" style="flex:0 0 60px; height:34px; padding:2px; background:#2a2a2a; border:1px solid #444; border-radius:4px;"></div>' +
+                txt('subText', 'Текст кнопки') + txt('doneText', 'Текст після підписки') + '<label style="font-size:11px; color:#ccc; display:flex; align-items:center; gap:6px;"><input type="checkbox" data-k="bell"> Показувати дзвіночок</label>' +
+                rng('speed', 'Швидкість анімації (×)', 0.5, 2.5, 0.1) + rng('holdSec', 'Скільки тримати після підписки, с', 0, 20) + rng('repeatMin', 'Повторювати кожні N хв (0 = ні)', 0, 60) +
+                sel('court', 'Показувати на', [['all', 'Усі корти']].concat(Array.from({ length: 10 }, (_, i) => [String(i + 1), 'Корт ' + (i + 1)])));
+            const $ = s => card.querySelector(s);
+            function st(ok, m) { const e = $('#ysc-st'); if (e) { e.innerText = ok ? '☁️ Збережено ✅' + (m ? ' — ' + m : '') : '⚠️ ' + m; e.style.color = ok ? '#7c7' : '#f66'; } }
+            function save(now) {
+                const run = () => {
+                    if (!loaded) { setTimeout(run, 500); return; } const data = JSON.parse(JSON.stringify(d));
+                    const mirrorAll = () => { try { try { state.ysCfg = data; } catch (e0) { } for (let i = 1; i <= 10; i++) set(ref(db, 'padel/courts/court_' + i + '/ysCfg'), data); st(true, 'через корти'); } catch (e2) { st(false, 'не вдалося зберегти'); } };
+                    const fail2 = () => { try { set(ref(db, 'padel/courts/_ytsub'), data).then(() => st(true, 'запасний шлях'), mirrorAll); } catch (e) { mirrorAll(); } };
+                    try { set(ref(db, 'padel/ytsub'), data).then(() => st(true), fail2); } catch (e) { fail2(); }
+                };
+                dirty = Date.now(); clearTimeout(timer); if (now) run(); else timer = setTimeout(run, 300);
+            }
+            function fill() {
+                card.querySelectorAll('[data-k]').forEach(el => { if (document.activeElement === el) return; const k = el.dataset.k, v = d[k] === undefined ? DEF[k] : d[k]; if (el.type === 'checkbox') el.checked = !!v; else el.value = v; const lv = card.querySelector('[data-v="' + k + '"]'); if (lv) lv.innerText = v; });
+                $('#ysc-on').style.outline = d.show ? '3px solid #fff' : 'none'; $('#ysc-off').style.outline = d.show ? 'none' : '3px solid #fff';
+            }
+            card.querySelectorAll('[data-k]').forEach(el => el.addEventListener(el.tagName === 'SELECT' || el.type === 'checkbox' ? 'change' : 'input', () => { const k = el.dataset.k; d[k] = el.type === 'checkbox' ? el.checked : (el.type === 'range' ? parseFloat(el.value) : el.value); const lv = card.querySelector('[data-v="' + k + '"]'); if (lv) lv.innerText = d[k]; save(false); }));
+            $('#ysc-on').onclick = () => { d.show = true; d.ts = Date.now(); fill(); save(true); }; $('#ysc-off').onclick = () => { d.show = false; fill(); save(true); };
+            fill();
+            const apply = v => { if (card.contains(document.activeElement) || Date.now() - dirty < 3000) return; d = Object.assign({}, DEF, v); fill(); };
+            const mirror = () => { const m = state && state.ysCfg; if (!m || prim || !loaded || JSON.stringify(m) === JSON.stringify(d)) return; apply(m); };
+            { const pm = window.__mirrorSync; window.__mirrorSync = () => { if (pm) pm(); try { mirror(); } catch (e) { } }; }
+            let gvv = null, cv = null; const pick = () => { const v = gvv || cv; if (!v) { mirror(); return; } apply(v); };
+            onValue(ref(db, 'padel/ytsub'), snap => { gvv = snap.val(); loaded = true; prim = !!gvv; pick(); }, () => { loaded = true; pick(); });
+            onValue(ref(db, 'padel/courts/_ytsub'), snap => { cv = snap.val(); if (cv && !gvv) { loaded = true; pick(); } });
+            window.__ysReset = () => { gvv = null; cv = null; prim = false; d = Object.assign({}, DEF); dirty = 0; fill(); };
+            setTimeout(() => { loaded = true; }, 3000);
+        })();
+
+        // ===== ЗБІРНА (padel/squad) =====
+        (function sqInit() {
+            const tab = document.getElementById('tab-tournament'); if (!tab) return;
+            const DEF = { show: false, court: 'all', count: 8, rows: 0, title: 'ЗБІРНА', teamLogo: '', style: 'card', enter: 'pop', exit: 'flip', stagger: 120, durIn: 900, durOut: 700, scale: 100, persp: 1400, showNames: true, float: true, floor: true, tags: true, backText: '', accent1: '#1e88e5', autoHide: 0, spin: true, turns: 1, rotSec: 2.5, backHold: 0.8, slow: 60, idle: 'off', idleSec: 8, thick: 14, floatAmp: 10, floatRot: 3, floatSec: 4.2, backPlate: true, backLogo: '', slots: Array.from({ length: 15 }, () => ({})) };
+            let d = JSON.parse(JSON.stringify(DEF)), timer, loaded = false, prim = false, dirty = 0;
+            const inp = 'width:100%; padding:6px; border-radius:6px; border:1px solid #444; background:#222; color:#fff; box-sizing:border-box;';
+            const card = document.createElement('div'); card.id = 'sq-card'; card.className = 'card'; card.style.cssText = 'display:none; flex-direction:column; gap:8px;';
+            const head = document.createElement('button'); head.type = 'button'; head.className = 'tcol-head'; head.id = 'sq-head'; head.innerHTML = '<span>🏆 Збірна — картки 4–15 гравців</span><span class="tcol-arrow">▸</span>';
+            head.onclick = () => { const o = card.style.display === 'none'; card.style.display = o ? 'flex' : 'none'; head.classList.toggle('open', o); };
+            { const anc = document.getElementById('ys-card') || document.getElementById('ar-card'); if (anc && anc.parentNode === tab) { anc.after(head); head.after(card); } else { tab.appendChild(head); tab.appendChild(card); } }
+            const lab = t => '<span style="font-size:11px; color:#ccc;">' + t + '</span>';
+            const sel = (k, l, o) => '<div class="row">' + lab(l + ':') + '<select data-k="' + k + '">' + o.map(x => '<option value="' + x[0] + '">' + x[1] + '</option>').join('') + '</select></div>';
+            const rng = (k, l, mn, mx, stp) => '<div class="row">' + lab(l + ': <b data-v="' + k + '"></b>') + '<input type="range" data-k="' + k + '" min="' + mn + '" max="' + mx + '" step="' + (stp || 1) + '"></div>';
+            const txt = (k, l) => '<div class="row">' + lab(l + ':') + '<input type="text" data-k="' + k + '" style="' + inp + '"></div>';
+            const chk = (k, l) => '<label style="font-size:11px; color:#ccc; display:flex; align-items:center; gap:6px;"><input type="checkbox" data-k="' + k + '"> ' + l + '</label>';
+            const col = (k, l) => '<div class="row">' + lab(l + ':') + '<input type="color" data-k="' + k + '" style="flex:0 0 60px; height:34px; padding:2px; background:#2a2a2a; border:1px solid #444; border-radius:4px;"></div>';
+            const IN = [['flip', '🔄 Переворот картки (як у футболі)'], ['rise', '⬆️ Підйом із землі'], ['drop', '⬇️ Падіння зверху з відскоком'], ['spin', '🌀 Обертання і поява'], ['slide', '➡️ Виїзд збоку'], ['pop', '💥 Вистрибування'], ['unfold', '📐 Розгортання'], ['random', '🎲 Різні для кожної']];
+            const OUT = [['flip', '🔄 Переворот'], ['fold', '⬇️ Складається на землю'], ['fly', '🚀 Відліт угору'], ['spin', '🌀 Обертання і зникнення'], ['shrink', '🔽 Зменшення'], ['slide', '➡️ Від’їзд убік'], ['dissolve', '✨ Розчинення'], ['random', '🎲 Різні для кожної']];
+            const slotUi = i => {
+                const T = 'Гравець ' + (i + 1);
+                const f = (k, l, mn, mx, stp) => '<div class="row">' + lab(l + ': <b data-sv="' + i + '.' + k + '"></b>') + '<input type="range" data-s="' + i + '.' + k + '" min="' + mn + '" max="' + mx + '" step="' + (stp || 1) + '"></div>';
+                return '<details style="background:#161616; border-radius:8px; padding:6px 8px;"><summary style="font-size:12px; font-weight:800; cursor:pointer; color:#e0b878;">' + T + ' <span data-sn="' + i + '" style="color:#9bd; font-weight:600;"></span></summary><div style="display:flex; flex-direction:column; gap:6px; margin-top:6px;">' +
+                    '<div class="row">' + lab('Ім’я:') + '<input type="text" data-s="' + i + '.n" placeholder="Ім’я Прізвище" style="' + inp + '"></div>' +
+                    '<div class="row">' + lab('Підпис:') + '<input type="text" data-s="' + i + '.sub" placeholder="напр. B- • 1840" style="' + inp + '"></div>' +
+                    '<div style="display:flex; gap:6px; align-items:center;"><label class="btn" style="flex:1; background:#4c1d95; padding:8px; text-align:center; margin:0;">📁 Фото<input type="file" accept="image/*" data-up="' + i + '" style="display:none"></label><button type="button" class="btn btn-red" data-clr="' + i + '" style="padding:8px;">🗑 Прибрати фото</button><img data-th="' + i + '" style="display:none; height:44px; border-radius:6px; background:#333;"></div>' +
+                    '<div style="font-size:10px; color:#9bd;">Без свого фото береться фото з «Фотобази» за іменем. Для кращого вигляду — PNG без фону.</div>' +
+                    f('sc', 'Масштаб картки, %', 40, 200) + f('zoom', 'Збільшення фото, %', 100, 400) + f('ox', 'Зсув фото X, %', -50, 50) + f('oy', 'Зсув фото Y, %', -50, 50) +
+                    f('crop.t', 'Обрізати зверху, %', 0, 45) + f('crop.b', 'Обрізати знизу, %', 0, 45) + f('crop.l', 'Обрізати зліва, %', 0, 45) + f('crop.r', 'Обрізати справа, %', 0, 45) +
+                    '<div class="row">' + lab('Колір картки:') + '<input type="color" data-s="' + i + '.accent" style="flex:0 0 60px; height:34px; padding:2px; background:#2a2a2a; border:1px solid #444; border-radius:4px;"></div>' +
+                    '<button type="button" class="btn" data-reset="' + i + '" style="padding:6px; font-size:11px;">↺ Скинути позицію й обрізання</button></div></details>';
+            };
+            card.innerHTML = '<div style="font-size:11px; font-weight:700;">🏆 Картки збірної</div>' +
+                '<div style="font-size:10px; color:#9bd;">Окремо від AR-карток 2+2: від 4 до 15 карток у сітці (авто-ряди), фото з «Фотобази» за іменем. «👁 ПЕРЕГЛЯД» — лише на міні-екрані; «ПОКАЗАТИ» — на трансляцію (з вибраним виходом); «СХОВАТИ» — закриття з вибраною анімацією.</div>' +
+                '<div style="display:flex; gap:8px;"><button class="btn btn-green" style="flex:1; padding:12px; font-weight:800;" id="sqc-on">▶ ПОКАЗАТИ</button><button class="btn btn-red" style="flex:1; padding:12px; font-weight:800;" id="sqc-off">■ СХОВАТИ</button></div>' +
+                '<div style="display:flex; gap:6px;"><button class="btn btn-blue" style="flex:1; padding:8px;" id="sqc-replay">🔁 Повторити вихід</button><button class="btn" style="flex:1; padding:8px; background:#374151;" id="sqc-fill">⚡ Взяти гравців з матчу</button></div>' +
+                                '<div id="sqc-st" style="font-size:11px;"></div>' + Array.from({ length: 15 }, (_, q) => q).map(slotUi).join('') +
+                '<details style="background:#161616; border-radius:8px; padding:6px 8px;" open><summary style="font-size:12px; font-weight:800; cursor:pointer; color:#e0b878;">🎬 Анімація і вигляд</summary><div style="display:flex; flex-direction:column; gap:6px; margin-top:6px;">' +
+                sel('enter', 'Вихід (поява)', IN) + sel('exit', 'Закривання', OUT) + rng('stagger', 'Затримка між картками, мс', 0, 600, 10) + rng('durIn', 'Тривалість виходу, мс', 300, 2500, 50) + rng('durOut', 'Тривалість закривання, мс', 300, 2500, 50) +
+                rng('count', 'Кількість гравців (картки)', 4, 15) + rng('rows', 'Рядів (0 = авто)', 0, 4) + txt('title', 'Назва команди / збірної (угорі)') + sel('style', 'Стиль', [['card', 'Картка з рамкою'], ['cutout', 'Вирізане фото (PNG без фону)']]) +
+                rng('scale', 'Загальний масштаб, %', 30, 250) + rng('persp', 'Глибина 3D (перспектива)', 500, 3000, 50) + chk('showNames', 'Показувати імена') + chk('float', 'Легке «плавання» карток') + chk('floor', 'Тінь на підлозі') + chk('tags', 'Назва команди угорі') +
+                txt('backText', 'Текст на звороті картки') + col('accent1', 'Колір карток') +
+                sel('court', 'Показувати на', [['all', 'Усі корти']].concat(Array.from({ length: 10 }, (_, i) => [String(i + 1), 'Корт ' + (i + 1)]))) + rng('autoHide', 'Сховати через, с (0 = вручну)', 0, 120) +
+                '</div></details>' +
+                '<details style="background:#161616; border-radius:8px; padding:6px 8px;"><summary style="font-size:12px; font-weight:800; cursor:pointer; color:#e0b878;">🔄 Обертання, коливання, товщина, лого на звороті</summary><div style="display:flex; flex-direction:column; gap:6px; margin-top:6px;">' +
+                chk('spin', 'Обертання картки при виході (старт зі зворотного боку)') + rng('rotSec', 'Швидкість обертання: тривалість, с', 0.5, 8, 0.1) + rng('turns', 'Півоборотів (непарне = старт із зворотного боку)', 1, 8) + rng('backHold', 'Затримка на зворотному боці (лого), с', 0, 4, 0.1) + rng('slow', 'Заповільнення в кінці обертання, %', 0, 100) +
+                sel('idle', 'Постійне обертання, поки картка відкрита', [['off', 'Вимкнено'], ['turn', 'Повний оберт із паузами на лого'], ['swing', 'Погойдування ±70°']]) + rng('idleSec', 'Період постійного обертання, с', 2, 30) +
+                rng('thick', 'Товщина картки, px', 0, 80) + rng('floatAmp', 'Коливання в повітрі: висота, px', 0, 50) + rng('floatRot', 'Коливання: нахил, °', 0, 12, 0.5) + rng('floatSec', 'Коливання: період, с', 1, 12, 0.2) +
+                '<div style="font-size:11px; font-weight:700; color:#e0b878; margin-top:4px;">Логотип на звороті</div>' +
+                chk('backPlate', 'Біла підкладка під лого') +
+                ['teamLogo|Лого збірної / команди (угорі й на звороті)', 'backLogo|Інше лого на звороті (необов’язково)'].map(t => { const [k, l] = t.split('|'); return '<div style="display:flex; gap:6px; align-items:center;"><label class="btn" style="flex:1; background:#4c1d95; padding:8px; text-align:center; margin:0; font-size:11px;">📁 ' + l + '<input type="file" accept="image/*" data-lg="' + k + '" style="display:none"></label><button type="button" class="btn btn-red" data-lgc="' + k + '" style="padding:8px;">🗑</button><img data-lgt="' + k + '" style="display:none; height:40px; max-width:60px; object-fit:contain; border-radius:6px; background:#555;"></div>'; }).join('') +
+                '</div></details>';
+            const $ = s => card.querySelector(s);
+            function st(ok, m) { const e = $('#sqc-st'); if (e) { e.innerText = ok ? '☁️ Збережено ✅' + (m ? ' — ' + m : '') : '⚠️ ' + m; e.style.color = ok ? '#7c7' : '#f66'; } }
+            const A = x => Array.isArray(x) ? x : (x && typeof x === 'object' ? Object.values(x) : []);
+            const slot = i => { d.slots = A(d.slots).slice(); while (d.slots.length < 15) d.slots.push({}); if (!d.slots[i] || typeof d.slots[i] !== 'object') d.slots[i] = {}; return d.slots[i]; };
+            const gv = (i, k) => { const s = A(d.slots)[i] || {}; const p = k.split('.'); let v = s; p.forEach(x => { v = v && v[x]; }); return v; };
+            const sv = (i, k, v) => { const s = slot(i), p = k.split('.'); let o = s; for (let j = 0; j < p.length - 1; j++) { o[p[j]] = o[p[j]] || {}; o = o[p[j]]; } o[p[p.length - 1]] = v; };
+            function save(now) {
+                const run = () => {
+                    if (!loaded) { setTimeout(run, 500); return; } const data = JSON.parse(JSON.stringify(d));
+                    const mirrorAll = () => { try { try { state.sqCfg = data; } catch (e0) { } for (let i = 1; i <= 10; i++) set(ref(db, 'padel/courts/court_' + i + '/sqCfg'), data); st(true, 'через корти'); } catch (e2) { st(false, 'не вдалося зберегти'); } };
+                    const fail2 = () => { try { set(ref(db, 'padel/courts/_squad'), data).then(() => st(true, 'запасний шлях'), mirrorAll); } catch (e) { mirrorAll(); } };
+                    try { set(ref(db, 'padel/squad'), data).then(() => st(true), fail2); } catch (e) { fail2(); }
+                };
+                dirty = Date.now(); clearTimeout(timer); if (now) run(); else timer = setTimeout(run, 350);
+            }
+            const quick = p => { Object.assign(d, p); d.ts = Date.now(); fill(); save(true); };
+            const DV = { stagger: 220, durIn: 900, durOut: 700, scale: 100, persp: 1400, autoHide: 0 };
+            function fill() {
+                card.querySelectorAll('[data-k]').forEach(el => { if (document.activeElement === el) return; const k = el.dataset.k, v = d[k] === undefined ? DEF[k] : d[k]; if (el.type === 'checkbox') el.checked = !!v; else el.value = v; const lv = card.querySelector('[data-v="' + k + '"]'); if (lv) lv.innerText = v; });
+                card.querySelectorAll('[data-s]').forEach(el => { if (document.activeElement === el) return; const [i, k] = [el.dataset.s.split('.')[0], el.dataset.s.split('.').slice(1).join('.')]; let v = gv(+i, k); if (v === undefined || v === null) v = el.type === 'range' ? ({ sc: 100, zoom: 100, ox: 0, oy: 0, 'crop.t': 0, 'crop.b': 0, 'crop.l': 0, 'crop.r': 0, x: [14, 31, 69, 86][i], y: 54, tilt: [12, 12, -12, -12][i] }[k] || 0) : (el.type === 'color' ? (i < 2 ? '#e53935' : '#1e88e5') : ''); el.value = v; const lv = card.querySelector('[data-sv="' + i + '.' + k + '"]'); if (lv) lv.innerText = v; });
+                Array.from({ length: 15 }, (_, q) => q).forEach(i => { const s = A(d.slots)[i] || {}, n = card.querySelector('[data-sn="' + i + '"]'); if (n) n.innerText = s.n ? '• ' + s.n : ''; const im = card.querySelector('[data-th="' + i + '"]'); if (im) { if (s.photo) { im.src = s.photo; im.style.display = ''; } else { im.removeAttribute('src'); im.style.display = 'none'; } } });
+                card.querySelectorAll('[data-lgt]').forEach(im => { const u = d[im.dataset.lgt]; if (u) { im.src = u; im.style.display = ''; } else { im.removeAttribute('src'); im.style.display = 'none'; } });
+                $('#sqc-on').style.outline = d.show ? '3px solid #fff' : 'none'; $('#sqc-off').style.outline = d.show ? 'none' : '3px solid #fff';
+            }
+            card.querySelectorAll('[data-k]').forEach(el => el.addEventListener(el.tagName === 'SELECT' || el.type === 'checkbox' ? 'change' : 'input', () => {
+                const k = el.dataset.k; d[k] = el.type === 'checkbox' ? el.checked : (el.type === 'range' ? parseFloat(el.value) : el.value);
+                const lv = card.querySelector('[data-v="' + k + '"]'); if (lv) lv.innerText = d[k]; if (k === 'layout') { d.slots = A(d.slots).map(s => { s = Object.assign({}, s); delete s.x; delete s.y; delete s.tilt; return s; }); fill(); } save(false);
+            }));
+            card.querySelectorAll('[data-s]').forEach(el => el.addEventListener('input', () => {
+                const [i, k] = [+el.dataset.s.split('.')[0], el.dataset.s.split('.').slice(1).join('.')]; const v = (el.type === 'range') ? parseFloat(el.value) : el.value; sv(i, k, v);
+                const lv = card.querySelector('[data-sv="' + i + '.' + k + '"]'); if (lv) lv.innerText = v; if (k === 'n') { const n = card.querySelector('[data-sn="' + i + '"]'); if (n) n.innerText = v ? '• ' + v : ''; } save(false);
+            }));
+            card.querySelectorAll('[data-reset]').forEach(b => b.onclick = () => { const i = +b.dataset.reset, s = slot(i); ['x', 'y', 'tilt', 'sc', 'zoom', 'ox', 'oy', 'crop'].forEach(k => delete s[k]); fill(); save(true); });
+            card.querySelectorAll('[data-clr]').forEach(b => b.onclick = () => { slot(+b.dataset.clr).photo = ''; fill(); save(true); });
+            function shrink(file, max) {
+                return new Promise((res, rej) => {
+                    const url = URL.createObjectURL(file), im = new Image(); im.onerror = () => { URL.revokeObjectURL(url); rej(); };
+                    im.onload = () => { const k = Math.min(1, max / Math.max(im.naturalWidth, im.naturalHeight)), cv = document.createElement('canvas'); cv.width = Math.max(1, Math.round(im.naturalWidth * k)); cv.height = Math.max(1, Math.round(im.naturalHeight * k)); cv.getContext('2d').drawImage(im, 0, 0, cv.width, cv.height); URL.revokeObjectURL(url); let o = cv.toDataURL('image/webp', 0.88); if (!/^data:image\/webp/.test(o)) o = (/png|gif|webp/.test(file.type) ? cv.toDataURL('image/png') : cv.toDataURL('image/jpeg', 0.88)); res(o); };
+                    im.src = url;
+                });
+            }
+            card.querySelectorAll('[data-up]').forEach(el => el.addEventListener('change', async () => { const f = el.files && el.files[0]; if (!f) return; try { slot(+el.dataset.up).photo = await shrink(f, 900); fill(); save(true); } catch (e) { st(false, 'не вдалося прочитати фото'); } el.value = ''; }));
+            card.querySelectorAll('[data-lg]').forEach(el => el.addEventListener('change', async () => { const f = el.files && el.files[0]; if (!f) return; try { d[el.dataset.lg] = await shrink(f, 500); fill(); save(true); } catch (e) { st(false, 'не вдалося прочитати лого'); } el.value = ''; }));
+            card.querySelectorAll('[data-lgc]').forEach(b => b.onclick = () => { d[b.dataset.lgc] = ''; fill(); save(true); });
+            $('#sqc-on').onclick = () => quick({ show: true }); $('#sqc-off').onclick = () => { d.show = false; fill(); save(true); };
+            $('#sqc-replay').onclick = () => quick({ show: true });
+            const __unusedFill = () => {
+                try { const a = String(state.p1name || '').split(/\s*[\/&+\n]\s*/).filter(Boolean), b = String(state.p2name || '').split(/\s*[\/&+\n]\s*/).filter(Boolean), nm = [a[0], a[1], b[0], b[1]]; nm.forEach((n, i) => { if (n) slot(i).n = (window.__nameFix ? window.__nameFix(n) : n); }); fill(); save(true); st(true, 'гравців підставлено'); } catch (e) { st(false, 'немає імен матчу'); }
+            };
+            fill();
+            const apply = v => { if (card.contains(document.activeElement) || Date.now() - dirty < 3000) return; d = Object.assign({}, JSON.parse(JSON.stringify(DEF)), v); d.slots = A(d.slots).map(s => s || {}); while (d.slots.length < 15) d.slots.push({}); fill(); };
+            const mirror = () => { const m = state && state.sqCfg; if (!m || prim || !loaded || JSON.stringify(m) === JSON.stringify(d)) return; apply(m); };
+            { const pm = window.__mirrorSync; window.__mirrorSync = () => { if (pm) pm(); try { mirror(); } catch (e) { } }; }
+            let gvv = null, cv = null;
+            const pick = () => { const v = gvv || cv; if (!v) { mirror(); return; } apply(v); };
+            onValue(ref(db, 'padel/squad'), snap => { gvv = snap.val(); loaded = true; prim = !!gvv; pick(); }, () => { loaded = true; pick(); });
+            onValue(ref(db, 'padel/courts/_squad'), snap => { cv = snap.val(); if (cv && !gvv) { loaded = true; pick(); } });
+            window.__sqReset = () => { gvv = null; cv = null; prim = false; d = JSON.parse(JSON.stringify(DEF)); dirty = 0; fill(); };
             setTimeout(() => { loaded = true; }, 3000);
         })();
 
@@ -5792,7 +5967,7 @@ function dbParseRounds(text) {
                         }
                     }
                 } catch (e) { console.error(e); }
-                try { const ah = document.getElementById('ar-head'), ac = document.getElementById('ar-card'), anc = document.getElementById('grp-rdn') || document.getElementById('db-card'); if (ah && ac && anc && ah.previousElementSibling !== anc) { anc.after(ah); ah.after(ac); } } catch (e) { }
+                try { const ah = document.getElementById('ar-head'), ac = document.getElementById('ar-card'), yh = document.getElementById('ys-head'), yc = document.getElementById('ys-card'), anc = document.getElementById('grp-rdn') || document.getElementById('db-card'); if (ah && ac && anc && ah.previousElementSibling !== anc) { anc.after(ah); ah.after(ac); } if (yh && yc && ac && yh.previousElementSibling !== ac) { ac.after(yh); yh.after(yc); } const qh = document.getElementById('sq-head'), qc = document.getElementById('sq-card'); if (qh && qc && yc && qh.previousElementSibling !== yc) { yc.after(qh); qh.after(qc); } } catch (e) { }
                 if (++n > 120) clearInterval(t);
             }, 250);
         })();
@@ -6105,7 +6280,7 @@ function dbParseRounds(text) {
 
         (function prInit() {
             const tab = document.getElementById('tab-tournament'); if (!tab) return;
-            const DEF = { show: false, court: 'all', ts: 0, title: 'РЕЙТИНГ УЧАСНИКІВ PADO', sub: '', mode: 'players', seqModes: true, pairAnim: true, brickSec: 1, pairSec: 5, pairHold: 5, modeSec: 8, seqLoop: false, teamSec: 8, sort: true, topColors: true, showMate: true, showAvg: true, showDelta: false, autoSync: true, split: 'same', deltaLabel: 'ЗМІНА', ratingLabel: 'РЕЙТИНГ', tweenSec: 1.4, sortAvg: true, avgLabel: 'СЕРЕДНІЙ РЕЙТИНГ', avgDelay: 2, sortDelay: 1.4, moveSec: 1.1, upper: true, perPage: 12, pageSec: 7, cols: 0, theme: 'pado', anim: 'rise', textSize: 100, scale: 100, width: 1300, x: 50, y: 50, bgOp: 96, autoHide: 0, rows: [] };
+            const DEF = { show: false, court: 'all', ts: 0, title: 'РЕЙТИНГ УЧАСНИКІВ PADO', sub: '', mode: 'players', seqModes: true, pairAnim: true, brickSec: 1, brickFx: 'shelf', brickVib: 60, avgFly: true, avgFlySec: 0.8, avgFlyGap: 0.35, pairSec: 5, pairHold: 5, modeSec: 8, seqLoop: false, teamSec: 8, sort: true, topColors: true, showMate: true, showAvg: true, showDelta: false, autoSync: true, split: 'same', deltaLabel: 'ЗМІНА', ratingLabel: 'РЕЙТИНГ', tweenSec: 1.4, sortAvg: true, avgLabel: 'СЕРЕДНІЙ РЕЙТИНГ', avgDelay: 2, sortDelay: 1.4, moveSec: 1.1, upper: true, perPage: 12, pageSec: 7, cols: 0, theme: 'pado', anim: 'rise', textSize: 100, scale: 100, width: 1300, x: 50, y: 50, bgOp: 96, autoHide: 0, rows: [] };
             let d = JSON.parse(JSON.stringify(DEF)), timer = null, dirty = 0;
             const inp = 'width:100%; padding:6px; border-radius:6px; border:1px solid #444; background:#222; color:#fff; box-sizing:border-box;';
             const card = document.createElement('div'); card.id = 'pr-card'; card.style.cssText = 'display:none; flex-direction:column; gap:8px;';
@@ -6129,7 +6304,7 @@ function dbParseRounds(text) {
                 '<div style="display:flex; gap:6px;"><button class="btn" style="flex:1; padding:8px;" id="prb-sync">🔄 Синхронізувати зараз</button><button class="btn" style="flex:1; padding:8px; background:#6d3df5; color:#fff; font-weight:800;" id="prb-delta">📈 Показати ДО → ПІСЛЯ</button></div>' +
                 RNG('tweenSec', 'Тривалість зміни цифр', 0.4, 5, 0.1, ' с') + TXT('ratingLabel', 'Напис над колонкою рейтингу') + TXT('deltaLabel', 'Напис над колонкою зміни') +
                 TXT('title', 'Заголовок') + TXT('sub', 'Підзаголовок') +
-                CHK('seqModes', '🔁 Показ послідовно: спочатку кожен гравець окремо → потім пари як у PADO (автоматично)') + RNG('modeSec', 'Гравці окремо показуються', 3, 40, 1, ' с (потім — пари)') + CHK('pairAnim', '🤝 Анімація переходу: гравці → пари «цеглинками» знизу вгору (порядок зі скріна), потім середній рейтинг, потім сортування') + RNG('brickSec', 'Один учасник переноситься за (цеглинки знизу вгору)', 0.4, 3, 0.1, ' с') + RNG('pairHold', 'Тримати список команд до показу середнього рейтингу', 1, 20, 0.5, ' с') + CHK('seqLoop', 'Повертатись до гравців по колу') + RNG('teamSec', 'Пари показуються (для кола)', 3, 40, 1, ' с') +
+                CHK('seqModes', '🔁 Показ послідовно: спочатку кожен гравець окремо → потім пари як у PADO (автоматично)') + RNG('modeSec', 'Гравці окремо показуються', 3, 40, 1, ' с (потім — пари)') + CHK('pairAnim', '🤝 Анімація переходу: гравці → пари «цеглинками» знизу вгору (порядок зі скріна), потім середній рейтинг, потім сортування') + RNG('brickSec', 'Один учасник переноситься за (цеглинки знизу вгору)', 0.4, 3, 0.1, ' с') + RNG('pairHold', 'Тримати список команд до показу середнього рейтингу', 1, 20, 0.5, ' с') + SEL('brickFx', 'Як цеглинки потрапляють у команду', [['shelf', '📚 Всувається збоку, як картка в поличку'], ['arc', '🏹 Летить дугою (3D)']]) + RNG('brickVib', '📳 Вібрація команди при влучанні', 0, 100, 5, '%') + CHK('avgFly', '🔍 Середній рейтинг: кожна команда — збільшення по центру, потім вставляється в рядок') + RNG('avgFlySec', 'Тривалість для однієї команди', 0.3, 3, 0.1, ' с') + RNG('avgFlyGap', 'Пауза між командами', 0, 1.5, 0.05, ' с') + CHK('seqLoop', 'Повертатись до гравців по колу') + RNG('teamSec', 'Пари показуються (для кола)', 3, 40, 1, ' с') +
                 SEL('mode', 'Режим (якщо послідовний вимкнено)', [['players', 'Кожен гравець окремо (за рейтингом)'], ['teams', 'Парами (як у PADO)']]) + CHK('sort', 'Сортувати за рейтингом (режим «кожен гравець»)') + CHK('topColors', 'Золото / срібло / бронза для 1-3 місць') + CHK('showMate', 'Показувати напарника під іменем (режим «кожен гравець»)') + CHK('showAvg', 'Режим «парами»: через паузу показати середній рейтинг пари справа') + CHK('sortAvg', 'Режим «парами»: потім переставити пари від більшого середнього до меншого') + TXT('avgLabel', 'Напис над стовпчиком середнього') + RNG('avgDelay', 'Пауза перед появою середнього', 0.5, 10, 0.5, ' с') + RNG('sortDelay', 'Пауза перед перестановкою пар', 0.3, 10, 0.1, ' с') + RNG('moveSec', 'Тривалість переміщення пар', 0.3, 4, 0.1, ' с') + CHK('upper', 'Імена ВЕЛИКИМИ літерами') +
                 CHK('photos', '📸 Показувати фото гравців (з «Фотобази»)') + SEL('theme', 'Тема', [['pado', 'PADO (біла, фіолетова)'], ['dark', 'Темна'], ['navy', 'Синя'], ['padel', 'Падел (зелена)'], ['neon', 'Неон'],['gold','Золото (темна)'],['fire','Вогонь'],['ice','Лід (світла блакитна)'],['mono','Моно (чорно-біла)'],['light','Світла'],['purple','Фіолетова'],['red','Червона'],['sunset','Захід сонця'],['lime','Лайм'],['mint','М\'ята (світла)'],['clay','Грунт (корт)'],['ocean','Океан'],['pink','Рожева (світла)']]) + SEL('anim', 'Анімація появи', [['rise', 'Знизу вгору'], ['zoom', 'Збільшення'], ['fade', 'Плавно'], ['none', 'Без анімації']]) +
                 RNG('perPage', 'Рядків на сторінці (гравців / пар)', 2, 30, 1, '') + RNG('pageSec', 'Зміна сторінок кожні', 2, 30, 1, ' с') + SEL('cols', 'Колонок', [['0', 'Авто'], ['1', '1'], ['2', '2'], ['3', '3']]) +
@@ -6401,7 +6576,7 @@ function dbParseRounds(text) {
             const ids = ['clr-cur', 'clr-all', 'clr-pl', 'clr-ph', 'clr-hi', 'clr-pado', 'clr-dbl', 'clr-rdn', 'clr-gl']; q('#clr-bk').checked = true;
             q('#clr-sel').onclick = () => ids.forEach(i => { q('#' + i).checked = true; }); q('#clr-none').onclick = () => ids.forEach(i => { q('#' + i).checked = false; });
             const KEEP = ['access'];
-            const GL = ['tname', 'balls', 'arcards', 'sponsors', 'scoretable', 'playoff', 'winners', 'weather', 'tv', 'tournTheme', 'stinger', 'seq', 'rules', 'rkmove', 'reactions', 'rdstand', 'ranking', 'qr', 'prate', 'nextmatches', 'miniboard', 'introCard', 'groups', 'gametimer', 'float', 'credits', 'courtinfo', 'cornerBanner', 'breakCfg', 'bars', 'autoSched', 'watch', 'teamRanking', 'matchIntro', 'tvled', 'epilogue'];
+            const GL = ['tname', 'balls', 'arcards', 'ytsub', 'squad', 'sponsors', 'scoretable', 'playoff', 'winners', 'weather', 'tv', 'tournTheme', 'stinger', 'seq', 'rules', 'rkmove', 'reactions', 'rdstand', 'ranking', 'qr', 'prate', 'nextmatches', 'miniboard', 'introCard', 'groups', 'gametimer', 'float', 'credits', 'courtinfo', 'cornerBanner', 'breakCfg', 'bars', 'autoSched', 'watch', 'teamRanking', 'matchIntro', 'tvled', 'epilogue'];
             const tryGet = async p => { try { return { ok: true, v: (await get(ref(db, p))).val() }; } catch (e) { return { ok: false, v: undefined }; } };
             // список шляхів (без читання всього кореня — на ньому у правилах може бути заборонено читання)
             async function collect() {
@@ -6748,7 +6923,7 @@ function dbParseRounds(text) {
             setInterval(() => { try { tick(); } catch (e) {} }, 400);
             fit();
             // --- універсальна фіолетова кнопка ПЕРЕГЛЯД для всіх таблиць ---
-            const PV = { cr: 'cr-on', rl: 'rl-on', rm: 'rkm-on', ci: 'cib-on', tn: 'tnb-on', wn: 'wnb-on', pr: 'prb-on', promo: 'promo-btn-show', sc: 'scb-on', mt: 'mtb-on', poU: 'po-btn-upper', poL: 'po-btn-lower', groups: 'gr-btn-show', introCard: 'ic-btn-show', teamRanking: 'btn-rk-toggle', matchIntro: 'btn-mi-toggle', gt: 'gtb-on', pb: 'pbb-on', mr: 'mrb-on', db: 'dbc-on', ar: 'arc-on' };
+            const PV = { cr: 'cr-on', rl: 'rl-on', rm: 'rkm-on', ci: 'cib-on', tn: 'tnb-on', wn: 'wnb-on', pr: 'prb-on', promo: 'promo-btn-show', sc: 'scb-on', mt: 'mtb-on', poU: 'po-btn-upper', poL: 'po-btn-lower', groups: 'gr-btn-show', introCard: 'ic-btn-show', teamRanking: 'btn-rk-toggle', matchIntro: 'btn-mi-toggle', gt: 'gtb-on', pb: 'pbb-on', mr: 'mrb-on', db: 'dbc-on', ar: 'arc-on', ys: 'ysc-on', sq: 'sqc-on' };
             const pvOn = {};
             function send(k) { try { if (fr.contentWindow) fr.contentWindow.postMessage({ type: 'pvAny', key: k, on: !!pvOn[k] }, '*'); } catch (e) {} }
             function ui(k, b) { b.style.outline = pvOn[k] ? '3px solid #fff' : 'none'; b.innerText = pvOn[k] ? '👁 ПЕРЕГЛЯД ✓' : '👁 ПЕРЕГЛЯД'; }
@@ -7560,13 +7735,15 @@ rng('radius', 'Скруглення кутів', 0, 60, 1) +
                 balls: Object.assign({ name: '🎾 М’ячі турніру (усі корти)' }, EXP('blb-on', 'blb-off')),
                 dropball: Object.assign({ name: '🎾 DropBall (усі корти)' }, EXP('dbc-on', 'dbc-off')),
                 arcards: Object.assign({ name: '🧍 AR-картки гравців (усі корти)' }, EXP('arc-on', 'arc-off')),
+                ytsub: Object.assign({ name: '▶️ YouTube Підписатися (усі корти)' }, EXP('ysc-on', 'ysc-off')),
+                squad: Object.assign({ name: '🏆 Збірна (усі корти)' }, EXP('sqc-on', 'sqc-off')),
                 winners: Object.assign({ name: '🏅 Переможці (усі корти)' }, EXP('wnb-on', 'wnb-off')),
                 prate: Object.assign({ name: '⚡ Рейтинг гравців PADO (усі корти)' }, EXP('prb-on', 'prb-off')),
                 weather: Object.assign({ name: '⛅ Погода (усі корти)' }, EXP('wxb-on', 'wxb-off')),
                 sponsorLogos: (() => { const o = ALL('sp', s => s.showSponsorLogos); const f = o.set; o.set = function(w) { try { if (w && S().sponsorLogoDisplayMode === 'all' && window.updateSponsorLogoMode) window.updateSponsorLogoMode('carousel'); } catch (e) {} f.call(o, w); }; o.name = '🤝 Логотипи спонсорів — карусель (усі корти)'; return o; })(),
                 credits: Object.assign({ name: '🎞 Титри турніру (усі корти)' }, EXP('cr-on', 'cr-off'))
             };
-            const ORDER = ['icard', 'crew', 'rules', 'rank', 'rkm', 'sc', 'mt', 'spcard', 'groups', 'poU', 'poL', 'intro', 'tname', 'balls', 'dropball', 'arcards', 'winners', 'prate', 'weather', 'sponsorLogos', 'credits'];
+            const ORDER = ['icard', 'crew', 'rules', 'rank', 'rkm', 'sc', 'mt', 'spcard', 'groups', 'poU', 'poL', 'intro', 'tname', 'balls', 'dropball', 'arcards', 'ytsub', 'squad', 'winners', 'prate', 'weather', 'sponsorLogos', 'credits'];
             const DEFD = () => ({ gap: 3, loop: true, items: ORDER.map(id => ({ id: id, on: false, dur: (id === 'rank' || id === 'rkm' || id === 'sc') ? 20 : (id === 'mt' ? 10 : (id === 'credits' ? 60 : 7)) })) });
             const norm = v => {
                 const base = DEFD(); if (!v || typeof v !== 'object') return base;
