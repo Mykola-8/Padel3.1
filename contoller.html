@@ -5917,8 +5917,8 @@ function dbParseRounds(text) {
             card.querySelectorAll('[data-up]').forEach(el => el.addEventListener('change', async () => { const f = el.files && el.files[0]; if (!f) return; try { slot(+el.dataset.up).photo = await shrink(f, 900); fill(); save(true); } catch (e) { st(false, 'не вдалося прочитати фото'); } el.value = ''; }));
             card.querySelectorAll('[data-lg]').forEach(el => el.addEventListener('change', async () => { const f = el.files && el.files[0]; if (!f) return; try { d[el.dataset.lg] = await shrink(f, 500); fill(); save(true); } catch (e) { st(false, 'не вдалося прочитати лого'); } el.value = ''; }));
             card.querySelectorAll('[data-lgc]').forEach(b => b.onclick = () => { d[b.dataset.lgc] = ''; fill(); save(true); });
-            $('#sqc-on').onclick = () => quick({ show: true }); $('#sqc-off').onclick = () => { d.show = false; fill(); save(true); };
-            $('#sqc-replay').onclick = () => quick({ show: true });
+            $('#sqc-on').onclick = () => quick({ show: true, seq: false }); $('#sqc-off').onclick = () => { d.show = false; fill(); save(true); };
+            $('#sqc-replay').onclick = () => quick({ show: true, seq: false });
             const __unusedFill = () => {
                 try { const a = String(state.p1name || '').split(/\s*[\/&+\n]\s*/).filter(Boolean), b = String(state.p2name || '').split(/\s*[\/&+\n]\s*/).filter(Boolean), nm = [a[0], a[1], b[0], b[1]]; nm.forEach((n, i) => { if (n) slot(i).n = (window.__nameFix ? window.__nameFix(n) : n); }); fill(); save(true); st(true, 'гравців підставлено'); } catch (e) { st(false, 'немає імен матчу'); }
             };
@@ -5930,6 +5930,7 @@ function dbParseRounds(text) {
             const pick = () => { const v = gvv || cv; if (!v) { mirror(); return; } apply(v); };
             onValue(ref(db, 'padel/squad'), snap => { gvv = snap.val(); loaded = true; prim = !!gvv; pick(); }, () => { loaded = true; pick(); });
             onValue(ref(db, 'padel/courts/_squad'), snap => { cv = snap.val(); if (cv && !gvv) { loaded = true; pick(); } });
+            window.__sqCtl = { set(p) { Object.assign(d, p); fill(); save(true); }, get() { return d; } };
             window.__sqReset = () => { gvv = null; cv = null; prim = false; d = JSON.parse(JSON.stringify(DEF)); dirty = 0; fill(); };
             setTimeout(() => { loaded = true; }, 3000);
         })();
@@ -6033,8 +6034,8 @@ function dbParseRounds(text) {
             card.querySelectorAll('[data-up]').forEach(el => el.addEventListener('change', async () => { const f = el.files && el.files[0]; if (!f) return; try { slot(+el.dataset.up).photo = await shrink(f, 900); fill(); save(true); } catch (e) { st(false, 'не вдалося прочитати фото'); } el.value = ''; }));
             card.querySelectorAll('[data-lg]').forEach(el => el.addEventListener('change', async () => { const f = el.files && el.files[0]; if (!f) return; try { d[el.dataset.lg] = await shrink(f, 500); fill(); save(true); } catch (e) { st(false, 'не вдалося прочитати лого'); } el.value = ''; }));
             card.querySelectorAll('[data-lgc]').forEach(b => b.onclick = () => { d[b.dataset.lgc] = ''; fill(); save(true); });
-            $('#sqc2-on').onclick = () => quick({ show: true }); $('#sqc2-off').onclick = () => { d.show = false; fill(); save(true); };
-            $('#sqc2-replay').onclick = () => quick({ show: true });
+            $('#sqc2-on').onclick = () => quick({ show: true, seq: false }); $('#sqc2-off').onclick = () => { d.show = false; fill(); save(true); };
+            $('#sqc2-replay').onclick = () => quick({ show: true, seq: false });
             const __unusedFill = () => {
                 try { const a = String(state.p1name || '').split(/\s*[\/&+\n]\s*/).filter(Boolean), b = String(state.p2name || '').split(/\s*[\/&+\n]\s*/).filter(Boolean), nm = [a[0], a[1], b[0], b[1]]; nm.forEach((n, i) => { if (n) slot(i).n = (window.__nameFix ? window.__nameFix(n) : n); }); fill(); save(true); st(true, 'гравців підставлено'); } catch (e) { st(false, 'немає імен матчу'); }
             };
@@ -6046,8 +6047,34 @@ function dbParseRounds(text) {
             const pick = () => { const v = gvv || cv; if (!v) { mirror(); return; } apply(v); };
             onValue(ref(db, 'padel/squad2'), snap => { gvv = snap.val(); loaded = true; prim = !!gvv; pick(); }, () => { loaded = true; pick(); });
             onValue(ref(db, 'padel/courts/_squad2'), snap => { cv = snap.val(); if (cv && !gvv) { loaded = true; pick(); } });
+            window.__sq2Ctl = { set(p) { Object.assign(d, p); fill(); save(true); }, get() { return d; } };
             window.__sq2Reset = () => { gvv = null; cv = null; prim = false; d = JSON.parse(JSON.stringify(DEF)); dirty = 0; fill(); };
             setTimeout(() => { loaded = true; }, 3000);
+        })();
+
+        // ===== ЗБІРНІ: один блок для «Збірна 1» і «Збірна 2» + послідовність показу =====
+        (function sqsInit() {
+            const tab = document.getElementById('tab-tournament'), c1 = document.getElementById('sq-card'), c2 = document.getElementById('sq2-card'), h1 = document.getElementById('sq-head'), h2 = document.getElementById('sq2-head'); if (!tab || !c1 || !c2) return;
+            const card = document.createElement('div'); card.id = 'sqs-card'; card.className = 'card'; card.style.cssText = 'display:none; flex-direction:column; gap:10px;';
+            const head = document.createElement('button'); head.type = 'button'; head.className = 'tcol-head'; head.id = 'sqs-head'; head.innerHTML = '<span>🏆 Збірні 1 і 2 (картки, пари, послідовність)</span><span class="tcol-arrow">▸</span>';
+            head.onclick = () => { const o = card.style.display === 'none'; card.style.display = o ? 'flex' : 'none'; head.classList.toggle('open', o); };
+            h1 && h1.remove(); h2 && h2.remove();
+            tab.appendChild(head); tab.appendChild(card);
+            const inp = 'width:70px; padding:6px; border-radius:6px; border:1px solid #444; background:#222; color:#fff; box-sizing:border-box;';
+            const F = [['A', 'count', 'Збірна 1: кількість карток (4–15)', 6, 4, 15], ['B', 'count', 'Збірна 2: кількість карток (4–15)', 6, 4, 15], ['A', 'seqAll', 'Збірна 1: показ усіх учасників, с', 8, 0, 60], ['A', 'seqPair', 'Збірна 1: складання карток у пари (команди), с', 8, 2, 60], ['A', 'seqGap', 'Пауза перед Збірною 2, с', 2, 0, 30], ['B', 'seqAll', 'Збірна 2: показ усіх учасників, с (0 = одразу пари)', 0, 0, 60], ['B', 'seqPair', 'Збірна 2: складання карток у пари, с', 8, 2, 60], ['B', 'seqHold', 'Збірна 2: тримати після пар, с', 4, 0, 60], ['A', 'pairMove', 'Збірна 1: тривалість руху карток у пари, с (0 = авто)', 0, 0, 10], ['A', 'pairStg', 'Збірна 1: затримка між парами (каскад), мс (0 = авто)', 0, 0, 3000], ['A', 'capDelay', 'Збірна 1: коли з’являються підписи під парами, с (0 = авто)', 0, 0, 30], ['A', 'capStag', 'Збірна 1: інтервал між підписами, мс (0 = авто)', 0, 0, 3000], ['A', 'capFade', 'Збірна 1: плавність появи підпису, с', 0.6, 0.05, 5], ['A', 'capSize', 'Збірна 1: розмір шрифту підписів, px', 30, 12, 90], ['B', 'pairMove', 'Збірна 2: тривалість руху карток у пари, с (0 = авто)', 0, 0, 10], ['B', 'pairStg', 'Збірна 2: затримка між парами (каскад), мс (0 = авто)', 0, 0, 3000], ['B', 'capDelay', 'Збірна 2: коли з’являються підписи під парами, с (0 = авто)', 0, 0, 30], ['B', 'capStag', 'Збірна 2: інтервал між підписами, мс (0 = авто)', 0, 0, 3000], ['B', 'capFade', 'Збірна 2: плавність появи підпису, с', 0.6, 0.05, 5], ['B', 'capSize', 'Збірна 2: розмір шрифту підписів, px', 30, 12, 90]];
+            card.innerHTML = '<div style="font-size:11px; color:#9bd;">Послідовність: усі учасники Збірної 1 → картки збираються в пари (команди) → пауза → Збірна 2 (за налаштуваннями нижче). Окремі налаштування кожної збірної (вигляд, лого, гравці) — у розділах нижче.</div>' +
+                F.map((f, i) => '<div class="row" style="align-items:center; gap:8px;"><span style="font-size:11px; color:#ccc; flex:1;">' + f[2] + '</span><input type="number" data-f="' + i + '" min="' + f[4] + '" max="' + f[5] + '" style="' + inp + '"></div>').join('') +
+                '<label style="font-size:11px; color:#ccc; display:flex; align-items:center; gap:6px;"><input type="checkbox" id="sqs-next"> Після Збірної 1 автоматично показати Збірну 2</label>' +
+                '<div style="display:flex; gap:8px;"><button class="btn btn-green" id="sqs-run" style="flex:2; padding:12px; font-weight:800;">▶ ЗАПУСТИТИ ПОСЛІДОВНІСТЬ</button><button class="btn btn-red" id="sqs-stop" style="flex:1; padding:12px; font-weight:800;">■ СТОП</button></div><div id="sqs-st" style="font-size:11px; color:#7c7;"></div>';
+            const mk = (title, el) => { const dt = document.createElement('details'); dt.style.cssText = 'background:#161616; border-radius:8px; padding:6px 8px;'; const sm = document.createElement('summary'); sm.style.cssText = 'font-size:12px; font-weight:800; cursor:pointer; color:#e0b878;'; sm.textContent = title; dt.appendChild(sm); el.style.display = 'flex'; el.style.marginTop = '6px'; dt.appendChild(el); return dt; };
+            card.appendChild(mk('🏆 Збірна 1 — гравці, вигляд, лого', c1)); card.appendChild(mk('🏆 Збірна 2 — гравці, вигляд, лого', c2));
+            const ctl = k => k === 'A' ? window.__sqCtl : window.__sq2Ctl;
+            const refresh = () => { F.forEach((f, i) => { const el = card.querySelector('[data-f="' + i + '"]'); if (!el || document.activeElement === el) return; const cc = ctl(f[0]); if (!cc) return; const v = cc.get()[f[1]]; el.value = (v === undefined || v === '') ? f[3] : v; }); const nx = card.querySelector('#sqs-next'); if (nx && window.__sqCtl && document.activeElement !== nx) nx.checked = window.__sqCtl.get().seqNext !== false; };
+            card.querySelectorAll('[data-f]').forEach(el => el.addEventListener('change', () => { const f = F[+el.dataset.f], cc = ctl(f[0]); if (!cc) return; let v = parseFloat(el.value); if (!isFinite(v)) v = f[3]; v = Math.max(f[4], Math.min(f[5], v)); cc.set({ [f[1]]: v }); }));
+            card.querySelector('#sqs-next').addEventListener('change', e => { window.__sqCtl && window.__sqCtl.set({ seqNext: e.target.checked }); });
+            card.querySelector('#sqs-run').onclick = () => { const st = card.querySelector('#sqs-st'); F.forEach((f, i) => { const el = card.querySelector('[data-f="' + i + '"]'), cc = ctl(f[0]); if (el && cc) { let v = parseFloat(el.value); if (isFinite(v)) cc.get()[f[1]] = v; } }); window.__sq2Ctl && window.__sq2Ctl.set({ show: false, seq: false }); window.__sqCtl && window.__sqCtl.set({ show: true, ts: Date.now(), seq: true }); st.textContent = 'Запущено ' + new Date().toLocaleTimeString(); };
+            card.querySelector('#sqs-stop').onclick = () => { window.__sqCtl && window.__sqCtl.set({ show: false, seq: false }); window.__sq2Ctl && window.__sq2Ctl.set({ show: false, seq: false }); card.querySelector('#sqs-st').textContent = 'Зупинено'; };
+            setInterval(refresh, 1000); setTimeout(refresh, 300);
         })();
 
         // порядок у вкладці «Турнір»: Рейтинг PADO — над Таблицею рахунків; DropBall — під Результатами матчів PADO
@@ -6088,7 +6115,7 @@ function dbParseRounds(text) {
                         }
                     }
                 } catch (e) { console.error(e); }
-                try { const ah = document.getElementById('ar-head'), ac = document.getElementById('ar-card'), yh = document.getElementById('ys-head'), yc = document.getElementById('ys-card'), anc = document.getElementById('grp-rdn') || document.getElementById('db-card'); if (ah && ac && anc && ah.previousElementSibling !== anc) { anc.after(ah); ah.after(ac); } if (yh && yc && ac && yh.previousElementSibling !== ac) { ac.after(yh); yh.after(yc); } const qh = document.getElementById('sq-head'), qc = document.getElementById('sq-card'); if (qh && qc && yc && qh.previousElementSibling !== yc) { yc.after(qh); qh.after(qc); } const q2h = document.getElementById('sq2-head'), q2c = document.getElementById('sq2-card'); if (q2h && q2c && qc && q2h.previousElementSibling !== qc) { qc.after(q2h); q2h.after(q2c); } } catch (e) { }
+                try { const ah = document.getElementById('ar-head'), ac = document.getElementById('ar-card'), yh = document.getElementById('ys-head'), yc = document.getElementById('ys-card'), anc = document.getElementById('grp-rdn') || document.getElementById('db-card'); if (ah && ac && anc && ah.previousElementSibling !== anc) { anc.after(ah); ah.after(ac); } if (yh && yc && ac && yh.previousElementSibling !== ac) { ac.after(yh); yh.after(yc); } const sh0 = document.getElementById('sqs-head'), sc0 = document.getElementById('sqs-card'); if (sh0 && sc0 && yc && sh0.previousElementSibling !== yc) { yc.after(sh0); sh0.after(sc0); } } catch (e) { }
                 if (++n > 120) clearInterval(t);
             }, 250);
         })();
@@ -6764,12 +6791,17 @@ function dbParseRounds(text) {
         // ===== НАСТУПНІ МАТЧІ (padel/nextmatches) =====
         (function mtInit() {
             const tab = document.getElementById('tab-tournament'); if (!tab) return;
-            const DEF = { show: false, court: 'all', title: 'ЧОЛОВІЧИЙ ФІНАЛ', logo: '', logoSize: 150, courtWord: 'КОРТ', anim: 'slide', stagger: 0.25, autoHide: 0, maxRows: 6, scale: 100, width: 100, textSize: 100, x: 50, y: 50, bgOpacity: 0, pillOpacity: 100, bg1: '#0b1226', bg2: '#101c3d', pillBg: '#ffffff', pillText: '#1a1a3a', accent: '#ff7a1a', textColor: '#ffffff', titleColor: '#ffffff', midColor: '#ffffff', capColor: '#ffffff', matches: [] };
+            const DEF = { show: false, court: 'all', title: 'ЧОЛОВІЧИЙ ФІНАЛ', logo: '', logoSize: 150, courtWord: 'КОРТ', theme: 'classic', boardIn: 'scale', fx: 'none', midFx: 'none', replay: 0, anim: 'slide', stagger: 0.25, autoHide: 0, maxRows: 6, scale: 100, width: 100, textSize: 100, x: 50, y: 50, bgOpacity: 0, pillOpacity: 100, bg1: '#0b1226', bg2: '#101c3d', pillBg: '#ffffff', pillText: '#1a1a3a', accent: '#ff7a1a', textColor: '#ffffff', titleColor: '#ffffff', midColor: '#ffffff', capColor: '#ffffff', matches: [] };
             const COURTS = [['all', 'Усі корти']].concat(Array.from({ length: 10 }, (_, i) => [String(i + 1), 'Корт ' + (i + 1)]));
             const F = [
                 { k: 'court', l: 'Показувати на', t: 'sel', o: COURTS }, { k: 'title', l: 'Заголовок (стадія / назва турніру)', t: 'txt' }, { k: 'logo', l: 'Лого над заголовком (URL, необов’язково)', t: 'txt' }, { k: 'logoSize', l: 'Розмір лого', t: 'rng', min: 30, max: 400, u: 'px' },
                 { k: 'courtWord', l: 'Слово перед номером корту (КОРТ / COURT)', t: 'txt' },
-                { k: 'anim', l: 'Анімація', t: 'sel', o: [['slide', 'Команди в’їжджають з боків по черзі'], ['fade', 'Проявляються по черзі'], ['none', 'Без анімації']] },
+                { k: 'theme', l: '🎨 Тема табла (крім «Класичної» — кольори беруться з теми)', t: 'sel', o: [['classic', 'Класична (свої кольори нижче)'], ['neon', '💠 Неон'], ['gold', '🥇 Золото (преміум)'], ['glass', '🪟 Скло'], ['poster', '🎬 Афіша (яскрава)'], ['ice', '🧊 Лід (світла)'], ['fire', '🔥 Вогонь'], ['noir', '🖤 Ноар (ч/б)'], ['sunset', '🌇 Захід сонця'], ['court', '🎾 Корт (зелена)']] },
+                { k: 'boardIn', l: '🎞 Вхід/вихід табла', t: 'sel', o: [['scale', 'Плавне наближення'], ['up', 'Знизу вгору'], ['down', 'Зверху вниз'], ['left', 'Зліва'], ['right', 'Справа'], ['zoom', 'Збільшення з центру'], ['flip', '3D-перекидання'], ['spin', 'Обертання'], ['curtain', 'Завіса (з центру в боки)'], ['blur', 'З розмиття'], ['drop', 'Падіння з відскоком']] },
+                { k: 'anim', l: '▶ Анімація матчів (рядків)', t: 'sel', o: [['slide', 'Команди в’їжджають з боків по черзі'], ['fade', 'Проявляються по черзі'], ['zoom', 'Збільшення з відскоком'], ['stamp', 'Штамп (великий → на місце)'], ['drop', 'Падіння зверху'], ['rise', 'Підйом знизу'], ['flip', '3D-перекидання'], ['wipe', 'Прорисовка зліва направо'], ['blur', 'З розмиття'], ['split', 'Розліт із центру'], ['none', 'Без анімації']] },
+                { k: 'fx', l: '✨ Ефект на таблі (афіша)', t: 'sel', o: [['none', 'Немає'], ['shine', 'Блиск, що пробігає'], ['lines', 'Рухомі смуги'], ['glow', 'Пульсуюче світіння'], ['spot', 'Прожектор']] },
+                { k: 'midFx', l: '⚡ Ефект тексту в центрі (VS)', t: 'sel', o: [['none', 'Немає'], ['pulse', 'Пульс'], ['glow', 'Світіння'], ['swing', 'Погойдування']] },
+                { k: 'replay', l: 'Повторювати анімацію рядків кожні N сек (0 = ні)', t: 'num', step: 1 },
                 { k: 'stagger', l: 'Затримка між матчами (сек)', t: 'num', step: 0.05 }, { k: 'autoHide', l: 'Сховати автоматично через (сек, 0 = вручну)', t: 'num', step: 1 }, { k: 'maxRows', l: 'Скільки матчів показувати', t: 'num', step: 1 },
                 { k: 'scale', l: 'Масштаб табла', t: 'rng', min: 30, max: 200, u: '%' }, { k: 'width', l: 'Ширина табла', t: 'rng', min: 40, max: 160, u: '%' }, { k: 'textSize', l: 'Розмір тексту', t: 'rng', min: 50, max: 220, u: '%' },
                 { k: 'x', l: 'Позиція по горизонталі', t: 'rng', min: 0, max: 100, u: '%' }, { k: 'y', l: 'Позиція по вертикалі', t: 'rng', min: 0, max: 100, u: '%' },
