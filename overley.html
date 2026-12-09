@@ -1662,6 +1662,52 @@
 
 
 
+
+        /* ===== ВСТУПНЕ ТАБЛО ЗБІРНИХ (padel/squadintro) ===== */
+        .si-wrap { position: fixed; left: 50%; top: 50%; width: 1920px; height: 1080px; transform-origin: center center; z-index: 10005; pointer-events: none; visibility: hidden; overflow: hidden; font-family: var(--si-font, Montserrat, Arial, sans-serif); }
+        .si-wrap * { font-family: inherit; box-sizing: border-box; }
+        .si-wrap.on { visibility: visible; }
+        .si-bg { position: absolute; inset: -4%; background: linear-gradient(135deg, var(--si-bg1, #02024a), var(--si-bg2, #1b0a5a)); opacity: 0; transition: opacity var(--si-spd, .9s) ease; }
+        .si-wrap.on:not(.leaving) .si-bg { opacity: var(--si-bgo, 1); }
+        .si-stage { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: var(--si-tx, #fff); transition: transform var(--si-spd, .9s) cubic-bezier(.2,.85,.25,1), opacity var(--si-spd, .9s) ease, filter var(--si-spd, .9s) ease, clip-path var(--si-spd, .9s) ease; }
+        .si-stage.fx-fade { opacity: 0; } .si-stage.fx-zoom { opacity: 0; transform: scale(.3); } .si-stage.fx-zoomout { opacity: 0; transform: scale(2); }
+        .si-stage.fx-up { transform: translateY(110%); } .si-stage.fx-down { transform: translateY(-110%); } .si-stage.fx-left { transform: translateX(-110%); } .si-stage.fx-right { transform: translateX(110%); }
+        .si-stage.fx-flip { opacity: 0; transform: perspective(1400px) rotateX(85deg); } .si-stage.fx-curtain { clip-path: inset(0 50% 0 50%); } .si-stage.fx-blur { opacity: 0; filter: blur(30px); transform: scale(1.15); }
+        .si-stage.fx-drop { opacity: 0; transform: translateY(-120%); transition-timing-function: cubic-bezier(.34,1.45,.55,1); } .si-stage.fx-spin { opacity: 0; transform: rotate(-25deg) scale(.2); }
+        .si-inner { display: flex; flex-direction: column; align-items: center; gap: 22px; text-align: center; transform: scale(var(--si-sc, 1)); max-width: 1760px; }
+        .si-logo { height: calc(200px * var(--si-s-logo, 1)); max-width: 700px; object-fit: contain; filter: drop-shadow(0 8px 24px rgba(0,0,0,.45)); }
+        .si-title { font-size: calc(90px * var(--si-s-title, 1)); font-weight: 900; text-transform: uppercase; letter-spacing: 3px; line-height: 1.05; text-shadow: 0 4px 22px rgba(0,0,0,.4); }
+        .si-sub { font-size: calc(40px * var(--si-s-sub, 1)); font-weight: 600; letter-spacing: 6px; text-transform: uppercase; opacity: .9; color: var(--si-acc, #ff6a3d); }
+        .si-teams { display: flex; align-items: center; justify-content: center; gap: 50px; padding: 20px 50px; border-radius: 26px; background: var(--si-panel, rgba(8,10,40,.6)); }
+        .si-t { display: flex; align-items: center; gap: 22px; font-size: calc(60px * var(--si-s-teams, 1)); font-weight: 900; text-transform: uppercase; }
+        .si-t img { height: calc(120px * var(--si-s-teams, 1)); width: calc(120px * var(--si-s-teams, 1)); object-fit: contain; }
+        .si-vs { font-size: calc(54px * var(--si-s-teams, 1)); font-weight: 900; color: var(--si-acc, #ff6a3d); }
+        .si-cd { font-size: calc(150px * var(--si-s-count, 1)); font-weight: 900; line-height: 1; font-variant-numeric: tabular-nums; letter-spacing: 4px; text-shadow: 0 6px 28px rgba(0,0,0,.45); }
+        .si-cd.soon { color: #ff4040; animation: siBeat 1s ease-in-out infinite; }
+        @keyframes siBeat { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.08); } }
+        .si-cdl { font-size: calc(30px * var(--si-s-count, 1)); letter-spacing: 8px; text-transform: uppercase; opacity: .85; margin-bottom: -10px; }
+        .si-txt { font-size: calc(36px * var(--si-s-text, 1)); font-weight: 600; opacity: .92; max-width: 1400px; line-height: 1.3; }
+        .si-ptc { position: absolute; inset: 0; overflow: hidden; pointer-events: none; opacity: 0; }
+        .si-wrap.amb-particles .si-ptc { opacity: 1; } .si-ptc i { position: absolute; bottom: -30px; width: 10px; height: 10px; border-radius: 50%; background: var(--si-acc, #ff6a3d); opacity: .7; animation: siUp linear infinite; }
+        @keyframes siUp { to { transform: translateY(-1200px) translateX(40px); opacity: 0; } }
+        .si-wrap.amb-float .si-inner > * { animation: siFloat 4s ease-in-out infinite; } .si-wrap.amb-float .si-inner > *:nth-child(2n) { animation-delay: -1.3s; } .si-wrap.amb-float .si-inner > *:nth-child(3n) { animation-delay: -2.4s; }
+        @keyframes siFloat { 0%, 100% { translate: 0 0; } 50% { translate: 0 -14px; } }
+        .si-wrap.amb-pulse .si-logo, .si-wrap.amb-pulse .si-title { animation: siPulse 2.2s ease-in-out infinite; } @keyframes siPulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.06); } }
+        .si-wrap.amb-spin .si-logo { animation: siSpin 7s linear infinite; } @keyframes siSpin { to { transform: rotateY(360deg); } }
+        .si-wrap.amb-glow .si-title, .si-wrap.amb-glow .si-cd { animation: siGlow 2s ease-in-out infinite; } @keyframes siGlow { 0%, 100% { text-shadow: 0 0 10px var(--si-acc, #ff6a3d); } 50% { text-shadow: 0 0 50px var(--si-acc, #ff6a3d), 0 0 90px var(--si-acc, #ff6a3d); } }
+        .si-wrap.amb-shine .si-stage::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(110deg, transparent 40%, rgba(255,255,255,.18) 50%, transparent 60%); background-size: 300% 100%; animation: siShine 4s linear infinite; } @keyframes siShine { from { background-position: 160% 0; } to { background-position: -160% 0; } }
+        .si-wrap.amb-bg .si-bg { animation: siBg 8s ease-in-out infinite alternate; background-size: 200% 200%; } @keyframes siBg { from { background-position: 0% 0%; } to { background-position: 100% 100%; } }
+        .si-wrap.sit-fip { --si-bg1:#02024a; --si-bg2:#1b0a5a; --si-tx:#ffffff; --si-acc:#ff6a3d; --si-panel:rgba(8,10,40,.6); }
+        .si-wrap.sit-neon { --si-bg1:#05050f; --si-bg2:#12063a; --si-tx:#ffffff; --si-acc:#00f0ff; --si-panel:rgba(0,0,0,.5); }
+        .si-wrap.sit-gold { --si-bg1:#0e0b05; --si-bg2:#2d2008; --si-tx:#f5e6b8; --si-acc:#f5c542; --si-panel:rgba(0,0,0,.5); }
+        .si-wrap.sit-glass { --si-bg1:#1b3a6b; --si-bg2:#6a3a8c; --si-tx:#ffffff; --si-acc:#ffffff; --si-panel:rgba(255,255,255,.15); }
+        .si-wrap.sit-poster { --si-bg1:#ff3d00; --si-bg2:#a30f0f; --si-tx:#ffffff; --si-acc:#ffd600; --si-panel:rgba(0,0,0,.3); }
+        .si-wrap.sit-ice { --si-bg1:#eaf6ff; --si-bg2:#9fd3ff; --si-tx:#0a2540; --si-acc:#0091ff; --si-panel:rgba(255,255,255,.7); }
+        .si-wrap.sit-fire { --si-bg1:#1a0500; --si-bg2:#6a1700; --si-tx:#fff3e0; --si-acc:#ff9100; --si-panel:rgba(0,0,0,.45); }
+        .si-wrap.sit-noir { --si-bg1:#000000; --si-bg2:#1c1c1c; --si-tx:#ffffff; --si-acc:#ffffff; --si-panel:rgba(255,255,255,.08); }
+        .si-wrap.sit-sunset { --si-bg1:#2b0a4d; --si-bg2:#ff5e62; --si-tx:#ffffff; --si-acc:#ffd166; --si-panel:rgba(60,0,60,.4); }
+        .si-wrap.sit-court { --si-bg1:#04251a; --si-bg2:#0b5d3b; --si-tx:#ffffff; --si-acc:#b6ff3a; --si-panel:rgba(0,0,0,.35); }
+        .si-wrap.sit-poster .si-title { -webkit-text-stroke: 3px #111; text-shadow: 6px 6px 0 #111; } .si-wrap.sit-gold .si-title { background: linear-gradient(180deg,#fff2b0,#d4a017); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; } .si-wrap.sit-neon .si-title, .si-wrap.sit-neon .si-cd { text-shadow: 0 0 24px #00f0ff; } .si-wrap.sit-noir .si-title { letter-spacing: 14px; font-weight: 300; }
         /* ===== ЛІГА ЗБІРНИХ: сітка (padel/squadleague) ===== */
         .sl-wrap { position: fixed; left: 50%; top: 50%; width: 1920px; height: 1080px; transform-origin: center center; z-index: 10003; pointer-events: none; opacity: 0; visibility: hidden; transition: opacity .6s ease, visibility 0s linear .6s; font-family: var(--sl-font, Montserrat, Arial, sans-serif); }
         .sl-wrap * { font-family: inherit; box-sizing: border-box; }
@@ -3510,6 +3556,7 @@
         <div class="mb-midcol"><div class="mb-mid" id="mb-mid">VS</div><div class="mb-sets" id="mb-sets">0 - 0</div></div>
         <div class="mb-side b"><div class="mb-card"><div class="mb-lg" id="mb-lgb"></div><i class="mb-srv" id="mb-srb">🎾</i><span class="mb-pt" id="mb-pb">0</span></div><div class="mb-g" id="mb-gb">0</div></div>
     </div><div class="mb-plate" id="mb-plate"></div></div></div>
+    <div class="si-wrap" id="si-wrap"><div class="si-bg"></div><div class="si-ptc" id="si-ptc"></div><div class="si-stage" id="si-stage"></div></div>
     <div class="sl-wrap" id="sl-wrap"><div class="sl-bg"></div><div class="sl-stage" id="sl-stage"></div></div>
     <div class="sr-wrap" id="sr-wrap"><div class="sr-board" id="sr-board"></div></div>
     <div class="mt-wrap" id="mt-wrap"><div class="mt-board" id="mt-board"><img class="mt-logo" id="mt-logo" alt="" style="display:none"><div class="mt-title" id="mt-title"></div><div id="mt-list"></div></div></div>
@@ -6063,6 +6110,67 @@
         })();
 
 
+
+
+        // ===== ВСТУПНЕ ТАБЛО ЗБІРНИХ (padel/squadintro) =====
+        const SI = (function () {
+            const wrap = document.getElementById('si-wrap'), stage = document.getElementById('si-stage'), ptc = document.getElementById('si-ptc'); if (!wrap) return {};
+            const courtNum = parseInt((String(databasePath).match(/court_(\d+)/) || [0, 1])[1]) || 1;
+            let cfg = {}, gcfg = null, ccfg = null, running = false, lastTs = 0, endT = null, outT = null, sig = '', cdI = null, zeroAt = 0;
+            const g = (v, d) => (v === undefined || v === null || v === '') ? d : v;
+            const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+            const num = (v, d) => { const n = parseFloat(v); return isFinite(n) ? n : d; };
+            const FX = ['fade', 'zoom', 'zoomout', 'up', 'down', 'left', 'right', 'flip', 'curtain', 'blur', 'drop', 'spin'];
+            const fxOf = (v, d) => FX.indexOf(v) >= 0 ? v : d;
+            function look() {
+                const s = wrap.style, k = Math.min(window.innerWidth / 1920, window.innerHeight / 1080);
+                s.transform = 'translate(-50%, -50%) scale(' + k + ')'; s.setProperty('--si-sc', Math.max(30, Math.min(200, num(cfg.scale, 100))) / 100); s.setProperty('--si-bgo', Math.max(0, Math.min(100, num(cfg.bgOpacity, 100))) / 100);
+                s.setProperty('--si-spd', Math.max(0.2, Math.min(4, num(cfg.animSpeed, 0.9))) + 's');
+                const th = g(cfg.theme, 'fip'); Array.from(wrap.classList).forEach(cl => { if (/^(sit|amb)-/.test(cl)) wrap.classList.remove(cl); }); wrap.classList.add('sit-' + th); const am = g(cfg.ambient, 'none'); if (am !== 'none') wrap.classList.add('amb-' + am);
+                if (th === 'classic') { s.setProperty('--si-bg1', g(cfg.bg1, '#02024a')); s.setProperty('--si-bg2', g(cfg.bg2, '#1b0a5a')); s.setProperty('--si-acc', g(cfg.accent, '#ff6a3d')); s.setProperty('--si-tx', g(cfg.textColor, '#ffffff')); } else ['--si-bg1', '--si-bg2', '--si-acc', '--si-tx'].forEach(p => s.removeProperty(p));
+                const fn = g(cfg.font, ''); if (fn) s.setProperty('--si-font', fn); else s.removeProperty('--si-font');
+                [['logo', 'sLogo'], ['title', 'sTitle'], ['sub', 'sSub'], ['teams', 'sTeams'], ['count', 'sCount'], ['text', 'sText']].forEach(a => s.setProperty('--si-s-' + a[0], Math.max(30, Math.min(300, num(cfg[a[1]], 100))) / 100));
+            }
+            function fmt(ms) { const t = Math.max(0, Math.ceil(ms / 1000)), h = Math.floor(t / 3600), m = Math.floor(t % 3600 / 60), s = t % 60, p = n => String(n).padStart(2, '0'); return h > 0 ? h + ':' + p(m) + ':' + p(s) : p(m) + ':' + p(s); }
+            function tick() {
+                const el = stage.querySelector('.si-cd'); if (!el || !cfg.cdOn) return; const left = num(cfg.startAt, 0) - Date.now();
+                if (left > 0) { el.textContent = fmt(left); el.classList.toggle('soon', left <= 10000); zeroAt = 0; }
+                else { el.textContent = String(g(cfg.zeroText, 'ПОЧИНАЄМО!')); el.classList.remove('soon'); const hz = num(cfg.hideAfterZero, 0); if (hz > 0) { if (!zeroAt) zeroAt = Date.now(); if (Date.now() - zeroAt > hz * 1000) { zeroAt = 0; leave(); } } }
+            }
+            function build() {
+                look(); const logo = g(cfg.logo, ''), t1 = g(cfg.team1, ''), t2 = g(cfg.team2, '');
+                let h = '<div class="si-inner">' + (logo ? '<img class="si-logo" src="' + esc(logo) + '" alt="">' : '') + (g(cfg.title, '') ? '<div class="si-title">' + esc(cfg.title) + '</div>' : '') + (g(cfg.subtitle, '') ? '<div class="si-sub">' + esc(cfg.subtitle) + '</div>' : '');
+                if (t1 || t2 || g(cfg.logo1, '') || g(cfg.logo2, '')) h += '<div class="si-teams"><div class="si-t">' + (g(cfg.logo1, '') ? '<img src="' + esc(cfg.logo1) + '" alt="">' : '') + '<span>' + esc(t1) + '</span></div><div class="si-vs">' + esc(g(cfg.vs, 'VS')) + '</div><div class="si-t"><span>' + esc(t2) + '</span>' + (g(cfg.logo2, '') ? '<img src="' + esc(cfg.logo2) + '" alt="">' : '') + '</div></div>';
+                if (cfg.cdOn) h += (g(cfg.cdLabel, '') ? '<div class="si-cdl">' + esc(cfg.cdLabel) + '</div>' : '') + '<div class="si-cd">00:00</div>';
+                if (g(cfg.text, '')) h += '<div class="si-txt">' + esc(cfg.text).replace(/\n/g, '<br>') + '</div>';
+                stage.innerHTML = h + '</div>';
+                ptc.innerHTML = Array.from({ length: 26 }, (_, i) => '<i style="left:' + Math.round(Math.random() * 100) + '%; animation-duration:' + (6 + Math.random() * 8).toFixed(1) + 's; animation-delay:-' + (Math.random() * 10).toFixed(1) + 's; width:' + (6 + Math.random() * 12).toFixed(0) + 'px; height:' + (6 + Math.random() * 12).toFixed(0) + 'px;"></i>').join('');
+                clearInterval(cdI); tick(); cdI = setInterval(tick, 250);
+            }
+            function enter() {
+                clearTimeout(outT); clearTimeout(endT); wrap.classList.remove('leaving'); build();
+                const fx = fxOf(cfg.enter, 'zoom'); stage.style.transition = 'none'; FX.forEach(f => stage.classList.remove('fx-' + f)); stage.classList.add('fx-' + fx); void stage.offsetWidth; stage.style.transition = '';
+                wrap.classList.add('on'); void stage.offsetWidth; requestAnimationFrame(() => requestAnimationFrame(() => stage.classList.remove('fx-' + fx)));
+                running = true; const ah = num(cfg.autoHide, 0); if (ah > 0) endT = setTimeout(leave, ah * 1000);
+            }
+            function leave() {
+                if (!running) return; running = false; clearTimeout(endT); const fx = fxOf(g(cfg.exit, 'same') === 'same' ? cfg.enter : cfg.exit, 'zoom'), d = Math.max(0.2, Math.min(4, num(cfg.animSpeed, 0.9))) * 1000;
+                wrap.classList.add('leaving'); FX.forEach(f => stage.classList.remove('fx-' + f)); void stage.offsetWidth; stage.classList.add('fx-' + fx);
+                clearTimeout(outT); outT = setTimeout(() => { wrap.classList.remove('on', 'leaving'); clearInterval(cdI); }, d + 100);
+            }
+            const visibleNow = () => !!cfg.show && __ctOk(g(cfg.court, 'all'), courtNum);
+            function apply(c) {
+                cfg = window.__pvE('si', c) || {}; look();
+                const v = visibleNow(), ts = cfg.ts || 0;
+                if (v && (!running || ts !== lastTs)) { lastTs = ts; sig = JSON.stringify(cfg); enter(); }
+                else if (!v && running) leave();
+                else if (v && running) { const s2 = JSON.stringify(cfg); if (s2 !== sig) { sig = s2; build(); } }
+            }
+            onValue(ref(db, 'padel/squadintro'), s => { gcfg = s.val(); apply(gcfg || ccfg); }, () => { gcfg = null; }); window.__pvReg('si', () => apply(gcfg || ccfg));
+            onValue(ref(db, 'padel/courts/_squadintro'), s => { ccfg = s.val(); try { apply(gcfg || ccfg); } catch (e) {} }, () => { ccfg = null; });
+            window.addEventListener('resize', look);
+            return { apply };
+        })();
 
         // ===== ЛІГА ЗБІРНИХ: сітка 4–12 команд (padel/squadleague) =====
         window.__slBracket = function (cfg) {
