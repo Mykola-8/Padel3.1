@@ -1342,7 +1342,7 @@
         try { __fbOn(__fbRef(db, 'padel/courts/_cleared'), s => { const v = s.val() || {}; Object.keys(__CL).forEach(k => delete __CL[k]); Object.keys(v).forEach(k => { __CL[k] = Number(v[k]) || 1; }); __clSubs.forEach(x => { if (x.last) { try { x.cb(__filt(x.k, x.last)); } catch (e) {} } }); }, () => {}); } catch (e) {}
 
         // ===== КАРТИНКИ → STORAGE ПРИ ЗБЕРЕЖЕННІ: будь-яке велике фото (data:image) стискається (WebP ≤1000 px), вантажиться у Firebase Storage, у базу йде лише посилання =====
-        const __IMGMIN = 20000, __IMGMAP = new Map(); let __stor = null; try { __stor = getStorage(app); } catch (e) { }
+        const __IMGMIN = 12000, __storOff0 = 0, __IMGMAP = new Map(); let __stor = null; try { __stor = getStorage(app); } catch (e) { }
         const __IMGLS = 'imgUpMap'; let __imgLs = {}; try { __imgLs = JSON.parse(localStorage.getItem(__IMGLS) || '{}') || {}; } catch (e) { }
         const __h53 = (s) => { let h1 = 0xdeadbeef, h2 = 0x41c6ce57; for (let i = 0; i < s.length; i++) { const ch = s.charCodeAt(i); h1 = Math.imul(h1 ^ ch, 2654435761); h2 = Math.imul(h2 ^ ch, 1597334677); } h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909); h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909); return s.length.toString(36) + '_' + (4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(36); };
         const __isBig = s => typeof s === 'string' && s.length > __IMGMIN && s.startsWith('data:image/');
@@ -1358,26 +1358,54 @@
                 if (/svg|gif/.test(type)) blob = await (await fetch(du)).blob();
                 else {
                     const img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = du; });
-                    const k = Math.min(1, 1000 / Math.max(img.naturalWidth || 1, img.naturalHeight || 1)), cv = document.createElement('canvas');
+                    const k = Math.min(1, 720 / Math.max(img.naturalWidth || 1, img.naturalHeight || 1)), cv = document.createElement('canvas');
                     cv.width = Math.max(1, Math.round(img.naturalWidth * k)); cv.height = Math.max(1, Math.round(img.naturalHeight * k)); cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
-                    blob = await new Promise(r => cv.toBlob(r, 'image/webp', 0.82));
+                    blob = await new Promise(r => cv.toBlob(r, 'image/webp', 0.74));
                     if (!blob || blob.type !== 'image/webp') blob = await new Promise(r => cv.toBlob(r, type === 'image/jpeg' ? 'image/jpeg' : 'image/png', 0.82));
                 }
             } catch (e) { blob = null; }
             const small = blob && blob.size * 1.37 < du.length ? blob : null;   // стиснене менше за оригінал?
             try {
-                if (!__stor) throw new Error('no storage');
+                if (!__stor || Date.now() < (window.__storOff || 0)) throw new Error('no storage');
                 const up = blob || await (await fetch(du)).blob(), ext = (up.type.split('/')[1] || 'png').replace('jpeg', 'jpg').replace('+xml', '');
                 const r = await Promise.race([uploadBytes(sRef(__stor, 'media/img/' + key + '.' + ext), up, { contentType: up.type, cacheControl: 'public,max-age=31536000' }), new Promise((_, rj) => setTimeout(() => rj(new Error('timeout')), 15000))]);
                 const url = await getDownloadURL(r.ref); __imgLs[key] = url;
                 try { const ks = Object.keys(__imgLs); if (ks.length > 600) delete __imgLs[ks[0]]; localStorage.setItem(__IMGLS, JSON.stringify(__imgLs)); } catch (e) { }
                 return url;
             } catch (e) {
+                if (!/no storage/.test(String(e && e.message))) window.__storOff = Date.now() + 300000;   // Storage недоступний — 5 хв не чекаємо таймаутів
                 if (!__imgWarned) { __imgWarned = true; try { window.__say && window.__say('⚠️ Фото не вдалося завантажити у Storage (' + ((e && (e.code || e.message)) || e) + '). Збережено стисненим у базі. Перевірте Firebase → Storage → Rules: для media/** потрібен запис.'); } catch (e2) { } }
                 try { return small ? await __blobToUrl(small) : du; } catch (e3) { return du; }
             }
         }
         window.__imgUp = __imgUp;
+        // ===== АВТО-СТИСНЕННЯ ВСІХ ЗАВАНТАЖЕНЬ ЗОБРАЖЕНЬ: фото/лого зменшуються ще ДО обробки (вхід у будь-який <input type=file>) =====
+        (function () {
+            const MAXPX = 720, MINSKIP = 60000;
+            async function squeeze(file) {
+                try {
+                    if (!file || !/^image\//.test(file.type) || /svg|gif/.test(file.type)) return file;
+                    const bmp = await createImageBitmap(file), k = Math.min(1, MAXPX / Math.max(bmp.width, bmp.height));
+                    if (k === 1 && file.size < MINSKIP) { bmp.close && bmp.close(); return file; }
+                    const cv = document.createElement('canvas'); cv.width = Math.max(1, Math.round(bmp.width * k)); cv.height = Math.max(1, Math.round(bmp.height * k));
+                    cv.getContext('2d').drawImage(bmp, 0, 0, cv.width, cv.height); bmp.close && bmp.close();
+                    let blob = await new Promise(r => cv.toBlob(r, 'image/webp', 0.78));
+                    if (!blob || blob.type !== 'image/webp') blob = await new Promise(r => cv.toBlob(r, file.type === 'image/jpeg' ? 'image/jpeg' : 'image/png', 0.78));
+                    if (!blob || blob.size >= file.size) return file;
+                    return new File([blob], file.name.replace(/\.[^.]+$/, '') + (blob.type === 'image/webp' ? '.webp' : blob.type === 'image/jpeg' ? '.jpg' : '.png'), { type: blob.type, lastModified: Date.now() });
+                } catch (e) { return file; }
+            }
+            window.__squeezeImg = squeeze;
+            document.addEventListener('change', async ev => {
+                const t = ev.target; if (!t || t.tagName !== 'INPUT' || t.type !== 'file' || ev.__sq) return;
+                const acc = String(t.accept || ''); if (acc && !/image/i.test(acc)) return;
+                const fl = Array.from(t.files || []); if (!fl.some(f => /^image\//.test(f.type) && !/svg|gif/.test(f.type))) return;
+                ev.stopImmediatePropagation(); ev.preventDefault();
+                const out = []; for (const f of fl) out.push(await squeeze(f));   // по черзі — без навантаження на пристрій
+                try { const dt = new DataTransfer(); out.forEach(f => dt.items.add(f)); t.files = dt.files; } catch (e) { }
+                const ne = new Event('change', { bubbles: true }); ne.__sq = true; t.dispatchEvent(ne);
+            }, true);
+        })();
         // обгортка запису: пропускає як є, якщо великих картинок немає; інакше (спершу) замінює їх на посилання
         function __wr(v, doWrite) {
             const out = []; __scan(v, out); if (!out.length) return doWrite(v);
