@@ -6115,7 +6115,7 @@ function dbParseRounds(text) {
                         }
                     }
                 } catch (e) { console.error(e); }
-                try { const ah = document.getElementById('ar-head'), ac = document.getElementById('ar-card'), yh = document.getElementById('ys-head'), yc = document.getElementById('ys-card'), anc = document.getElementById('grp-rdn') || document.getElementById('db-card'); if (ah && ac && anc && ah.previousElementSibling !== anc) { anc.after(ah); ah.after(ac); } if (yh && yc && ac && yh.previousElementSibling !== ac) { ac.after(yh); yh.after(yc); } const sh0 = document.getElementById('sqs-head'), sc0 = document.getElementById('sqs-card'); if (sh0 && sc0 && yc && sh0.previousElementSibling !== yc) { yc.after(sh0); sh0.after(sc0); } const rc0 = document.getElementById('sr-card'), rh0 = rc0 && rc0.previousElementSibling; if (sc0 && rc0 && rh0 && rh0.classList.contains('tcol-head') && sc0.nextElementSibling !== rh0) { sc0.after(rh0); rh0.after(rc0); } } catch (e) { }
+                try { const ah = document.getElementById('ar-head'), ac = document.getElementById('ar-card'), yh = document.getElementById('ys-head'), yc = document.getElementById('ys-card'), anc = document.getElementById('grp-rdn') || document.getElementById('db-card'); if (ah && ac && anc && ah.previousElementSibling !== anc) { anc.after(ah); ah.after(ac); } if (yh && yc && ac && yh.previousElementSibling !== ac) { ac.after(yh); yh.after(yc); } const sh0 = document.getElementById('sqs-head'), sc0 = document.getElementById('sqs-card'); if (sh0 && sc0 && yc && sh0.previousElementSibling !== yc) { yc.after(sh0); sh0.after(sc0); } const rc0 = document.getElementById('sr-card'), rh0 = rc0 && rc0.previousElementSibling; if (sc0 && rc0 && rh0 && rh0.classList.contains('tcol-head') && sc0.nextElementSibling !== rh0) { sc0.after(rh0); rh0.after(rc0); } const lc0 = document.getElementById('sl-card'), lh0 = lc0 && lc0.previousElementSibling; if (rc0 && lc0 && lh0 && lh0.classList.contains('tcol-head') && rc0.nextElementSibling !== lh0) { rc0.after(lh0); lh0.after(lc0); } } catch (e) { }
                 if (++n > 120) clearInterval(t);
             }, 250);
         })();
@@ -6788,6 +6788,96 @@ function dbParseRounds(text) {
             };
         })();
 
+
+
+        // ===== ЛІГА ЗБІРНИХ: сітка (padel/squadleague) =====
+        (function slInit() {
+            const tab = document.getElementById('tab-tournament'); if (!tab) return;
+            const DEF = { show: false, court: 'all', title: 'ЛІГА ЗБІРНИХ', logo: '', cardLogo: '', champWord: 'ЧЕМПІОН', n: 8, teams: [], res: {}, theme: 'fip', font: '', sTitle: 100, sName: 100, sScore: 100, sCard: 100, scale: 100, stagger: 0.45, autoHide: 0, bgOpacity: 100, bg1: '#02024a', bg2: '#1b0a5a', accent: '#ff6a3d' };
+            let d = JSON.parse(JSON.stringify(DEF)), timer, loaded = false, dirty = 0;
+            const inp = 'padding:6px; border-radius:6px; border:1px solid #444; background:#222; color:#fff; box-sizing:border-box; min-width:0;';
+            const card = document.createElement('div'); card.id = 'sl-card'; card.dataset.tt = '🏅 Ліга збірних — сітка (4–12 команд)'; card.className = 'card'; card.style.cssText = 'display:flex; flex-direction:column; gap:8px;';
+            const anchor = document.getElementById('sr-card') || document.getElementById('sqs-card'); if (anchor && anchor.parentNode === tab) anchor.after(card); else tab.appendChild(card);
+            const NUM = [['stagger', 'Затримка між раундами, с', 0, 2, 0.05], ['autoHide', 'Сховати автоматично через, с (0 = вручну)', 0, 600, 1], ['scale', 'Масштаб, %', 40, 150, 1], ['bgOpacity', 'Непрозорість фону, %', 0, 100, 1], ['sTitle', 'Розмір заголовка, %', 40, 250, 1], ['sName', 'Розмір назв команд, %', 40, 250, 1], ['sScore', 'Розмір рахунку, %', 40, 250, 1], ['sCard', 'Розмір тексту центральної картки, %', 40, 250, 1]];
+            const COURTS = [['all', 'Усі корти']].concat(Array.from({ length: 10 }, (_, i) => [String(i + 1), 'Корт ' + (i + 1)]));
+            card.innerHTML = '<div style="font-size:11px; font-weight:700;">🏅 Ліга збірних — сітка (плей-оф)</div>' +
+                '<div style="font-size:10px; color:#9bd;">Команди вводьте за сіянням (1-ша — найсильніша). Якщо команд менше за 4/8/16 — вільні місця отримують «BYE». Рахунок матчу пишіть як <b>3:0</b> — переможець проходить далі автоматично.</div>' +
+                '<div style="display:flex; gap:8px;"><button class="btn btn-green" style="flex:1; padding:12px; font-weight:800;" id="slb-on">▶ ПОКАЗАТИ</button><button class="btn btn-red" style="flex:1; padding:12px; font-weight:800;" id="slb-off">■ СХОВАТИ</button></div><div id="slb-st" style="font-size:11px;"></div>' +
+                '<div class="row"><span style="font-size:11px; color:#ccc;">Показувати на:</span><select id="slb-court">' + COURTS.map(o => '<option value="' + o[0] + '">' + o[1] + '</option>').join('') + '</select></div>' +
+                '<div class="row"><span style="font-size:11px; color:#ccc;">Заголовок:</span><input type="text" data-k="title" style="' + inp + ' width:100%;"></div>' +
+                '<div class="row"><span style="font-size:11px; color:#ccc;">Кількість команд (4–12):</span><select data-k="n">' + [4, 5, 6, 7, 8, 9, 10, 11, 12].map(x => '<option value="' + x + '">' + x + '</option>').join('') + '</select></div>' +
+                '<div id="slb-teams" style="display:flex; flex-direction:column; gap:5px; background:#1a1a1a; border-radius:6px; padding:6px;"></div>' +
+                '<div style="font-size:11px; font-weight:700; margin-top:4px;">Результати матчів</div><div id="slb-res" style="display:flex; flex-direction:column; gap:4px; background:#1a1a1a; border-radius:6px; padding:6px;"></div>' +
+                '<div style="display:flex; gap:6px;"><button class="btn" style="flex:1; padding:8px; font-size:11px;" id="slb-fill">👥 Назви зі Збірних/Результатів</button><button class="btn" style="flex:1; padding:8px; font-size:11px;" id="slb-clr">🗑 Скинути результати</button></div>' +
+                '<div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;"><span style="font-size:11px; color:#ccc;">Лого зверху:</span><input type="file" accept="image/*" id="slb-lg" style="font-size:10px; max-width:150px;"><button class="btn" id="slb-lgx" style="padding:4px 8px;">✕</button><span style="font-size:11px; color:#ccc;">Лого в центрі:</span><input type="file" accept="image/*" id="slb-cl" style="font-size:10px; max-width:150px;"><button class="btn" id="slb-clx" style="padding:4px 8px;">✕</button></div>' +
+                '<div class="row"><span style="font-size:11px; color:#ccc;">Напис чемпіона:</span><input type="text" data-k="champWord" style="' + inp + ' width:100%;"></div>' +
+                '<div class="row"><span style="font-size:11px; color:#ccc;">🎨 Тема табла:</span><select data-k="theme"><option value="fip">🌍 Світовий кубок (як на прикладі)</option><option value="classic">Класична (свої кольори)</option><option value="neon">💠 Неон</option><option value="gold">🥇 Золото</option><option value="glass">🪟 Скло</option><option value="poster">🎬 Афіша</option><option value="ice">🧊 Лід (світла)</option><option value="fire">🔥 Вогонь</option><option value="noir">🖤 Ноар</option><option value="sunset">🌇 Захід сонця</option><option value="court">🎾 Корт</option></select></div>' +
+                '<div class="row"><span style="font-size:11px; color:#ccc;">🔤 Шрифт:</span><select data-k="font"><option value="">Montserrat (за замовчуванням)</option><option value="Oswald,sans-serif">Oswald</option><option value="Bebas Neue,sans-serif">Bebas Neue</option><option value="Anton,sans-serif">Anton</option><option value="Barlow Condensed,sans-serif">Barlow Condensed</option><option value="Roboto Condensed,sans-serif">Roboto Condensed</option><option value="Russo One,sans-serif">Russo One</option><option value="Rubik,sans-serif">Rubik</option><option value="Inter,sans-serif">Inter</option><option value="Teko,sans-serif">Teko</option><option value="Bowlby One,sans-serif">Bowlby One</option><option value="Playfair Display,serif">Playfair Display</option><option value="Arial Black,Arial,sans-serif">Arial Black</option><option value="Impact,sans-serif">Impact</option></select></div>' +
+                NUM.map(n => '<div class="row"><span style="font-size:11px; color:#ccc;">' + n[1] + ': <b id="slb-v-' + n[0] + '"></b></span><input type="range" data-n="' + n[0] + '" min="' + n[2] + '" max="' + n[3] + '" step="' + n[4] + '"></div>').join('') +
+                '<div style="display:flex; gap:6px; align-items:center;"><span style="font-size:11px; color:#ccc;">Для «Класичної»: фон, акцент:</span><input type="color" data-k="bg1" style="width:46px; height:28px; padding:0;"><input type="color" data-k="bg2" style="width:46px; height:28px; padding:0;"><input type="color" data-k="accent" style="width:46px; height:28px; padding:0;"></div>';
+            const $ = id => document.getElementById(id), arrOf = x => Array.isArray(x) ? x : (x && typeof x === 'object' ? Object.values(x) : []);
+            const esc2 = x => String(x == null ? '' : x).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+            function st(ok, m) { const e = $('slb-st'); if (e) { e.innerText = ok ? '☁️ Збережено ✅' : '⚠️ ' + m; e.style.color = ok ? '#7c7' : '#f66'; } }
+            function save(now) {
+                const run = () => { if (!loaded) { setTimeout(run, 500); return; } const data = JSON.parse(JSON.stringify(d));
+                    set(ref(db, 'padel/squadleague'), data).then(() => st(true), () => set(ref(db, 'padel/courts/_squadleague'), data).then(() => st(true), e => st(false, e && e.message || 'помилка'))); };
+                dirty = Date.now(); clearTimeout(timer); if (now) run(); else timer = setTimeout(run, 300);
+            }
+            function img(file, cb) { const fr = new FileReader(); fr.onload = () => { const im = new Image(); im.onload = () => { const mx = cb.max || 256, k = Math.min(1, mx / Math.max(im.width, im.height)), cv = document.createElement('canvas'); cv.width = Math.max(1, Math.round(im.width * k)); cv.height = Math.max(1, Math.round(im.height * k)); cv.getContext('2d').drawImage(im, 0, 0, cv.width, cv.height); cb(cv.toDataURL('image/png')); }; im.src = fr.result; }; fr.readAsDataURL(file); }
+            function teamsUI(force) {
+                const el = $('slb-teams'); if (!force && el.contains(document.activeElement)) return; const n = Math.max(4, Math.min(12, parseInt(d.n) || 8)), t = arrOf(d.teams);
+                let h = ''; for (let i = 0; i < n; i++) { const x = t[i] || {}; h += '<div style="display:flex; gap:4px; align-items:center;"><b style="font-size:11px; width:20px;">' + (i + 1) + '</b><input type="text" data-t="' + i + ':n" value="' + esc2(x.n) + '" placeholder="Назва команди" style="' + inp + ' flex:1;"><input type="text" data-t="' + i + ':f" value="' + (/^data:|^http/.test(x.f || '') ? '' : esc2(x.f)) + '" placeholder="🇺🇦" style="' + inp + ' width:46px; text-align:center;">' + (/^data:|^http/.test(x.f || '') ? '<img src="' + esc2(x.f) + '" style="height:26px; width:26px; object-fit:cover; border-radius:4px;">' : '') + '<label class="btn" style="padding:4px 8px; font-size:11px; cursor:pointer;">🖼<input type="file" accept="image/*" data-tf="' + i + '" style="display:none;"></label></div>'; }
+                el.innerHTML = h;
+            }
+            function resUI(force) {
+                const el = $('slb-res'); if (!force && el.contains(document.activeElement)) return; const B = window.__slBracket ? null : null;
+                const b = bracket(); if (!b) return; const names = ['Фінал', 'Півфінал', '1/4 фіналу', '1/8 фіналу'];
+                let h = ''; for (let r = b.R - 1; r >= 0; r--) { h += '<div style="font-size:10px; color:#9bd; margin-top:4px;">' + names[b.R - 1 - r] + '</div>'; b.rounds[r].forEach((m, j) => { if (m.bye) return; const v = (d.res || {})[r + '_' + j] || ''; h += '<div style="display:flex; gap:4px; align-items:center;"><span data-lab="' + r + '_' + j + '" style="flex:1; font-size:11px; overflow:hidden; white-space:nowrap; text-overflow:ellipsis;">' + esc2(m.a ? m.a.n : '—') + ' <span style="opacity:.6">vs</span> ' + esc2(m.b ? m.b.n : '—') + '</span><input type="text" data-r="' + r + '_' + j + '" value="' + esc2(v) + '" placeholder="3:0" style="' + inp + ' width:64px; text-align:center; font-weight:800;"></div>'; }); }
+                el.innerHTML = h;
+            }
+            function bracket() { try { return bracketFn(d); } catch (e) { return null; } }
+            // та сама логіка, що й в overlay
+            function bracketFn(cfg) {
+                const n = Math.max(4, Math.min(12, parseInt(cfg.n) || 8)), tl = arrOf(cfg.teams), size = n <= 4 ? 4 : (n <= 8 ? 8 : 16), R = Math.log2(size), teams = [];
+                for (let i = 0; i < n; i++) { const t = tl[i] || {}; teams.push({ n: String(t.n || '').trim() || ('Команда ' + (i + 1)) }); }
+                let seeds = [1]; while (seeds.length < size) { const L = seeds.length * 2; seeds = seeds.flatMap(x => [x, L + 1 - x]); }
+                const T = seeds.map(s => s <= n ? teams[s - 1] : null), res = cfg.res || {}, rounds = [];
+                const sc = (r, j) => { const m = String(res[r + '_' + j] || '').match(/(\d+)\s*[:\-–]\s*(\d+)/); return m ? [+m[1], +m[2]] : null; };
+                rounds[0] = []; for (let j = 0; j < size / 2; j++) rounds[0].push({ a: T[2 * j], b: T[2 * j + 1] });
+                const win = (r, j) => { const m = rounds[r][j]; if (r === 0 && m.a && !m.b) return m.a; if (r === 0 && m.b && !m.a) return m.b; if (!m.a || !m.b) return null; const s = sc(r, j); if (!s || s[0] === s[1]) return null; return s[0] > s[1] ? m.a : m.b; };
+                for (let r = 1; r < R; r++) { rounds[r] = []; for (let j = 0; j < size / Math.pow(2, r + 1); j++) rounds[r].push({ a: win(r - 1, 2 * j), b: win(r - 1, 2 * j + 1) }); }
+                rounds.forEach((rd, r) => rd.forEach(m => { m.bye = r === 0 && (!m.a || !m.b); }));
+                return { rounds, R };
+            }
+            function labels() { const b = bracket(); if (!b) return; b.rounds.forEach((rd, r) => rd.forEach((m, j) => { const e = card.querySelector('[data-lab="' + r + '_' + j + '"]'); if (e) e.innerHTML = esc2(m.a ? m.a.n : '—') + ' <span style="opacity:.6">vs</span> ' + esc2(m.b ? m.b.n : '—'); })); }
+            function fill() {
+                if (Date.now() - dirty < 1500) return; const a = document.activeElement;
+                card.querySelectorAll('[data-k]').forEach(el => { if (el === a) return; const v = d[el.dataset.k]; el.value = v === undefined ? DEF[el.dataset.k] : v; });
+                card.querySelectorAll('[data-n]').forEach(el => { if (el === a) return; const k = el.dataset.n; el.value = d[k] === undefined ? DEF[k] : d[k]; $('slb-v-' + k).textContent = el.value; });
+                if (a !== $('slb-court')) $('slb-court').value = d.court || 'all';
+            }
+            card.addEventListener('input', e => { const t = e.target, ds = t.dataset || {};
+                if (ds.k) { d[ds.k] = t.value; if (ds.k === 'n') { d.n = parseInt(t.value) || 8; teamsUI(true); resUI(true); } }
+                else if (ds.n) { d[ds.n] = parseFloat(t.value); $('slb-v-' + ds.n).textContent = t.value; }
+                else if (ds.t) { const [i, f] = ds.t.split(':'), tl = arrOf(d.teams).slice(); tl[+i] = Object.assign({}, tl[+i], { [f]: t.value }); d.teams = tl; labels(); }
+                else if (ds.r) { d.res = Object.assign({}, d.res, { [ds.r]: t.value }); labels(); } else return; save(false); });
+            card.addEventListener('change', e => { const t = e.target, ds = t.dataset || {};
+                if (ds.tf !== undefined && t.files && t.files[0]) { const i = +ds.tf; const cb = u => { const tl = arrOf(d.teams).slice(); tl[i] = Object.assign({}, tl[i], { f: u }); d.teams = tl; teamsUI(true); save(true); }; cb.max = 96; img(t.files[0], cb); }
+                if (ds.r) resUI(true); });
+            $('slb-court').onchange = e => { d.court = e.target.value; save(true); };
+            const up = (id, key, mx) => { $(id).onchange = e => { const f = e.target.files[0]; if (!f) return; const cb = u => { d[key] = u; save(true); }; cb.max = mx; img(f, cb); }; };
+            up('slb-lg', 'logo', 400); up('slb-cl', 'cardLogo', 400); $('slb-lgx').onclick = () => { d.logo = ''; save(true); }; $('slb-clx').onclick = () => { d.cardLogo = ''; save(true); };
+            $('slb-clr').onclick = () => { if (!confirm('Скинути всі результати сітки?')) return; d.res = {}; resUI(true); save(true); };
+            $('slb-fill').onclick = () => {
+                const A = window.__sqCtl && window.__sqCtl.get(), B = window.__sq2Ctl && window.__sq2Ctl.get(), tl = arrOf(d.teams).slice(), nm = [A && A.title, B && B.title].filter(Boolean);
+                nm.forEach((x, i) => { tl[i] = Object.assign({}, tl[i], { n: x }); }); d.teams = tl; teamsUI(true); resUI(true); save(true);
+            };
+            onValue(ref(db, 'padel/squadleague'), s => { const v = s.val(); loaded = true; if (v && Date.now() - dirty > 1500) { d = Object.assign(JSON.parse(JSON.stringify(DEF)), v); fill(); teamsUI(true); resUI(true); } }, () => { loaded = true; });
+            onValue(ref(db, 'padel/courts/_squadleague'), s => { const v = s.val(); loaded = true; if (v && Date.now() - dirty > 1500 && !d.show && !arrOf(d.teams).length) { d = Object.assign(JSON.parse(JSON.stringify(DEF)), v); fill(); teamsUI(true); resUI(true); } }, () => { });
+            $('slb-on').onclick = () => { d.show = true; d.ts = Date.now(); save(true); };
+            $('slb-off').onclick = () => { d.show = false; save(true); };
+            setTimeout(() => { loaded = true; fill(); teamsUI(true); resUI(true); }, 2500); setInterval(fill, 1500); teamsUI(true); resUI(true);
+        })();
 
         // ===== РЕЗУЛЬТАТИ ЗБІРНИХ (padel/squadres) =====
         (function srInit() {
