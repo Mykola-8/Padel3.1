@@ -723,7 +723,7 @@
             <button class="btn" style="padding:14px; font-weight:800; background:#ea580c; color:#fff;" onclick="resetAllCourts()">🔄 СКИНУТИ ВСІ 10 КОРТІВ ДО ЧИСТОГО СТАНУ</button>
         </div>
         <div class="card" style="border: 1px solid #b91c1c; background: #1a1010; display:flex; flex-direction:column; gap:10px;">
-            <p style="font-size:11px; color:#ffa3a3; margin:0; line-height:1.4;">Кнопка нижче повністю очистить усю вашу базу даних Firebase.</p>
+            <p style="font-size:11px; color:#ffa3a3; margin:0; line-height:1.4;">Кнопка нижче повністю очистить усю вашу базу даних Firebase <b>і всі фото та логотипи у Storage</b> (☁️ папка media).</p>
             <button class="btn btn-red" style="padding:14px; font-weight:800;" onclick="hardResetAllFirebase()">💥 ПОВНЕ ОЧИЩЕННЯ ВСЬОГО (FIREBASE RESET)</button>
         </div>
     </div>
@@ -1320,7 +1320,7 @@
 <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
         import { getDatabase, ref as __fbRef, set as __fbSet, get as __fbGet, push, onValue as __fbOn, remove, update as __fbUpdate, goOffline, goOnline } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
-        import { getStorage, ref as sRef, uploadBytes, getDownloadURL } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-storage.js";
+        import { getStorage, ref as sRef, uploadBytes, getDownloadURL, listAll, deleteObject } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-storage.js";
 
         const firebaseConfig = {
             apiKey: "AIzaSyDKOG6SqtMdktckIlXHKWoPZKOwME0yr1M",
@@ -1394,6 +1394,13 @@
             }
         }
         window.__imgUp = __imgUp;
+        window.__storWipe = async function (onProg) {   // видалити всі файли з Storage (media/…) і забути кеш посилань
+            if (!__stor) throw new Error('Storage не ініціалізовано');
+            let n = 0, bad = 0; const walk = async r => { const l = await listAll(r); for (const it of l.items) { try { await deleteObject(it); n++; } catch (e) { bad++; } if (onProg && n % 10 === 0) onProg(n); } for (const p of l.prefixes) await walk(p); };
+            await walk(sRef(__stor, 'media'));
+            try { localStorage.removeItem(__IMGLS); } catch (e) { } __imgLs = {}; __IMGMAP.clear();
+            return { n, bad };
+        };
         window.storTest = async function () {
             const out = document.getElementById('stor-res'), say = (t, ok) => { if (out) { out.textContent = t; out.style.color = ok === true ? '#7c7' : ok === false ? '#f88' : '#ddd'; } };
             say('Перевіряю…');
@@ -6850,7 +6857,7 @@ function dbParseRounds(text) {
                 CK('clr-cur', '<b>Поточний корт</b> — рахунок, імена, налаштування, фото команд') + CK('clr-all', '<b>Усі корти 1–10</b> — рахунок, імена, налаштування, фото команд') +
                 CK('clr-pl', '<b>База гравців</b> (учасники для підказок імен)') + CK('clr-ph', '<b>Фотобаза</b> гравців') + CK('clr-hi', '<b>Історія матчів</b>') +
                 CK('clr-pado', '<b>Тільки PADO</b> — рейтинг гравців, таблиця рахунків, результати матчів, наступні матчі') + CK('clr-dbl', '<b>Тільки DropBall</b> — учасники, підсумкова таблиця, раунди') + CK('clr-rdn', '<b>Тільки Rankedin / сітка</b> — групи, плей-оф, рейтинг команд, раунди, «Хто грає»') +
-                CK('clr-gl', '<b>Інші спільні табло</b> — переможці, спонсори, погода, заставки тощо (без PADO, DropBall і Rankedin)') +
+                CK('clr-stor', '<b>☁️ Storage</b> — усі фото й логотипи, завантажені у хмарне сховище (папка media). Після цього картинки у збережених табло перестануть показуватись') + CK('clr-gl', '<b>Інші спільні табло</b> — переможці, спонсори, погода, заставки тощо (без PADO, DropBall і Rankedin)') +
                 '<div style="display:flex; gap:6px;"><button class="btn" id="clr-sel" style="flex:1; padding:8px;">☑ Позначити все</button><button class="btn" id="clr-none" style="flex:1; padding:8px;">☐ Зняти все</button></div>' +
                 CK('clr-bk', 'Спершу завантажити копію (JSON-файл)') +
                 '<button class="btn btn-red" style="padding:12px; font-weight:800;" id="clr-go">🧹 ОЧИСТИТИ ПОЗНАЧЕНЕ</button>' +
@@ -6858,7 +6865,7 @@ function dbParseRounds(text) {
                 '<div style="border-top:1px dashed #444; padding-top:8px; display:flex; flex-direction:column; gap:6px;"><div style="font-size:12px; font-weight:700;">♻️ Відновити з копії</div><input type="file" accept=".json,application/json" id="clr-file" data-nokey style="font-size:11px;"><div style="font-size:10px; color:#9a9;">Дані з файлу записуються назад у ті самі місця бази, після цього сторінка перезавантажується.</div></div>';
             tab.appendChild(head); tab.appendChild(card); setTimeout(() => card.classList.add('card'), 0);
             const q = s => card.querySelector(s), st = (m, c) => { const e = q('#clr-st'); e.textContent = m; e.style.color = c || '#aaa'; };
-            const ids = ['clr-cur', 'clr-all', 'clr-pl', 'clr-ph', 'clr-hi', 'clr-pado', 'clr-dbl', 'clr-rdn', 'clr-gl']; q('#clr-bk').checked = true;
+            const ids = ['clr-cur', 'clr-all', 'clr-pl', 'clr-ph', 'clr-hi', 'clr-pado', 'clr-dbl', 'clr-rdn', 'clr-gl', 'clr-stor']; q('#clr-bk').checked = true;
             q('#clr-sel').onclick = () => ids.forEach(i => { q('#' + i).checked = true; }); q('#clr-none').onclick = () => ids.forEach(i => { q('#' + i).checked = false; });
             const KEEP = ['access'];
             const GL = ['tname', 'balls', 'arcards', 'ytsub', 'squad', 'squad2', 'sponsors', 'scoretable', 'playoff', 'winners', 'weather', 'tv', 'tournTheme', 'stinger', 'seq', 'rules', 'rkmove', 'reactions', 'rdstand', 'ranking', 'qr', 'prate', 'nextmatches', 'miniboard', 'introCard', 'groups', 'gametimer', 'float', 'credits', 'courtinfo', 'cornerBanner', 'breakCfg', 'bars', 'autoSched', 'watch', 'teamRanking', 'matchIntro', 'tvled', 'epilogue'];
@@ -6897,10 +6904,12 @@ function dbParseRounds(text) {
                 if (!ids.some(i => q('#' + i).checked)) { st('Нічого не позначено', '#f66'); return; }
                 try {
                     st('⏳ Читаю базу…', '#9bd'); const col = await collect(), items = col.items, paths = col.list.map(x => x.p);
-                    if (!paths.length) { st('✅ Позначені розділи вже порожні', '#7c7'); return; }
+                    const wst = q('#clr-stor').checked;
+                    if (!paths.length && !wst) { st('✅ Позначені розділи вже порожні', '#7c7'); return; }
                     const bk = q('#clr-bk').checked;
-                    if (!(await window.__ask('Буде БЕЗПОВОРОТНО видалено розділів бази: ' + paths.length + '.\n' + (bk ? 'Копію буде збережено у файл.' : 'Копії НЕ буде!') + '\n\nПродовжити?', 'Очистити'))) { st('Скасовано', '#aaa'); return; }
+                    if (!(await window.__ask('Буде БЕЗПОВОРОТНО видалено розділів бази: ' + paths.length + '.\n' + (wst ? '☁️ Також буде видалено ВСІ фото й логотипи зі Storage.\n' : '') + (bk ? 'Копію буде збережено у файл.' : 'Копії НЕ буде!') + '\n\nПродовжити?', 'Очистити'))) { st('Скасовано', '#aaa'); return; }
                     if (bk) { const d = new Date(), p2 = n => String(n).padStart(2, '0'); download({ fmt: 'padel-db-backup', ts: Date.now(), items }, 'padel-backup-' + d.getFullYear() + p2(d.getMonth() + 1) + p2(d.getDate()) + '-' + p2(d.getHours()) + p2(d.getMinutes()) + '.json'); await new Promise(r => setTimeout(r, 600)); }
+                    let stNote = ''; if (wst) { try { st('☁️ Видаляю файли зі Storage…', '#fa0'); const w = await window.__storWipe(k => st('☁️ Видалено зі Storage: ' + k + ' файлів…', '#fa0')); stNote = ' ☁️ Зі Storage видалено файлів: ' + w.n + (w.bad ? ' (не вдалось: ' + w.bad + ' — перевірте правила Storage)' : '') + '.'; } catch (e) { stNote = ' ⚠️ Storage не очищено: ' + ((e && (e.code || e.message)) || e) + '.'; } }
                     st('🧹 Видаляю…', '#fa0'); const res = await Promise.all(col.list.map(wipe)); let bad = col.list.filter((x, i) => !res[i].ok), softN = 0;
                     if (bad.length) {   // запасний спосіб: одним пакетним оновленням батьківського вузла (правила інколи дозволяють його, а не окремі шляхи)
                         const top = bad.filter(x => /^padel\/[^\/]+$/.test(x.p));
@@ -6911,7 +6920,7 @@ function dbParseRounds(text) {
                         if (top3.length) { try { const o = {}, ts = Date.now(); top3.forEach(x => { o[x.p.slice(6)] = ts; }); await update(ref(db, 'padel/courts/_cleared'), o); bad = bad.filter(x => top3.indexOf(x) < 0); softN = top3.length; } catch (e) { } }
                     }
                     if (bad.length) { say('⚠️ Очищено: ' + (paths.length - bad.length) + ' з ' + paths.length + '. Не вдалося (правила Firebase забороняють запис):\n' + bad.map(x => x.p.replace('padel/', '')).join(', ') + '\n\nЦі розділи Firebase не дозволяє видаляти з пульта. Відкрийте Firebase Console → Realtime Database → Rules і дозвольте запис для padel (наприклад "padel": { ".read": true, ".write": true }), після чого натисніть очистку ще раз. Поки що вони лишаються в базі й можуть знову підтягнутись.', '#f66'); if (paths.length - bad.length > 0) setTimeout(() => location.reload(), 6000); return; }
-                    try { window.__secdefAfterClear && window.__secdefAfterClear(); } catch (e0) {} st('✅ Очищено розділів: ' + paths.length + (softN ? ' (' + softN + ' приховано — Firebase не дозволяє фізичне видалення, але на табло й у пульті вони порожні)' : '') + '. Перезавантажую пульт…', '#7c7'); setTimeout(() => location.reload(), 1500);
+                    try { window.__secdefAfterClear && window.__secdefAfterClear(); } catch (e0) {} st('✅ Очищено розділів: ' + paths.length + stNote + (softN ? ' (' + softN + ' приховано — Firebase не дозволяє фізичне видалення, але на табло й у пульті вони порожні)' : '') + '. Перезавантажую пульт…', '#7c7'); setTimeout(() => location.reload(), 1500);
                 } catch (e) { say('❌ Не вдалося очистити: ' + ((e && e.message) || e) + '\n(Якщо це PERMISSION_DENIED — правила Firebase забороняють видалення.)', '#f66'); }
             };
             q('#clr-go').onclick = () => run(false); window.__clrRun = run;
