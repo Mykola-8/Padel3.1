@@ -1356,8 +1356,16 @@
         const __rep = (v, d) => { if (__isBig(v)) return __IMGMAP.get(v) || v; if (v && typeof v === 'object' && (d || 0) < 14) { if (Array.isArray(v)) return v.map(x => __rep(x, (d || 0) + 1)); const o = {}; for (const k in v) o[k] = __rep(v[k], (d || 0) + 1); return o; } return v; };
         const __blobToUrl = b => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = rej; r.readAsDataURL(b); });
         let __imgWarned = false;
+        const __toast = (() => { let el = null, tm = 0, n = 0, saved = 0, fail = 0;
+            const box = () => { if (el) return el; el = document.createElement('div'); el.style.cssText = 'position:fixed; left:50%; top:12px; transform:translateX(-50%) translateY(-90px); z-index:2147483000; max-width:92vw; padding:10px 16px; border-radius:12px; font:700 13px/1.35 system-ui,sans-serif; color:#fff; background:#15803d; box-shadow:0 6px 24px rgba(0,0,0,.5); transition:transform .35s ease; pointer-events:none; text-align:center;'; (document.body || document.documentElement).appendChild(el); return el; };
+            const render = () => { const e = box(); const kb = Math.round(saved / 1024); if (fail && !n) { e.style.background = '#b45309'; e.textContent = '⚠️ Фото збережено стисненим у базі (Storage недоступний)' + (fail > 1 ? ' — ' + fail : ''); } else { e.style.background = '#15803d'; e.textContent = '☁️ Фото переслано в Storage: ' + n + ' шт. (стиснуто' + (kb > 0 ? ', заощаджено ' + (kb > 1024 ? (kb / 1024).toFixed(1) + ' МБ' : kb + ' КБ') : '') + ')' + (fail ? ' · не вдалось: ' + fail : ''); } e.style.transform = 'translateX(-50%) translateY(0)'; clearTimeout(tm); tm = setTimeout(() => { e.style.transform = 'translateX(-50%) translateY(-90px)'; n = 0; saved = 0; fail = 0; }, 3500); };
+            return { ok(sv) { n++; saved += Math.max(0, sv || 0); render(); }, bad() { fail++; render(); }, busy(c) { const e = box(); e.style.background = '#1d4ed8'; e.textContent = '⏳ Стискаю і пересилаю фото в Storage…' + (c > 1 ? ' (' + c + ')' : ''); e.style.transform = 'translateX(-50%) translateY(0)'; clearTimeout(tm); } }; })();
+        let __imgBusy = 0;
         async function __imgUp(du) {
             const key = __h53(du); if (__imgLs[key]) return __imgLs[key];
+            __imgBusy++; __toast.busy(__imgBusy); try { return await __imgUp2(du, key); } finally { __imgBusy--; }
+        }
+        async function __imgUp2(du, key) {
             const type = (du.slice(5, du.indexOf(';')) || 'image/png').toLowerCase();
             let blob = null;
             try {
@@ -1375,10 +1383,11 @@
                 if (!__stor || Date.now() < (window.__storOff || 0)) throw new Error('no storage');
                 const up = blob || await (await fetch(du)).blob(), ext = (up.type.split('/')[1] || 'png').replace('jpeg', 'jpg').replace('+xml', '');
                 const r = await Promise.race([uploadBytes(sRef(__stor, 'media/img/' + key + '.' + ext), up, { contentType: up.type, cacheControl: 'public,max-age=31536000' }), new Promise((_, rj) => setTimeout(() => rj(new Error('timeout')), 15000))]);
-                const url = await getDownloadURL(r.ref); __imgLs[key] = url;
+                const url = await getDownloadURL(r.ref); __imgLs[key] = url; __toast.ok(du.length * 0.73 - (blob ? blob.size : 0));
                 try { const ks = Object.keys(__imgLs); if (ks.length > 600) delete __imgLs[ks[0]]; localStorage.setItem(__IMGLS, JSON.stringify(__imgLs)); } catch (e) { }
                 return url;
             } catch (e) {
+                __toast.bad();
                 if (!/no storage/.test(String(e && e.message))) window.__storOff = Date.now() + 300000;   // Storage недоступний — 5 хв не чекаємо таймаутів
                 if (!__imgWarned) { __imgWarned = true; try { window.__say && window.__say('⚠️ Фото не вдалося завантажити у Storage (' + ((e && (e.code || e.message)) || e) + '). Збережено стисненим у базі. Перевірте Firebase → Storage → Rules: для media/** потрібен запис.'); } catch (e2) { } }
                 try { return small ? await __blobToUrl(small) : du; } catch (e3) { return du; }
