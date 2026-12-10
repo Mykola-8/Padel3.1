@@ -1390,9 +1390,9 @@
             say('Перевіряю…');
             try {
                 if (!__stor) { say('❌ Storage не ініціалізовано (бібліотека не завантажилась — перевірте інтернет).', false); return; }
-                const blob = new Blob(['ok ' + Date.now()], { type: 'text/plain' }), r = sRef(__stor, 'media/_test_' + Date.now() + '.txt');
-                const res = await Promise.race([uploadBytes(r, blob, { contentType: 'text/plain' }), new Promise((_, rj) => setTimeout(() => rj(new Error('timeout')), 15000))]);
-                const url = await getDownloadURL(res.ref); const chk = await fetch(url).then(x => x.ok).catch(() => false);
+                const png = Uint8Array.from(atob('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=='), ch => ch.charCodeAt(0)), blob = new Blob([png], { type: 'image/png' }), r = sRef(__stor, 'media/_test_' + Date.now() + '.png');
+                const res = await Promise.race([uploadBytes(r, blob, { contentType: 'image/png' }), new Promise((_, rj) => setTimeout(() => rj(new Error('timeout')), 15000))]);
+                const url = await getDownloadURL(res.ref); const chk = await new Promise(rs => { const im = new Image(); im.onload = () => rs(true); im.onerror = () => rs(false); im.src = url; setTimeout(() => rs(false), 8000); });
                 window.__storOff = 0;
                 say('✅ Storage працює: запис і читання успішні' + (chk ? '' : ' (запис ок, але читання з посилання не вдалося)') + '.\nНові фото тепер збережуться як короткі посилання.', true);
             } catch (e) {
