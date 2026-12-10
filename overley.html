@@ -1135,6 +1135,8 @@
         .ar-b { transform: rotateY(180deg) translateZ(calc(var(--th) / 2)); flex-direction: column; background: repeating-linear-gradient(135deg, var(--ac) 0 26px, color-mix(in srgb, var(--ac) 78%, #000) 26px 52px); border: 4px solid rgba(255,255,255,.35); display: flex; align-items: center; justify-content: center; color: rgba(255,255,255,.92); font-weight: 900; font-size: 44px; letter-spacing: 6px; text-shadow: 0 4px 14px rgba(0,0,0,.4); box-shadow: 0 22px 50px rgba(0,0,0,.5); }
         .ar-ph { position: absolute; left: 0; right: 0; top: 0; height: 350px; overflow: hidden; }
         .ar-ph img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transform-origin: 50% 50%; }
+        .ar-ph .ini.nm { flex-direction: column; gap: 6px; padding: 18px; text-align: center; text-transform: uppercase; font-size: 54px; line-height: 1.05; letter-spacing: 1px; word-break: break-word; color: #fff; }
+        .ar-ph .ini.nm .nm1 { font-size: .62em; opacity: .8; font-weight: 700; } .ar-ph .ini.nm .nm2 { font-weight: 900; }
         .ar-ph .ini { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-weight: 900; font-size: 120px; color: rgba(255,255,255,.75); background: radial-gradient(circle at 50% 35%, #3a4260, #151826); }
         .ar-nm { position: absolute; left: 0; right: 0; bottom: 0; height: 100px; padding: 10px 14px; box-sizing: border-box; background: linear-gradient(180deg, color-mix(in srgb, var(--ac) 88%, #000), color-mix(in srgb, var(--ac) 60%, #000)); color: #fff; text-align: center; display: flex; flex-direction: column; justify-content: center; }
         .ar-nm .fn { font-size: 20px; font-weight: 700; opacity: .9; text-transform: uppercase; letter-spacing: 2px; line-height: 1.1; }
@@ -7415,20 +7417,31 @@
                 }
                 return pos;
             }
+            function ordOf(n) { const od = arr(cfg.drawOrder).map(Number); if (!cfg.drawOn || od.length !== n) return null; const seen = {}; for (const v of od) { if (!(v >= 0 && v < n) || seen[v]) return null; seen[v] = 1; } return od; }
+            function shuffleCards(ord, ms) {
+                const sl = names(), n = sl.length, G = grid(n), cards = Array.from(stage.querySelectorAll('.ar-card')); if (!cards.length) return;
+                const put = (perm, dur) => cards.forEach((cd, i) => { const d0 = G[perm[i]]; if (!d0) return; const e = 'cubic-bezier(.45,0,.2,1)'; cd.style.transition = 'left ' + dur + 'ms ' + e + ', top ' + dur + 'ms ' + e + ', transform ' + dur + 'ms ' + e; cd.style.setProperty('--x', d0[0]); cd.style.setProperty('--y', d0[1]); cd.style.setProperty('--sc', d0[2] * num((sl[i] || {}).sc, 100) / 100); });
+                const inv = new Array(n); ord.forEach((ci, k) => { inv[ci] = k; });
+                const step = 420, rounds = Math.max(1, Math.floor((ms - 700) / step));
+                for (let r = 0; r < rounds; r++) sT(() => { const p = Array.from({ length: n }, (_, k) => k); for (let a = n - 1; a > 0; a--) { const b = Math.floor(Math.random() * (a + 1)); const t = p[a]; p[a] = p[b]; p[b] = t; } put(p, step); }, r * step);
+                sT(() => put(inv, 650), Math.max(rounds * step, ms - 700));
+            }
             const lastW = s => { const p = String(s || '').trim().split(/\s+/); return (p[p.length - 1] || '').toUpperCase(); };
             function capsHtml(sl, gp, shown) { return (gp.caps || []).map((cp, p) => '<div class="sq-pcap" data-p="' + p + '" style="position:absolute; left:' + cp[0] + '%; top:' + cp[1] + '%; transform:translate(-50%,-50%); background:' + esc(g(cfg.accent1, '#1e88e5')) + '; color:#fff; font:800 ' + Math.max(12, Math.min(90, num(cfg.capSize, 30))) + 'px Montserrat,Arial,sans-serif; letter-spacing:2px; padding:8px 26px; border-radius:40px; white-space:nowrap; box-shadow:0 8px 20px rgba(0,0,0,.45); opacity:' + (shown ? 1 : 0) + '; transition:opacity ' + Math.max(0.05, num(cfg.capFade, 0.6)) + 's;">' + esc(lastW((sl[2 * p] || {}).n) + (sl[2 * p + 1] ? ' / ' + lastW(sl[2 * p + 1].n) : '')) + '</div>').join(''); }
             function clearSeq() { seqT.forEach(clearTimeout); seqT = []; }
             const sT = (fn, ms) => { seqT.push(setTimeout(fn, ms)); };
             function toPairs(pairSec) {
-                const sl = names(); pairMode = true; GP = gridPairs(sl.length); const cards = Array.from(stage.querySelectorAll('.ar-card')), P = Math.ceil(sl.length / 2), mv = num(cfg.pairMove, 0) > 0 ? num(cfg.pairMove, 0) * 1000 : Math.max(900, Math.min(2200, pairSec * 280)), stg = num(cfg.pairStg, 0) > 0 ? num(cfg.pairStg, 0) : Math.min(700, pairSec * 450 / P);
-                cards.forEach((cd, i) => { const d0 = GP[i]; if (!d0) return; const dl = Math.floor(i / 2) * stg, tr = mv + 'ms cubic-bezier(.5,0,.2,1) ' + dl + 'ms'; cd.style.transition = 'left ' + tr + ', top ' + tr + ', transform ' + tr; cd.style.setProperty('--x', d0[0]); cd.style.setProperty('--y', d0[1]); cd.style.setProperty('--sc', d0[2] * num((sl[i] || {}).sc, 100) / 100); });
+                const sl0 = names(), ord = ordOf(sl0.length), sl = ord ? ord.map(j => sl0[j]) : sl0; pairMode = true; GP = gridPairs(sl.length); const cards = Array.from(stage.querySelectorAll('.ar-card')), P = Math.ceil(sl.length / 2), mv = num(cfg.pairMove, 0) > 0 ? num(cfg.pairMove, 0) * 1000 : Math.max(900, Math.min(2200, pairSec * 280)), stg = (ord && num(cfg.drawReveal, 0) > 0) ? num(cfg.drawReveal, 0) * 1000 : (num(cfg.pairStg, 0) > 0 ? num(cfg.pairStg, 0) : Math.min(700, pairSec * 450 / P));
+                cards.forEach((cd, i) => { const kk = ord ? ord.indexOf(i) : i, d0 = GP[kk]; if (!d0) return; const dl = Math.floor(kk / 2) * stg, tr = mv + 'ms cubic-bezier(.5,0,.2,1) ' + dl + 'ms'; cd.style.transition = 'left ' + tr + ', top ' + tr + ', transform ' + tr; cd.style.setProperty('--x', d0[0]); cd.style.setProperty('--y', d0[1]); cd.style.setProperty('--sc', d0[2] * num((sl0[i] || {}).sc, 100) / 100); });
                 const tmp = document.createElement('div'); tmp.innerHTML = capsHtml(sl, GP, false); Array.from(tmp.children).forEach((e, p) => { stage.appendChild(e); setTimeout(() => { e.style.opacity = 1; }, (num(cfg.capDelay, 0) > 0 ? num(cfg.capDelay, 0) * 1000 : mv * 0.7) + p * (num(cfg.capStag, 0) > 0 ? num(cfg.capStag, 0) : stg)); });
             }
             function schedSeq() {
                 clearSeq(); clearTimeout(nextT); pairMode = false; if (!(cfg.seq || seqPending)) return; seqPending = false;
-                const allMs = Math.max(0, num(cfg.seqAll, 8)) * 1000, pairSec = Math.max(2, num(cfg.seqPair, 8)), startPair = allMs > 0 ? allMs : 1800;
+                const allMs = Math.max(0, num(cfg.seqAll, 8)) * 1000, pairSec = Math.max(2, num(cfg.seqPair, 8));
+                const dn = names().length, ordd = ordOf(dn), shMs = ordd ? Math.max(1, num(cfg.drawShuffle, 4)) * 1000 : 0, startShuf = allMs > 0 ? allMs : 1200, startPair = ordd ? startShuf + shMs : (allMs > 0 ? allMs : 1800);
+                if (ordd) sT(() => shuffleCards(ordd, shMs), startShuf);
                 sT(() => toPairs(pairSec), startPair);
-                const endAt = startPair + pairSec * 1000;
+                const stgD = ordd && num(cfg.drawReveal, 0) > 0 ? num(cfg.drawReveal, 0) * 1000 : 0, endAt = startPair + (ordd ? Math.max(pairSec * 1000, 2600 + Math.ceil(dn / 2) * stgD) : pairSec * 1000);
                 if ('sq' === 'sq' && cfg.seqNext !== false && typeof window.__sq2Seq === 'function') sT(() => { hideLatch = true; leave(); nextT = setTimeout(() => { try { window.__sq2Seq(); } catch (e) { } }, Math.max(0, num(cfg.seqGap, 2)) * 1000); }, endAt);
                 else sT(() => { hideLatch = true; seqForce = false; leave(); }, endAt + Math.max(0, num(cfg.seqHold, 4)) * 1000);
             }
@@ -7440,7 +7453,7 @@
                 const u = s.photo || ((typeof PH !== 'undefined' && PH.get) ? PH.get(s.n) : '');
                 const c = s.crop || {}, cp = 'clip-path: inset(' + [num(c.t, 0), num(c.r, 0), num(c.b, 0), num(c.l, 0)].map(v => Math.max(0, Math.min(45, v)) + '%').join(' ') + ');';
                 const z = Math.max(100, Math.min(400, num(s.zoom, 100))) / 100, ox = num(s.ox, 0), oy = num(s.oy, 0);
-                const img = u ? '<img alt="" src="' + esc(u) + '" style="transform: translate(' + ox + '%, ' + oy + '%) scale(' + z + ');">' : '<div class="ini">' + esc(((w[0] || '')[0] || '') + (w.length > 1 ? (w[w.length - 1][0] || '') : '')) + '</div>';
+                const img = u ? '<img alt="" src="' + esc(u) + '" style="transform: translate(' + ox + '%, ' + oy + '%) scale(' + z + ');">' : (w.length && cfg.nameNoPhoto !== false ? '<div class="ini nm">' + (fn ? '<span class="nm1">' + esc(fn) + '</span>' : '') + '<span class="nm2">' + esc(ln) + '</span></div>' : '<div class="ini">' + esc(((w[0] || '')[0] || '') + (w.length > 1 ? (w[w.length - 1][0] || '') : '')) + '</div>');
                 const insN = g(cfg.enter, 'flip'), inn = insN === 'random' ? INS[(i * 3 + 1) % INS.length] : insN;
                 const org = (g(cfg.exit, 'flip') === 'fold' || inn === 'rise') ? '50% 100%' : '50% 50%';
                 const ac = s.accent || g(cfg.accent1, '#1e88e5');
@@ -7545,20 +7558,31 @@
                 }
                 return pos;
             }
+            function ordOf(n) { const od = arr(cfg.drawOrder).map(Number); if (!cfg.drawOn || od.length !== n) return null; const seen = {}; for (const v of od) { if (!(v >= 0 && v < n) || seen[v]) return null; seen[v] = 1; } return od; }
+            function shuffleCards(ord, ms) {
+                const sl = names(), n = sl.length, G = grid(n), cards = Array.from(stage.querySelectorAll('.ar-card')); if (!cards.length) return;
+                const put = (perm, dur) => cards.forEach((cd, i) => { const d0 = G[perm[i]]; if (!d0) return; const e = 'cubic-bezier(.45,0,.2,1)'; cd.style.transition = 'left ' + dur + 'ms ' + e + ', top ' + dur + 'ms ' + e + ', transform ' + dur + 'ms ' + e; cd.style.setProperty('--x', d0[0]); cd.style.setProperty('--y', d0[1]); cd.style.setProperty('--sc', d0[2] * num((sl[i] || {}).sc, 100) / 100); });
+                const inv = new Array(n); ord.forEach((ci, k) => { inv[ci] = k; });
+                const step = 420, rounds = Math.max(1, Math.floor((ms - 700) / step));
+                for (let r = 0; r < rounds; r++) sT(() => { const p = Array.from({ length: n }, (_, k) => k); for (let a = n - 1; a > 0; a--) { const b = Math.floor(Math.random() * (a + 1)); const t = p[a]; p[a] = p[b]; p[b] = t; } put(p, step); }, r * step);
+                sT(() => put(inv, 650), Math.max(rounds * step, ms - 700));
+            }
             const lastW = s => { const p = String(s || '').trim().split(/\s+/); return (p[p.length - 1] || '').toUpperCase(); };
             function capsHtml(sl, gp, shown) { return (gp.caps || []).map((cp, p) => '<div class="sq-pcap" data-p="' + p + '" style="position:absolute; left:' + cp[0] + '%; top:' + cp[1] + '%; transform:translate(-50%,-50%); background:' + esc(g(cfg.accent1, '#1e88e5')) + '; color:#fff; font:800 ' + Math.max(12, Math.min(90, num(cfg.capSize, 30))) + 'px Montserrat,Arial,sans-serif; letter-spacing:2px; padding:8px 26px; border-radius:40px; white-space:nowrap; box-shadow:0 8px 20px rgba(0,0,0,.45); opacity:' + (shown ? 1 : 0) + '; transition:opacity ' + Math.max(0.05, num(cfg.capFade, 0.6)) + 's;">' + esc(lastW((sl[2 * p] || {}).n) + (sl[2 * p + 1] ? ' / ' + lastW(sl[2 * p + 1].n) : '')) + '</div>').join(''); }
             function clearSeq() { seqT.forEach(clearTimeout); seqT = []; }
             const sT = (fn, ms) => { seqT.push(setTimeout(fn, ms)); };
             function toPairs(pairSec) {
-                const sl = names(); pairMode = true; GP = gridPairs(sl.length); const cards = Array.from(stage.querySelectorAll('.ar-card')), P = Math.ceil(sl.length / 2), mv = num(cfg.pairMove, 0) > 0 ? num(cfg.pairMove, 0) * 1000 : Math.max(900, Math.min(2200, pairSec * 280)), stg = num(cfg.pairStg, 0) > 0 ? num(cfg.pairStg, 0) : Math.min(700, pairSec * 450 / P);
-                cards.forEach((cd, i) => { const d0 = GP[i]; if (!d0) return; const dl = Math.floor(i / 2) * stg, tr = mv + 'ms cubic-bezier(.5,0,.2,1) ' + dl + 'ms'; cd.style.transition = 'left ' + tr + ', top ' + tr + ', transform ' + tr; cd.style.setProperty('--x', d0[0]); cd.style.setProperty('--y', d0[1]); cd.style.setProperty('--sc', d0[2] * num((sl[i] || {}).sc, 100) / 100); });
+                const sl0 = names(), ord = ordOf(sl0.length), sl = ord ? ord.map(j => sl0[j]) : sl0; pairMode = true; GP = gridPairs(sl.length); const cards = Array.from(stage.querySelectorAll('.ar-card')), P = Math.ceil(sl.length / 2), mv = num(cfg.pairMove, 0) > 0 ? num(cfg.pairMove, 0) * 1000 : Math.max(900, Math.min(2200, pairSec * 280)), stg = (ord && num(cfg.drawReveal, 0) > 0) ? num(cfg.drawReveal, 0) * 1000 : (num(cfg.pairStg, 0) > 0 ? num(cfg.pairStg, 0) : Math.min(700, pairSec * 450 / P));
+                cards.forEach((cd, i) => { const kk = ord ? ord.indexOf(i) : i, d0 = GP[kk]; if (!d0) return; const dl = Math.floor(kk / 2) * stg, tr = mv + 'ms cubic-bezier(.5,0,.2,1) ' + dl + 'ms'; cd.style.transition = 'left ' + tr + ', top ' + tr + ', transform ' + tr; cd.style.setProperty('--x', d0[0]); cd.style.setProperty('--y', d0[1]); cd.style.setProperty('--sc', d0[2] * num((sl0[i] || {}).sc, 100) / 100); });
                 const tmp = document.createElement('div'); tmp.innerHTML = capsHtml(sl, GP, false); Array.from(tmp.children).forEach((e, p) => { stage.appendChild(e); setTimeout(() => { e.style.opacity = 1; }, (num(cfg.capDelay, 0) > 0 ? num(cfg.capDelay, 0) * 1000 : mv * 0.7) + p * (num(cfg.capStag, 0) > 0 ? num(cfg.capStag, 0) : stg)); });
             }
             function schedSeq() {
                 clearSeq(); clearTimeout(nextT); pairMode = false; if (!(cfg.seq || seqPending)) return; seqPending = false;
-                const allMs = Math.max(0, num(cfg.seqAll, 8)) * 1000, pairSec = Math.max(2, num(cfg.seqPair, 8)), startPair = allMs > 0 ? allMs : 1800;
+                const allMs = Math.max(0, num(cfg.seqAll, 8)) * 1000, pairSec = Math.max(2, num(cfg.seqPair, 8));
+                const dn = names().length, ordd = ordOf(dn), shMs = ordd ? Math.max(1, num(cfg.drawShuffle, 4)) * 1000 : 0, startShuf = allMs > 0 ? allMs : 1200, startPair = ordd ? startShuf + shMs : (allMs > 0 ? allMs : 1800);
+                if (ordd) sT(() => shuffleCards(ordd, shMs), startShuf);
                 sT(() => toPairs(pairSec), startPair);
-                const endAt = startPair + pairSec * 1000;
+                const stgD = ordd && num(cfg.drawReveal, 0) > 0 ? num(cfg.drawReveal, 0) * 1000 : 0, endAt = startPair + (ordd ? Math.max(pairSec * 1000, 2600 + Math.ceil(dn / 2) * stgD) : pairSec * 1000);
                 if ('sq2' === 'sq' && cfg.seqNext !== false && typeof window.__sq2Seq === 'function') sT(() => { hideLatch = true; leave(); nextT = setTimeout(() => { try { window.__sq2Seq(); } catch (e) { } }, Math.max(0, num(cfg.seqGap, 2)) * 1000); }, endAt);
                 else sT(() => { hideLatch = true; seqForce = false; leave(); }, endAt + Math.max(0, num(cfg.seqHold, 4)) * 1000);
             }
@@ -7570,7 +7594,7 @@
                 const u = s.photo || ((typeof PH !== 'undefined' && PH.get) ? PH.get(s.n) : '');
                 const c = s.crop || {}, cp = 'clip-path: inset(' + [num(c.t, 0), num(c.r, 0), num(c.b, 0), num(c.l, 0)].map(v => Math.max(0, Math.min(45, v)) + '%').join(' ') + ');';
                 const z = Math.max(100, Math.min(400, num(s.zoom, 100))) / 100, ox = num(s.ox, 0), oy = num(s.oy, 0);
-                const img = u ? '<img alt="" src="' + esc(u) + '" style="transform: translate(' + ox + '%, ' + oy + '%) scale(' + z + ');">' : '<div class="ini">' + esc(((w[0] || '')[0] || '') + (w.length > 1 ? (w[w.length - 1][0] || '') : '')) + '</div>';
+                const img = u ? '<img alt="" src="' + esc(u) + '" style="transform: translate(' + ox + '%, ' + oy + '%) scale(' + z + ');">' : (w.length && cfg.nameNoPhoto !== false ? '<div class="ini nm">' + (fn ? '<span class="nm1">' + esc(fn) + '</span>' : '') + '<span class="nm2">' + esc(ln) + '</span></div>' : '<div class="ini">' + esc(((w[0] || '')[0] || '') + (w.length > 1 ? (w[w.length - 1][0] || '') : '')) + '</div>');
                 const insN = g(cfg.enter, 'flip'), inn = insN === 'random' ? INS[(i * 3 + 1) % INS.length] : insN;
                 const org = (g(cfg.exit, 'flip') === 'fold' || inn === 'rise') ? '50% 100%' : '50% 50%';
                 const ac = s.accent || g(cfg.accent1, '#1e88e5');
