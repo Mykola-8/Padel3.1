@@ -1669,6 +1669,33 @@
 
 
         /* ===== ВСТУПНЕ ТАБЛО ЗБІРНИХ (padel/squadintro) ===== */
+        /* ===== ЖЕРЕБКУВАННЯ: списки гравців по боках (padel/drawlist) ===== */
+        .dw-wrap { position: fixed; left: 50%; top: 50%; width: 1920px; height: 1080px; transform-origin: center center; z-index: 10006; pointer-events: none; visibility: hidden; opacity: 0; transition: opacity .5s ease; font-family: var(--dw-font, Montserrat, Arial, sans-serif); }
+        .dw-wrap.on { visibility: visible; opacity: 1; }
+        .dw-col { position: absolute; top: var(--dw-top, 120px); width: var(--dw-w, 360px); display: flex; flex-direction: column; gap: var(--dw-gap, 8px); transform: scale(var(--dw-sc, 1)); }
+        .dw-col.L { left: var(--dw-edge, 40px); transform-origin: top left; --dir: -1; --c: var(--dw-cl, #1e88e5); }
+        .dw-col.R { right: var(--dw-edge, 40px); transform-origin: top right; --dir: 1; --c: var(--dw-cr, #e53935); }
+        .dw-hd { height: calc(var(--dw-h, 54px) * .95); border-radius: 10px; background: var(--c); color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 900; font-size: calc(var(--dw-h, 54px) * .46); letter-spacing: .06em; text-transform: uppercase; box-shadow: 0 6px 18px rgba(0,0,0,.45); }
+        .dw-row { position: relative; height: var(--dw-h, 54px); border-radius: 10px; display: flex; align-items: center; gap: 10px; padding: 0 14px 0 0; background: rgba(12, 16, 28, var(--dw-bgo, .88)); border-left: 8px solid var(--c); color: var(--dw-tx, #fff); box-shadow: 0 4px 14px rgba(0,0,0,.4); overflow: hidden; transition: background .4s, box-shadow .4s, transform .4s, opacity .35s; }
+        .dw-col.R .dw-row { flex-direction: row-reverse; border-left: 0; border-right: 8px solid var(--c); padding: 0 0 0 14px; }
+        .dw-no { flex: 0 0 calc(var(--dw-h, 54px) * .8); text-align: center; font-weight: 800; font-size: calc(var(--dw-h, 54px) * .4); color: var(--c); opacity: .9; }
+        .dw-nm { flex: 1; min-width: 0; font-weight: 800; font-size: calc(var(--dw-h, 54px) * .38); text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; letter-spacing: .02em; }
+        .dw-col.R .dw-nm { text-align: right; }
+        .dw-row.empty { background: rgba(12, 16, 28, calc(var(--dw-bgo, .88) * .35)); box-shadow: none; }
+        .dw-row.empty .dw-nm { opacity: 0; }
+        .dw-row.empty .dw-no { opacity: .35; }
+        .dw-row.hi { background: var(--dw-hi, #ffd400); color: #111; box-shadow: 0 0 0 3px #fff, 0 0 34px 8px var(--dw-hi, #ffd400); transform: scale(1.06); z-index: 3; }
+        .dw-row.hi .dw-no { color: #111; }
+        .dw-col.L .dw-row.hi { transform-origin: left center; } .dw-col.R .dw-row.hi { transform-origin: right center; }
+        .dw-row.a-slide { animation: dwSlide .7s cubic-bezier(.2, .9, .3, 1.15) both; }
+        .dw-row.a-pop { animation: dwPop .65s cubic-bezier(.2, 1.4, .4, 1) both; }
+        .dw-row.a-drop { animation: dwDrop .7s cubic-bezier(.3, 1.3, .5, 1) both; }
+        .dw-row.a-flip { animation: dwFlip .75s ease both; }
+        @keyframes dwSlide { from { transform: translateX(calc(var(--dir) * 520px)); opacity: 0; } to { opacity: 1; } }
+        @keyframes dwPop { from { transform: scale(.2); opacity: 0; } to { opacity: 1; } }
+        @keyframes dwDrop { from { transform: translateY(-260px); opacity: 0; } to { opacity: 1; } }
+        @keyframes dwFlip { from { transform: perspective(700px) rotateX(-90deg); opacity: 0; } to { opacity: 1; } }
+        .dw-title { position: absolute; left: 50%; top: 24px; transform: translateX(-50%) scale(var(--dw-sc, 1)); transform-origin: top center; padding: 8px 28px; border-radius: 12px; background: rgba(12,16,28,.85); color: #fff; font-weight: 900; font-size: 34px; letter-spacing: .08em; text-transform: uppercase; box-shadow: 0 6px 18px rgba(0,0,0,.45); white-space: nowrap; }
         .si-wrap { position: fixed; left: 50%; top: 50%; width: 1920px; height: 1080px; transform-origin: center center; z-index: 10005; pointer-events: none; visibility: hidden; overflow: hidden; font-family: var(--si-font, Montserrat, Arial, sans-serif); }
         .si-wrap * { font-family: inherit; box-sizing: border-box; }
         .si-wrap.on { visibility: visible; }
@@ -3561,6 +3588,7 @@
         <div class="mb-midcol"><div class="mb-mid" id="mb-mid">VS</div><div class="mb-sets" id="mb-sets">0 - 0</div></div>
         <div class="mb-side b"><div class="mb-card"><div class="mb-lg" id="mb-lgb"></div><i class="mb-srv" id="mb-srb">🎾</i><span class="mb-pt" id="mb-pb">0</span></div><div class="mb-g" id="mb-gb">0</div></div>
     </div><div class="mb-plate" id="mb-plate"></div></div></div>
+    <div class="dw-wrap" id="dw-wrap"><div class="dw-title" id="dw-ttl"></div><div class="dw-col L" id="dw-l"></div><div class="dw-col R" id="dw-r"></div></div>
     <div class="si-wrap" id="si-wrap"><div class="si-bg"></div><div class="si-ptc" id="si-ptc"></div><div class="si-stage" id="si-stage"></div></div>
     <div class="sl-wrap" id="sl-wrap"><div class="sl-bg"></div><div class="sl-stage" id="sl-stage"></div></div>
     <div class="sr-wrap" id="sr-wrap"><div class="sr-board" id="sr-board"></div></div>
@@ -6173,6 +6201,58 @@
             }
             onValue(ref(db, 'padel/squadintro'), s => { gcfg = s.val(); apply(gcfg || ccfg); }, () => { gcfg = null; }); window.__pvReg('si', () => apply(gcfg || ccfg));
             onValue(ref(db, 'padel/courts/_squadintro'), s => { ccfg = s.val(); try { apply(gcfg || ccfg); } catch (e) {} }, () => { ccfg = null; });
+            window.addEventListener('resize', look);
+            return { apply };
+        })();
+
+        // ===== ЖЕРЕБКУВАННЯ: списки гравців зліва/справа (padel/drawlist) =====
+        const DW = (function () {
+            const wrap = document.getElementById('dw-wrap'); if (!wrap) return {};
+            const colL = document.getElementById('dw-l'), colR = document.getElementById('dw-r'), ttl = document.getElementById('dw-ttl');
+            const courtNum = parseInt((String(databasePath).match(/court_(\d+)/) || [0, 1])[1]) || 1;
+            let cfg = {}, gcfg = null, ccfg = null, ready = false, shown = false;
+            const g = (v, d) => (v === undefined || v === null || v === '') ? d : v;
+            const num = (v, d) => { const n = parseFloat(v); return isFinite(n) ? n : d; };
+            const arr = x => Array.isArray(x) ? x : (x && typeof x === 'object' ? Object.values(x) : []);
+            const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+            const AN = ['slide', 'pop', 'drop', 'flip'];
+            const side = { L: { col: colL, rows: [], seen: [] }, R: { col: colR, rows: [], seen: [] } };
+            function look() {
+                const s = wrap.style, k = Math.min(window.innerWidth / 1920, window.innerHeight / 1080);
+                s.transform = 'translate(-50%, -50%) scale(' + k + ')';
+                s.setProperty('--dw-sc', Math.max(0.3, Math.min(2.5, num(cfg.scale, 100) / 100))); s.setProperty('--dw-w', Math.max(200, Math.min(800, num(cfg.rowW, 360))) + 'px');
+                s.setProperty('--dw-h', Math.max(30, Math.min(110, num(cfg.rowH, 54))) + 'px'); s.setProperty('--dw-gap', Math.max(0, Math.min(40, num(cfg.gap, 8))) + 'px');
+                s.setProperty('--dw-edge', Math.max(0, Math.min(600, num(cfg.edge, 40))) + 'px'); s.setProperty('--dw-top', Math.max(0, Math.min(900, num(cfg.top, 120))) + 'px');
+                s.setProperty('--dw-bgo', Math.max(0, Math.min(100, num(cfg.bgOpacity, 88))) / 100);
+                s.setProperty('--dw-cl', g(cfg.colorL, '#1e88e5')); s.setProperty('--dw-cr', g(cfg.colorR, '#e53935')); s.setProperty('--dw-hi', g(cfg.hiColor, '#ffd400')); s.setProperty('--dw-tx', g(cfg.textColor, '#ffffff'));
+                const fn = g(cfg.font, ''); if (fn) s.setProperty('--dw-font', fn); else s.removeProperty('--dw-font');
+            }
+            function paint() {
+                const slots = Math.max(2, Math.min(20, Math.round(num(cfg.slots, 8)))), an = AN.indexOf(cfg.anim) >= 0 ? cfg.anim : 'slide', ph = cfg.ph !== false, hiMs = Math.max(0.5, Math.min(15, num(cfg.hiSec, 3))) * 1000;
+                if (ttl) { const t = String(g(cfg.title, '')); ttl.style.display = t ? '' : 'none'; if (ttl.textContent !== t) ttl.textContent = t; }
+                [['L', arr(cfg.left), g(cfg.titleL, 'Збірна 1')], ['R', arr(cfg.right), g(cfg.titleR, 'Збірна 2')]].forEach(([k, list, title]) => {
+                    const S = side[k], n = Math.max(slots, list.length);
+                    if (!S.col.firstChild || S.col.dataset.n != n) { S.col.innerHTML = '<div class="dw-hd"></div>' + Array.from({ length: n }, (_, i) => '<div class="dw-row empty"><span class="dw-no">' + (i + 1) + '</span><span class="dw-nm"></span></div>').join(''); S.col.dataset.n = n; S.rows = Array.from(S.col.querySelectorAll('.dw-row')); S.seen = []; }
+                    const hd = S.col.firstChild; if (hd.textContent !== String(title)) hd.textContent = title;
+                    S.rows.forEach((el, i) => {
+                        const it = list[i], nm = it ? String(it.n || '').trim() : '', key = it ? nm + '|' + (it.t || 0) : '';
+                        if (!ph && !nm) el.style.display = 'none'; else el.style.display = '';
+                        if (S.seen[i] === key) return;
+                        const was = S.seen[i]; S.seen[i] = key; el.querySelector('.dw-nm').textContent = nm; el.classList.toggle('empty', !nm);
+                        if (nm && ready && !was) { AN.forEach(a => el.classList.remove('a-' + a)); el.classList.remove('hi'); void el.offsetWidth; el.classList.add('a-' + an, 'hi'); clearTimeout(el.__t); el.__t = setTimeout(() => { el.classList.remove('hi'); }, hiMs); }
+                    });
+                });
+                ready = true;
+            }
+            const visibleNow = () => !!cfg.show && __ctOk(g(cfg.court, 'all'), courtNum);
+            function apply(c) {
+                cfg = window.__pvE('dw', c) || {}; look();
+                const v = visibleNow();
+                if (v) { if (!shown) { ready = false; side.L.seen = []; side.R.seen = []; } paint(); wrap.classList.add('on'); shown = true; }
+                else { wrap.classList.remove('on'); shown = false; }
+            }
+            onValue(ref(db, 'padel/drawlist'), s => { gcfg = s.val(); apply(gcfg || ccfg); }, () => { gcfg = null; }); window.__pvReg('dw', () => apply(gcfg || ccfg));
+            onValue(ref(db, 'padel/courts/_drawlist'), s => { ccfg = s.val(); try { apply(gcfg || ccfg); } catch (e) { } }, () => { ccfg = null; });
             window.addEventListener('resize', look);
             return { apply };
         })();
