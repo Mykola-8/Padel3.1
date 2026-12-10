@@ -284,6 +284,12 @@
             <div id="cat-note" style="font-size:10px; color:#9bd;"></div>
             <div style="font-size:10px; color:#888;">Окремі дані для Men і Women: рейтинг, групи (A, B…), плей-офф, таблиця рахунків. Оберіть категорію → заповніть → «Показати». Можна показувати Men на одному корті, Women на іншому.</div>
         </div>
+        <div class="card" style="display:flex; flex-direction:column; gap:8px; border:2px solid #38bdf8;">
+            <div style="font-size:12px; font-weight:800; color:#7dd3fc; text-transform:uppercase;">☁️ Firebase Storage (фото й логотипи)</div>
+            <div style="font-size:10px; color:#9bd;">Якщо Storage працює — у базі лежать лише короткі посилання, пульт і годинник не гальмують.</div>
+            <button class="btn" style="padding:10px;" onclick="storTest()">🔍 Перевірити Storage</button>
+            <div id="stor-res" style="font-size:11px; white-space:pre-wrap; color:#ddd;"></div>
+        </div>
         <div class="card" style="display:flex; flex-direction:column; gap:8px; border:2px solid #22c55e;">
             <div style="font-size:12px; font-weight:800; color:#4ade80; text-transform:uppercase;">💾 Збереження турніру (файл)</div>
             <div style="font-size:10px; color:#9a9;">У файл потрапляють: усі логотипи (спонсори, заставки, рейтинг, «хто грає»), назви команд, табло «Хто грає», рейтинг, play-off, групи та шаховий рахунок, масштаби/позиції/кольори, база гравців. Рахунок поточного матчу не зберігається.</div>
@@ -1379,6 +1385,24 @@
             }
         }
         window.__imgUp = __imgUp;
+        window.storTest = async function () {
+            const out = document.getElementById('stor-res'), say = (t, ok) => { if (out) { out.textContent = t; out.style.color = ok === true ? '#7c7' : ok === false ? '#f88' : '#ddd'; } };
+            say('Перевіряю…');
+            try {
+                if (!__stor) { say('❌ Storage не ініціалізовано (бібліотека не завантажилась — перевірте інтернет).', false); return; }
+                const blob = new Blob(['ok ' + Date.now()], { type: 'text/plain' }), r = sRef(__stor, 'media/_test_' + Date.now() + '.txt');
+                const res = await Promise.race([uploadBytes(r, blob, { contentType: 'text/plain' }), new Promise((_, rj) => setTimeout(() => rj(new Error('timeout')), 15000))]);
+                const url = await getDownloadURL(res.ref); const chk = await fetch(url).then(x => x.ok).catch(() => false);
+                window.__storOff = 0;
+                say('✅ Storage працює: запис і читання успішні' + (chk ? '' : ' (запис ок, але читання з посилання не вдалося)') + '.\nНові фото тепер збережуться як короткі посилання.', true);
+            } catch (e) {
+                const code = (e && (e.code || e.message)) || String(e);
+                const hint = /unauthorized|permission/i.test(code) ? 'Правила забороняють запис. У Firebase → Storage → Rules вставте дозвіл для media/** і натисніть Publish.'
+                    : /object-not-found|bucket|no-default-bucket|unknown|retry-limit|timeout|network/i.test(code) ? 'Схоже, Storage не створено/не ввімкнено для цього проєкту (або bucket не збігається). У Firebase → Build → Storage натисніть Get started (може вимагатися тариф Blaze).'
+                    : 'Невідома помилка.';
+                say('❌ ' + code + '\n' + hint, false);
+            }
+        };
         // ===== АВТО-СТИСНЕННЯ ВСІХ ЗАВАНТАЖЕНЬ ЗОБРАЖЕНЬ: фото/лого зменшуються ще ДО обробки (вхід у будь-який <input type=file>) =====
         (function () {
             const MAXPX = 720, MINSKIP = 60000;
