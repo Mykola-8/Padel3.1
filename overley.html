@@ -1138,6 +1138,9 @@
         .ar-ph .ini.nm { flex-direction: column; gap: 6px; padding: 18px; text-align: center; text-transform: uppercase; font-size: 54px; line-height: 1.05; letter-spacing: 1px; word-break: break-word; color: #fff; }
         .ar-ph .ini.nm .nm1 { font-size: .62em; opacity: .8; font-weight: 700; } .ar-ph .ini.nm .nm2 { font-weight: 900; }
         .ar-ph .ini { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-weight: 900; font-size: 120px; color: rgba(255,255,255,.75); background: radial-gradient(circle at 50% 35%, #3a4260, #151826); }
+        .ar-card.mdr .ar-nm { top: 50%; bottom: auto; height: auto; min-height: 130px; transform: translateY(-50%); border-radius: 0; box-shadow: 0 10px 30px rgba(0,0,0,.5); justify-content: center; }
+        .ar-card.mdr .ar-nm { padding: 16px 8px; } .ar-card.mdr .ar-nm .ln { font-size: 1.9em; line-height: 1.05; } .ar-card.mdr .ar-nm .fn { font-size: 1.35em; } .ar-card.mdr .ar-ph .ini.nm span { color: transparent; }
+        .ar-card.mdglow .ar-f { box-shadow: 0 0 70px var(--ac), 0 22px 50px rgba(0,0,0,.55); transition: box-shadow .6s ease; }
         .ar-nm { position: absolute; left: 0; right: 0; bottom: 0; height: 100px; padding: 10px 14px; box-sizing: border-box; background: linear-gradient(180deg, color-mix(in srgb, var(--ac) 88%, #000), color-mix(in srgb, var(--ac) 60%, #000)); color: #fff; text-align: center; display: flex; flex-direction: column; justify-content: center; }
         .ar-nm .fn { font-size: 20px; font-weight: 700; opacity: .9; text-transform: uppercase; letter-spacing: 2px; line-height: 1.1; }
         .ar-nm .ln { font-size: 36px; font-weight: 900; text-transform: uppercase; line-height: 1.05; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -7392,7 +7395,7 @@
         const SQX = (function () {
             const wrap = document.getElementById('sq-wrap'), stage = document.getElementById('sq-stage'); if (!wrap || !stage) return {};
             const courtNum = parseInt((String(databasePath).match(/court_(\d+)/) || [0, 1])[1]) || 1;
-            let cfg = {}, gcfg = null, ccfg = null, mcfg = null, mj = '', csig = '', lastTs = 0, isOn = false, leaving = false, endT = null, offT = null, hideLatch = false, rotId = 0, S = {}, pairMode = false, seqT = [], nextT = null, seqForce = false, seqPending = false;
+            let cfg = {}, gcfg = null, ccfg = null, mcfg = null, mj = '', csig = '', lastTs = 0, isOn = false, leaving = false, endT = null, offT = null, hideLatch = false, rotId = 0, S = {}, pairMode = false, seqT = [], nextT = null, seqForce = false, seqPending = false, revSeen = 0, csigX = '';
             const g = (v, d) => (v === undefined || v === null || v === '') ? d : v;
             const num = (v, d) => { const n = parseFloat(v); return isFinite(n) ? n : d; };
             const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -7401,8 +7404,16 @@
             const LAY = { court: [[14, 54, 1, 12], [31, 54, 1, 12], [69, 54, 1, -12], [86, 54, 1, -12]], line: [[20, 55, 1, 0], [40, 55, 1, 0], [60, 55, 1, 0], [80, 55, 1, 0]], depth: [[27, 42, .78, 10], [14, 64, 1, 12], [73, 42, .78, -10], [86, 64, 1, -12]], end: [[41, 40, .76, 0], [59, 40, .76, 0], [29, 65, 1, 0], [71, 65, 1, 0]] };
             function look() { const k = Math.min(window.innerWidth / 1920, window.innerHeight / 1080); wrap.style.transform = 'translate(-50%, -50%) scale(' + k + ')'; }
             const visibleNow = () => (!!cfg.show || seqForce) && __ctOk(g(cfg.court, 'all'), courtNum);
-            function names() { const sl = arr(cfg.slots), n = Math.max(4, Math.min(15, Math.round(num(cfg.count, 8)))), out = []; for (let i = 0; i < n; i++) out.push(Object.assign({}, sl[i] || {}, { n: String((sl[i] || {}).n || '').trim() })); return out; }
+            function names() { const sl = arr(cfg.slots), n = Math.max(4, Math.min(15, Math.round(num(cfg.count, 8)))), out = []; for (let i = 0; i < n; i++) out.push(Object.assign({}, sl[i] || {}, { n: String((sl[i] || {}).n || '').trim() })); if (cfg.mdOn) { const rv = arr(cfg.mdRev); out.forEach((s, i) => { const r = rv.find(x => +x.i === i); s.n = r ? String(r.n || '').trim() : ''; s.photo = ''; }); } return out; }
+            function mdGrid(n) {
+                const half = cfg.mdSide === 'R' ? 75 : (cfg.mdSide === 'L' ? 25 : 50), W = cfg.mdSide ? 880 : 1760; let best = null;
+                for (let rows = 1; rows <= 4; rows++) { const cols = Math.ceil(n / rows), k = Math.min(1.05, W / (cols * 340), 800 / (rows * 540)); if (!best || k > best.k) best = { rows, cols, k }; }
+                const rows = best.rows, cols = best.cols, k = best.k, cw = 340 * k / 19.2, rh = 540 * k / 10.8, pos = [];
+                for (let i = 0; i < n; i++) { const r = Math.floor(i / cols), inRow = r === rows - 1 ? n - cols * (rows - 1) : cols, cI = i - r * cols; pos.push([half + (cI - (inRow - 1) / 2) * cw, 14 + (86 - rh * rows) / 2 + rh * (r + 0.5), k, 0]); }
+                return pos;
+            }
             function grid(n) {
+                if (cfg.mdOn) return mdGrid(n);
                 const rows = num(cfg.rows, 0) > 0 ? Math.min(4, Math.round(num(cfg.rows, 0))) : (n <= 5 ? 1 : n <= 10 ? 2 : 3), cols = Math.ceil(n / rows);
                 const k = Math.min(1.15, 1760 / (cols * 330), 820 / (rows * 520)), pos = [], cw = 330 * k / 19.2, rh = 520 * k / 10.8, top = 52 + (rows === 1 ? 4 : 0);
                 for (let i = 0; i < n; i++) { const r = Math.floor(i / cols), inRow = r === rows - 1 ? n - cols * (rows - 1) : cols, cI = i - r * cols, x = 50 + (cI - (inRow - 1) / 2) * cw, y = (rows === 1 ? 52 : 12 + rh * (r + 0.5) + (100 - 12 - rh * rows) / 2); pos.push([x, y, k, 0]); }
@@ -7436,7 +7447,7 @@
                 const tmp = document.createElement('div'); tmp.innerHTML = capsHtml(sl, GP, false); Array.from(tmp.children).forEach((e, p) => { stage.appendChild(e); setTimeout(() => { e.style.opacity = 1; }, (num(cfg.capDelay, 0) > 0 ? num(cfg.capDelay, 0) * 1000 : mv * 0.7) + p * (num(cfg.capStag, 0) > 0 ? num(cfg.capStag, 0) : stg)); });
             }
             function schedSeq() {
-                clearSeq(); clearTimeout(nextT); pairMode = false; if (!(cfg.seq || seqPending)) return; seqPending = false;
+                clearSeq(); clearTimeout(nextT); pairMode = false; if (cfg.mdOn) return; if (!(cfg.seq || seqPending)) return; seqPending = false;
                 const allMs = Math.max(0, num(cfg.seqAll, 8)) * 1000, pairSec = Math.max(2, num(cfg.seqPair, 8));
                 const dn = names().length, ordd = ordOf(dn), shMs = ordd ? Math.max(1, num(cfg.drawShuffle, 4)) * 1000 : 0, startShuf = allMs > 0 ? allMs : 1200, startPair = ordd ? startShuf + shMs : (allMs > 0 ? allMs : 1800);
                 if (ordd) sT(() => shuffleCards(ordd, shMs), startShuf);
@@ -7447,7 +7458,7 @@
             }
             let GP = [];
             function card(s, i, mode) {
-                const d0 = GP[i] || [50, 55, 1, 0];
+                const d0 = GP[i] || [50, 55, 1, 0]; const rvE = cfg.mdOn ? arr(cfg.mdRev).find(x => +x.i === i) : null, mdBack = !!cfg.mdOn && !rvE;
                 const x = num(s.x, d0[0]), y = num(s.y, d0[1]), sc = num(s.sc, 100) / 100 * d0[2], tilt = num(s.tilt, d0[3]);
                 const w = String(s.n || '').trim().split(/\s+/).filter(Boolean), fn = w.length > 1 ? w.slice(0, -1).join(' ') : '', ln = w.length ? w[w.length - 1] : '';
                 const u = s.photo || ((typeof PH !== 'undefined' && PH.get) ? PH.get(s.n) : '');
@@ -7467,13 +7478,14 @@
                 if (bm === 'team') { const u = tm || club; if (u) bl = plate(lg(u)); } else if (bm === 'both') { if (club) bl = plate(lg(club)); if (tm) bl += lg(tm, 't'); } else if (club) bl = plate(lg(club));
                 if (pl) bl = plate(lg(pl)); const bt = pl ? '' : String(g(cfg.backText, 'PADEL')); const bk = bl + (bt ? '<div class="' + (bl ? 'bt' : '') + '">' + esc(bt) + '</div>' : '');
                 const fv = '--fa:' + Math.max(0, num(cfg.floatAmp, 10)) + 'px; --fr:' + Math.max(0, num(cfg.floatRot, 3)) + 'deg; --fs:' + Math.max(1, num(cfg.floatSec, 4.2)) + 's;';
-                return '<div class="ar-card ' + (g(cfg.style, 'card') === 'cutout' ? 'cutout' : '') + '" data-i="' + i + '" style="--x:' + x + '; --y:' + y + '; --sc:' + sc + '; --tilt:' + tilt + 'deg; --dir:' + (i < 2 ? -1 : 1) + '; --ac:' + esc(ac) + '; --o:' + org + '; --th:' + th + 'px;">' +
-                    '<div class="ar-tl' + (cfg.float !== false ? ' float' : '') + '" style="' + fv + '"><div class="ar-3d' + (mode === 'still' ? ' still' : '') + '" style="--dur:' + Math.max(300, num(cfg.durIn, 900)) + 'ms; ' + anim + '"><div class="ar-rot">' + lys +
+                return '<div class="ar-card ' + (g(cfg.style, 'card') === 'cutout' ? 'cutout' : '') + (rvE ? ' mdr' : '') + '" data-i="' + i + '" style="--x:' + x + '; --y:' + y + '; --sc:' + sc + '; --tilt:' + tilt + 'deg; --dir:' + (i < 2 ? -1 : 1) + '; --ac:' + esc(ac) + '; --o:' + org + '; --th:' + th + 'px;">' +
+                    '<div class="ar-tl' + (cfg.float !== false ? ' float' : '') + '" style="' + fv + '"><div class="ar-3d' + (mode === 'still' ? ' still' : '') + '" style="--dur:' + Math.max(300, num(cfg.durIn, 900)) + 'ms; ' + anim + '"><div class="ar-rot"' + (mdBack ? ' style="transform:rotateY(180deg)"' : '') + '>' + lys +
                     '<div class="ar-f"><div class="ar-ph" style="' + cp + '">' + img + '</div>' + (cfg.showNames !== false && s.n ? '<div class="ar-nm">' + (fn ? '<div class="fn">' + esc(fn) + '</div>' : '') + '<div class="ln">' + esc(ln) + '</div>' + (s.sub ? '<div class="sb">' + esc(s.sub) + '</div>' : '') + '</div>' : '') + '</div>' +
                     '<div class="ar-b">' + bk + '</div></div><div class="ar-shadow"></div></div></div></div>';
             }
             // обертання при виході (WAAPI): старт зі зворотного боку, пауза на логотипі, плавне сповільнення; потім — необов’язкове постійне обертання
             function rotate(mode) {
+                if (cfg.mdOn) return;
                 const cards = Array.from(stage.querySelectorAll('.ar-card')); if (cfg.style === 'cutout') return;
                 const myB = ++rotId, idle = g(cfg.idle, 'off');
                 const startIdle = (rot, i) => {
@@ -7495,12 +7507,19 @@
             function build(mode) {
                 const sl = names(); GP = pairMode ? gridPairs(sl.length) : grid(sl.length); const list = sl.map((s, i) => ({ s, i }));
                 let h = list.map(o => card(o.s, o.i, mode)).join('');
-                if (cfg.tags !== false && (cfg.title || cfg.teamLogo)) h += '<div class="ar-tag" style="left:50%; top:3.5%; font-size:44px; display:flex; align-items:center; gap:18px;">' + (cfg.teamLogo ? '<img alt="" src="' + esc(cfg.teamLogo) + '" style="height:70px; max-width:120px; object-fit:contain;">' : '') + esc(cfg.title || '') + '</div>';
+                if (cfg.tags !== false && (cfg.title || cfg.teamLogo)) h += '<div class="ar-tag" style="left:' + (cfg.mdOn && cfg.mdSide ? (cfg.mdSide === 'R' ? 75 : 25) : 50) + '%; top:3.5%; font-size:44px; display:flex; align-items:center; gap:18px;">' + (cfg.teamLogo ? '<img alt="" src="' + esc(cfg.teamLogo) + '" style="height:70px; max-width:120px; object-fit:contain;">' : '') + esc(cfg.title || '') + '</div>';
                 if (pairMode) h += capsHtml(sl, GP, true);
                 stage.innerHTML = h; try { rotate(mode); } catch (e) { }
                 wrap.classList.toggle('fl', cfg.floor !== false);
                 wrap.style.setProperty('--ar-p', Math.max(400, Math.min(3000, num(cfg.persp, 1400))) + 'px'); stage.style.setProperty('--g', Math.max(30, Math.min(250, num(cfg.scale, 100))) / 100);
                 stage.querySelectorAll('.ar-card').forEach(c => c.style.setProperty('--g', Math.max(30, Math.min(250, num(cfg.scale, 100))) / 100));
+            }
+            function revealCard(e) {
+                const i = +e.i, cd = stage.querySelector('.ar-card[data-i="' + i + '"]'); if (!cd) return;
+                const sl = names()[i] || {}, tmp = document.createElement('div'); tmp.innerHTML = card(sl, i, 'still');
+                const nf = tmp.querySelector('.ar-f'), of = cd.querySelector('.ar-f'); if (nf && of) of.innerHTML = nf.innerHTML;
+                cd.classList.add('mdr', 'mdglow'); setTimeout(() => cd.classList.remove('mdglow'), 2200);
+                const rot = cd.querySelector('.ar-rot'); if (rot) { rot.style.transform = ''; if (rot.animate) rot.animate([{ transform: 'rotateY(180deg) scale(1)', offset: 0 }, { transform: 'rotateY(90deg) scale(1.2)', offset: .5 }, { transform: 'rotateY(0deg) scale(1)', offset: 1 }], { duration: Math.max(500, num(cfg.mdFlip, 1.1) * 1000), easing: 'cubic-bezier(.3,.1,.2,1)' }); }
             }
             function leave() {
                 if (!isOn || leaving) return; leaving = true; clearTimeout(endT); clearSeq();
@@ -7515,7 +7534,9 @@
                 if (v) {
                     if (ts !== lastTs) hideLatch = false; if (hideLatch) return;
                     const sig = JSON.stringify([Object.assign({}, cfg, { show: 0, ts: 0, autoHide: 0, court: 0 }), g(cfg.autoNames, true) ? [S.p1name, S.p2name] : 0, S.logoUrl || S.logoSrc || 0]);
-                    const replay = !isOn || leaving || ts !== lastTs;
+                    const replay = !isOn || leaving || ts !== lastTs; const sigX = sig.replace(/"mdRev":\[[\s\S]*?\]/, '"mdRev":[]'), rvA = cfg.mdOn ? arr(cfg.mdRev) : [];
+                    if (!replay && cfg.mdOn && sigX === csigX && rvA.length > revSeen) { const nw = rvA.slice(revSeen); revSeen = rvA.length; csig = sig; lastTs = ts; nw.forEach(revealCard); return; }
+                    revSeen = rvA.length; csigX = sigX;
                     if (replay) { clearTimeout(offT); leaving = false; stage.innerHTML = ''; pairMode = false; build('in'); wrap.classList.add('on'); isOn = true; schedSeq(); clearTimeout(endT); const ah = num(cfg.autoHide, 0); if (ah > 0) endT = setTimeout(() => { hideLatch = true; leave(); }, ah * 1000 + 600); }
                     else if (sig !== csig) { build('still'); }
                     csig = sig; lastTs = ts;
@@ -7533,7 +7554,7 @@
         const SQ2X = (function () {
             const wrap = document.getElementById('sq2-wrap'), stage = document.getElementById('sq2-stage'); if (!wrap || !stage) return {};
             const courtNum = parseInt((String(databasePath).match(/court_(\d+)/) || [0, 1])[1]) || 1;
-            let cfg = {}, gcfg = null, ccfg = null, mcfg = null, mj = '', csig = '', lastTs = 0, isOn = false, leaving = false, endT = null, offT = null, hideLatch = false, rotId = 0, S = {}, pairMode = false, seqT = [], nextT = null, seqForce = false, seqPending = false;
+            let cfg = {}, gcfg = null, ccfg = null, mcfg = null, mj = '', csig = '', lastTs = 0, isOn = false, leaving = false, endT = null, offT = null, hideLatch = false, rotId = 0, S = {}, pairMode = false, seqT = [], nextT = null, seqForce = false, seqPending = false, revSeen = 0, csigX = '';
             const g = (v, d) => (v === undefined || v === null || v === '') ? d : v;
             const num = (v, d) => { const n = parseFloat(v); return isFinite(n) ? n : d; };
             const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -7542,8 +7563,16 @@
             const LAY = { court: [[14, 54, 1, 12], [31, 54, 1, 12], [69, 54, 1, -12], [86, 54, 1, -12]], line: [[20, 55, 1, 0], [40, 55, 1, 0], [60, 55, 1, 0], [80, 55, 1, 0]], depth: [[27, 42, .78, 10], [14, 64, 1, 12], [73, 42, .78, -10], [86, 64, 1, -12]], end: [[41, 40, .76, 0], [59, 40, .76, 0], [29, 65, 1, 0], [71, 65, 1, 0]] };
             function look() { const k = Math.min(window.innerWidth / 1920, window.innerHeight / 1080); wrap.style.transform = 'translate(-50%, -50%) scale(' + k + ')'; }
             const visibleNow = () => (!!cfg.show || seqForce) && __ctOk(g(cfg.court, 'all'), courtNum);
-            function names() { const sl = arr(cfg.slots), n = Math.max(4, Math.min(15, Math.round(num(cfg.count, 8)))), out = []; for (let i = 0; i < n; i++) out.push(Object.assign({}, sl[i] || {}, { n: String((sl[i] || {}).n || '').trim() })); return out; }
+            function names() { const sl = arr(cfg.slots), n = Math.max(4, Math.min(15, Math.round(num(cfg.count, 8)))), out = []; for (let i = 0; i < n; i++) out.push(Object.assign({}, sl[i] || {}, { n: String((sl[i] || {}).n || '').trim() })); if (cfg.mdOn) { const rv = arr(cfg.mdRev); out.forEach((s, i) => { const r = rv.find(x => +x.i === i); s.n = r ? String(r.n || '').trim() : ''; s.photo = ''; }); } return out; }
+            function mdGrid(n) {
+                const half = cfg.mdSide === 'R' ? 75 : (cfg.mdSide === 'L' ? 25 : 50), W = cfg.mdSide ? 880 : 1760; let best = null;
+                for (let rows = 1; rows <= 4; rows++) { const cols = Math.ceil(n / rows), k = Math.min(1.05, W / (cols * 340), 800 / (rows * 540)); if (!best || k > best.k) best = { rows, cols, k }; }
+                const rows = best.rows, cols = best.cols, k = best.k, cw = 340 * k / 19.2, rh = 540 * k / 10.8, pos = [];
+                for (let i = 0; i < n; i++) { const r = Math.floor(i / cols), inRow = r === rows - 1 ? n - cols * (rows - 1) : cols, cI = i - r * cols; pos.push([half + (cI - (inRow - 1) / 2) * cw, 14 + (86 - rh * rows) / 2 + rh * (r + 0.5), k, 0]); }
+                return pos;
+            }
             function grid(n) {
+                if (cfg.mdOn) return mdGrid(n);
                 const rows = num(cfg.rows, 0) > 0 ? Math.min(4, Math.round(num(cfg.rows, 0))) : (n <= 5 ? 1 : n <= 10 ? 2 : 3), cols = Math.ceil(n / rows);
                 const k = Math.min(1.15, 1760 / (cols * 330), 820 / (rows * 520)), pos = [], cw = 330 * k / 19.2, rh = 520 * k / 10.8, top = 52 + (rows === 1 ? 4 : 0);
                 for (let i = 0; i < n; i++) { const r = Math.floor(i / cols), inRow = r === rows - 1 ? n - cols * (rows - 1) : cols, cI = i - r * cols, x = 50 + (cI - (inRow - 1) / 2) * cw, y = (rows === 1 ? 52 : 12 + rh * (r + 0.5) + (100 - 12 - rh * rows) / 2); pos.push([x, y, k, 0]); }
@@ -7577,7 +7606,7 @@
                 const tmp = document.createElement('div'); tmp.innerHTML = capsHtml(sl, GP, false); Array.from(tmp.children).forEach((e, p) => { stage.appendChild(e); setTimeout(() => { e.style.opacity = 1; }, (num(cfg.capDelay, 0) > 0 ? num(cfg.capDelay, 0) * 1000 : mv * 0.7) + p * (num(cfg.capStag, 0) > 0 ? num(cfg.capStag, 0) : stg)); });
             }
             function schedSeq() {
-                clearSeq(); clearTimeout(nextT); pairMode = false; if (!(cfg.seq || seqPending)) return; seqPending = false;
+                clearSeq(); clearTimeout(nextT); pairMode = false; if (cfg.mdOn) return; if (!(cfg.seq || seqPending)) return; seqPending = false;
                 const allMs = Math.max(0, num(cfg.seqAll, 8)) * 1000, pairSec = Math.max(2, num(cfg.seqPair, 8));
                 const dn = names().length, ordd = ordOf(dn), shMs = ordd ? Math.max(1, num(cfg.drawShuffle, 4)) * 1000 : 0, startShuf = allMs > 0 ? allMs : 1200, startPair = ordd ? startShuf + shMs : (allMs > 0 ? allMs : 1800);
                 if (ordd) sT(() => shuffleCards(ordd, shMs), startShuf);
@@ -7588,7 +7617,7 @@
             }
             let GP = [];
             function card(s, i, mode) {
-                const d0 = GP[i] || [50, 55, 1, 0];
+                const d0 = GP[i] || [50, 55, 1, 0]; const rvE = cfg.mdOn ? arr(cfg.mdRev).find(x => +x.i === i) : null, mdBack = !!cfg.mdOn && !rvE;
                 const x = num(s.x, d0[0]), y = num(s.y, d0[1]), sc = num(s.sc, 100) / 100 * d0[2], tilt = num(s.tilt, d0[3]);
                 const w = String(s.n || '').trim().split(/\s+/).filter(Boolean), fn = w.length > 1 ? w.slice(0, -1).join(' ') : '', ln = w.length ? w[w.length - 1] : '';
                 const u = s.photo || ((typeof PH !== 'undefined' && PH.get) ? PH.get(s.n) : '');
@@ -7608,13 +7637,14 @@
                 if (bm === 'team') { const u = tm || club; if (u) bl = plate(lg(u)); } else if (bm === 'both') { if (club) bl = plate(lg(club)); if (tm) bl += lg(tm, 't'); } else if (club) bl = plate(lg(club));
                 if (pl) bl = plate(lg(pl)); const bt = pl ? '' : String(g(cfg.backText, 'PADEL')); const bk = bl + (bt ? '<div class="' + (bl ? 'bt' : '') + '">' + esc(bt) + '</div>' : '');
                 const fv = '--fa:' + Math.max(0, num(cfg.floatAmp, 10)) + 'px; --fr:' + Math.max(0, num(cfg.floatRot, 3)) + 'deg; --fs:' + Math.max(1, num(cfg.floatSec, 4.2)) + 's;';
-                return '<div class="ar-card ' + (g(cfg.style, 'card') === 'cutout' ? 'cutout' : '') + '" data-i="' + i + '" style="--x:' + x + '; --y:' + y + '; --sc:' + sc + '; --tilt:' + tilt + 'deg; --dir:' + (i < 2 ? -1 : 1) + '; --ac:' + esc(ac) + '; --o:' + org + '; --th:' + th + 'px;">' +
-                    '<div class="ar-tl' + (cfg.float !== false ? ' float' : '') + '" style="' + fv + '"><div class="ar-3d' + (mode === 'still' ? ' still' : '') + '" style="--dur:' + Math.max(300, num(cfg.durIn, 900)) + 'ms; ' + anim + '"><div class="ar-rot">' + lys +
+                return '<div class="ar-card ' + (g(cfg.style, 'card') === 'cutout' ? 'cutout' : '') + (rvE ? ' mdr' : '') + '" data-i="' + i + '" style="--x:' + x + '; --y:' + y + '; --sc:' + sc + '; --tilt:' + tilt + 'deg; --dir:' + (i < 2 ? -1 : 1) + '; --ac:' + esc(ac) + '; --o:' + org + '; --th:' + th + 'px;">' +
+                    '<div class="ar-tl' + (cfg.float !== false ? ' float' : '') + '" style="' + fv + '"><div class="ar-3d' + (mode === 'still' ? ' still' : '') + '" style="--dur:' + Math.max(300, num(cfg.durIn, 900)) + 'ms; ' + anim + '"><div class="ar-rot"' + (mdBack ? ' style="transform:rotateY(180deg)"' : '') + '>' + lys +
                     '<div class="ar-f"><div class="ar-ph" style="' + cp + '">' + img + '</div>' + (cfg.showNames !== false && s.n ? '<div class="ar-nm">' + (fn ? '<div class="fn">' + esc(fn) + '</div>' : '') + '<div class="ln">' + esc(ln) + '</div>' + (s.sub ? '<div class="sb">' + esc(s.sub) + '</div>' : '') + '</div>' : '') + '</div>' +
                     '<div class="ar-b">' + bk + '</div></div><div class="ar-shadow"></div></div></div></div>';
             }
             // обертання при виході (WAAPI): старт зі зворотного боку, пауза на логотипі, плавне сповільнення; потім — необов’язкове постійне обертання
             function rotate(mode) {
+                if (cfg.mdOn) return;
                 const cards = Array.from(stage.querySelectorAll('.ar-card')); if (cfg.style === 'cutout') return;
                 const myB = ++rotId, idle = g(cfg.idle, 'off');
                 const startIdle = (rot, i) => {
@@ -7636,12 +7666,19 @@
             function build(mode) {
                 const sl = names(); GP = pairMode ? gridPairs(sl.length) : grid(sl.length); const list = sl.map((s, i) => ({ s, i }));
                 let h = list.map(o => card(o.s, o.i, mode)).join('');
-                if (cfg.tags !== false && (cfg.title || cfg.teamLogo)) h += '<div class="ar-tag" style="left:50%; top:3.5%; font-size:44px; display:flex; align-items:center; gap:18px;">' + (cfg.teamLogo ? '<img alt="" src="' + esc(cfg.teamLogo) + '" style="height:70px; max-width:120px; object-fit:contain;">' : '') + esc(cfg.title || '') + '</div>';
+                if (cfg.tags !== false && (cfg.title || cfg.teamLogo)) h += '<div class="ar-tag" style="left:' + (cfg.mdOn && cfg.mdSide ? (cfg.mdSide === 'R' ? 75 : 25) : 50) + '%; top:3.5%; font-size:44px; display:flex; align-items:center; gap:18px;">' + (cfg.teamLogo ? '<img alt="" src="' + esc(cfg.teamLogo) + '" style="height:70px; max-width:120px; object-fit:contain;">' : '') + esc(cfg.title || '') + '</div>';
                 if (pairMode) h += capsHtml(sl, GP, true);
                 stage.innerHTML = h; try { rotate(mode); } catch (e) { }
                 wrap.classList.toggle('fl', cfg.floor !== false);
                 wrap.style.setProperty('--ar-p', Math.max(400, Math.min(3000, num(cfg.persp, 1400))) + 'px'); stage.style.setProperty('--g', Math.max(30, Math.min(250, num(cfg.scale, 100))) / 100);
                 stage.querySelectorAll('.ar-card').forEach(c => c.style.setProperty('--g', Math.max(30, Math.min(250, num(cfg.scale, 100))) / 100));
+            }
+            function revealCard(e) {
+                const i = +e.i, cd = stage.querySelector('.ar-card[data-i="' + i + '"]'); if (!cd) return;
+                const sl = names()[i] || {}, tmp = document.createElement('div'); tmp.innerHTML = card(sl, i, 'still');
+                const nf = tmp.querySelector('.ar-f'), of = cd.querySelector('.ar-f'); if (nf && of) of.innerHTML = nf.innerHTML;
+                cd.classList.add('mdr', 'mdglow'); setTimeout(() => cd.classList.remove('mdglow'), 2200);
+                const rot = cd.querySelector('.ar-rot'); if (rot) { rot.style.transform = ''; if (rot.animate) rot.animate([{ transform: 'rotateY(180deg) scale(1)', offset: 0 }, { transform: 'rotateY(90deg) scale(1.2)', offset: .5 }, { transform: 'rotateY(0deg) scale(1)', offset: 1 }], { duration: Math.max(500, num(cfg.mdFlip, 1.1) * 1000), easing: 'cubic-bezier(.3,.1,.2,1)' }); }
             }
             function leave() {
                 if (!isOn || leaving) return; leaving = true; clearTimeout(endT); clearSeq();
@@ -7656,7 +7693,9 @@
                 if (v) {
                     if (ts !== lastTs) hideLatch = false; if (hideLatch) return;
                     const sig = JSON.stringify([Object.assign({}, cfg, { show: 0, ts: 0, autoHide: 0, court: 0 }), g(cfg.autoNames, true) ? [S.p1name, S.p2name] : 0, S.logoUrl || S.logoSrc || 0]);
-                    const replay = !isOn || leaving || ts !== lastTs;
+                    const replay = !isOn || leaving || ts !== lastTs; const sigX = sig.replace(/"mdRev":\[[\s\S]*?\]/, '"mdRev":[]'), rvA = cfg.mdOn ? arr(cfg.mdRev) : [];
+                    if (!replay && cfg.mdOn && sigX === csigX && rvA.length > revSeen) { const nw = rvA.slice(revSeen); revSeen = rvA.length; csig = sig; lastTs = ts; nw.forEach(revealCard); return; }
+                    revSeen = rvA.length; csigX = sigX;
                     if (replay) { clearTimeout(offT); leaving = false; stage.innerHTML = ''; pairMode = false; build('in'); wrap.classList.add('on'); isOn = true; schedSeq(); clearTimeout(endT); const ah = num(cfg.autoHide, 0); if (ah > 0) endT = setTimeout(() => { hideLatch = true; leave(); }, ah * 1000 + 600); }
                     else if (sig !== csig) { build('still'); }
                     csig = sig; lastTs = ts;
