@@ -5677,7 +5677,7 @@ function dbParseRounds(text) {
         // ===== AR-КАРТКИ ГРАВЦІВ (padel/arcards): 2+2 фото, масштаб, обрізання країв, 3D-вихід/закривання =====
         (function arInit() {
             const tab = document.getElementById('tab-tournament'); if (!tab) return;
-            const DEF = { show: false, court: 'all', layout: 'court', style: 'card', enter: 'flip', exit: 'flip', stagger: 220, durIn: 900, durOut: 700, scale: 100, persp: 1400, showNames: true, float: true, floor: true, tags: true, vs: true, tag1: 'КОМАНДА 1', tag2: 'КОМАНДА 2', backText: 'PADEL', accent1: '#e53935', accent2: '#1e88e5', autoHide: 0, autoNames: true, spin: true, turns: 1, rotSec: 2.5, backHold: 0.8, slow: 60, idle: 'off', idleSec: 8, thick: 14, floatAmp: 10, floatRot: 3, floatSec: 4.2, farTeam: '1', farScale: 76, backMode: 'club', backPlate: true, backLogo: '', logo1: '', logo2: '', slots: [{}, {}, {}, {}] };
+            const DEF = { show: false, court: 'all', layout: 'court', style: 'card', enter: 'flip', exit: 'flip', stagger: 220, durIn: 900, durOut: 700, scale: 100, persp: 1400, showNames: true, float: true, floor: true, tags: true, vs: true, tag1: 'КОМАНДА 1', tag2: 'КОМАНДА 2', backText: 'PADEL', accent1: '#e53935', accent2: '#1e88e5', autoHide: 0, autoNames: true, syncMi: true, syncTags: true, spin: true, turns: 1, rotSec: 2.5, backHold: 0.8, slow: 60, idle: 'off', idleSec: 8, thick: 14, floatAmp: 10, floatRot: 3, floatSec: 4.2, farTeam: '1', farScale: 76, backMode: 'club', backPlate: true, backLogo: '', logo1: '', logo2: '', slots: [{}, {}, {}, {}] };
             let d = JSON.parse(JSON.stringify(DEF)), timer, loaded = false, prim = false, dirty = 0;
             const inp = 'width:100%; padding:6px; border-radius:6px; border:1px solid #444; background:#222; color:#fff; box-sizing:border-box;';
             const card = document.createElement('div'); card.id = 'ar-card'; card.className = 'card'; card.style.cssText = 'display:none; flex-direction:column; gap:8px;';
@@ -5711,6 +5711,7 @@ function dbParseRounds(text) {
                 '<div style="font-size:10px; color:#9bd;">Два гравці на одній половині, два — на іншій. «👁 ПЕРЕГЛЯД» — лише на міні-екрані; «ПОКАЗАТИ» — на трансляцію (з вибраним виходом); «СХОВАТИ» — закриття з вибраною анімацією.</div>' +
                 '<div style="display:flex; gap:8px;"><button class="btn btn-green" style="flex:1; padding:12px; font-weight:800;" id="arc-on">▶ ПОКАЗАТИ</button><button class="btn btn-red" style="flex:1; padding:12px; font-weight:800;" id="arc-off">■ СХОВАТИ</button></div>' +
                 '<div style="display:flex; gap:6px;"><button class="btn btn-blue" style="flex:1; padding:8px;" id="arc-replay">🔁 Повторити вихід</button><button class="btn" style="flex:1; padding:8px; background:#374151;" id="arc-fill">⚡ Взяти гравців з матчу</button></div>' +
+                chk('syncMi', '🔄 Синхронізувати імена й фото гравців із «Хто грає» (в обидва боки)') + chk('syncTags', '🔄 Підписи команд = назви команд матчу (в обидва боки)') +
                 chk('autoNames', 'Автоматично підставляти гравців поточного матчу (для порожніх імен)') +
                 '<div id="arc-st" style="font-size:11px;"></div>' + [0, 1, 2, 3].map(slotUi).join('') +
                 '<details style="background:#161616; border-radius:8px; padding:6px 8px;"><summary style="font-size:12px; font-weight:800; cursor:pointer; color:#e0b878;">🎬 Анімація і вигляд</summary><div style="display:flex; flex-direction:column; gap:6px; margin-top:6px;">' +
@@ -5788,6 +5789,47 @@ function dbParseRounds(text) {
             onValue(ref(db, 'padel/arcards'), snap => { gvv = snap.val(); loaded = true; prim = !!gvv; pick(); }, () => { loaded = true; pick(); });
             onValue(ref(db, 'padel/courts/_arcards'), snap => { cv = snap.val(); if (cv && !gvv) { loaded = true; pick(); } });
             window.__arReset = () => { gvv = null; cv = null; prim = false; d = JSON.parse(JSON.stringify(DEF)); dirty = 0; fill(); };
+            // ===== СИНХРОНІЗАЦІЯ «Хто грає» ⇄ AR-картки ⇄ назви команд (імена, фото, підписи) =====
+            const psig = s => s ? s.length + ':' + s.slice(-32) : '';
+            const mem = {};
+            function syncTick() {
+                try {
+                    if (!loaded || card.contains(document.activeElement) || Date.now() - dirty < 1500) return;
+                    if (typeof state === 'undefined' || !state || !state.matchIntro) return;
+                    const mi = state.matchIntro; let chA = false, chM = false, chS = false;
+                    const sl = A(d.slots).slice(); while (sl.length < 4) sl.push({});
+                    const field = (key, miV, arV, setMi, setAr, sg) => {
+                        const S = sg || (x => x), m = mem[key];
+                        if (!m) { if (miV) { if (S(miV) !== S(arV)) { setAr(miV); chA = true; } } else if (arV) { setMi(arV); chM = true; } }
+                        else if (S(miV) !== m.mi) { if (S(miV) !== S(arV)) { setAr(miV); chA = true; } }
+                        else if (S(arV) !== m.ar) { if (S(arV) !== S(miV)) { setMi(arV); chM = true; } }
+                        mem[key] = { mi: null, ar: null };   // заповниться нижче
+                    };
+                    if (d.syncMi !== false) {
+                        for (let i = 0; i < 4; i++) {
+                            const t = mi['t' + (1 + (i >> 1))]; const p = t && t['p' + (1 + (i & 1))]; if (!p) continue;
+                            const s = Object.assign({}, sl[i] || {}); sl[i] = s;
+                            const miN = [p.f, p.l].filter(Boolean).join(' ').trim();
+                            field('n' + i, miN, String(s.n || '').trim(), v => { const w = String(v).trim().split(/\s+/); p.l = w.pop() || ''; p.f = w.join(' '); }, v => { s.n = v; }, x => x);
+                            mem['n' + i] = { mi: [p.f, p.l].filter(Boolean).join(' ').trim(), ar: String(s.n || '').trim() };
+                            field('p' + i, p.photo || '', s.photo || '', v => { p.photo = v; }, v => { s.photo = v; }, psig);
+                            mem['p' + i] = { mi: psig(p.photo || ''), ar: psig(s.photo || '') };
+                        }
+                    }
+                    if (d.syncTags !== false) {
+                        [['tag1', 'p1name'], ['tag2', 'p2name']].forEach(([k, sk]) => {
+                            const stV = String(state[sk] || '').trim(), arV = String(d[k] || '').trim(), key = 't' + k, m = mem[key];
+                            if (!m) { if (stV) { if (stV !== arV) { d[k] = stV; chA = true; } } }
+                            else if (stV !== m.mi) { if (stV && stV !== arV) { d[k] = stV; chA = true; } }
+                            else if (arV !== m.ar && arV && arV !== 'КОМАНДА 1' && arV !== 'КОМАНДА 2') { if (arV !== stV) { state[sk] = arV; chS = true; } }
+                            mem[key] = { mi: String(state[sk] || '').trim(), ar: String(d[k] || '').trim() };
+                        });
+                    }
+                    if (chA) { d.slots = sl; fill(); save(false); }
+                    if (chM || chS) { try { miSave(false); } catch (e) { } [1, 2].forEach(n => { const el = document.getElementById('p' + n + '-name-input'); if (el && document.activeElement !== el && el.value !== state['p' + n + 'name']) el.value = state['p' + n + 'name'] || ''; }); try { renderMatchIntroUI(); } catch (e) { } }
+                } catch (e) { }
+            }
+            setInterval(syncTick, 1500);
             setTimeout(() => { loaded = true; }, 3000);
         })();
 
@@ -6143,7 +6185,7 @@ function dbParseRounds(text) {
                         }
                     }
                 } catch (e) { console.error(e); }
-                try { const ah = document.getElementById('ar-head'), ac = document.getElementById('ar-card'), yh = document.getElementById('ys-head'), yc = document.getElementById('ys-card'), anc = document.getElementById('grp-rdn') || document.getElementById('db-card'); if (ah && ac && anc && ah.previousElementSibling !== anc) { anc.after(ah); ah.after(ac); } if (yh && yc && ac && yh.previousElementSibling !== ac) { ac.after(yh); yh.after(yc); } const sh0 = document.getElementById('sqs-head'), sc0 = document.getElementById('sqs-card'); if (sh0 && sc0 && yc && sh0.previousElementSibling !== yc) { yc.after(sh0); sh0.after(sc0); } const rc0 = document.getElementById('sr-card'), rh0 = rc0 && rc0.previousElementSibling; if (sc0 && rc0 && rh0 && rh0.classList.contains('tcol-head') && sc0.nextElementSibling !== rh0) { sc0.after(rh0); rh0.after(rc0); } const lc0 = document.getElementById('sl-card'), lh0 = lc0 && lc0.previousElementSibling; if (rc0 && lc0 && lh0 && lh0.classList.contains('tcol-head') && rc0.nextElementSibling !== lh0) { rc0.after(lh0); lh0.after(lc0); } const ic0 = document.getElementById('si-card'), ih0 = ic0 && ic0.previousElementSibling; if (lc0 && ic0 && ih0 && ih0.classList.contains('tcol-head') && lc0.nextElementSibling !== ih0) { lc0.after(ih0); ih0.after(ic0); } } catch (e) { }
+                try { const tab0 = document.getElementById('tab-tournament'); const ah = document.getElementById('ar-head'), ac = document.getElementById('ar-card'), yh = document.getElementById('ys-head'), yc = document.getElementById('ys-card'), anc = (() => { const wp0 = Array.from(tab0.children).find(e => e.classList && e.classList.contains('tcol-head') && /Хто грає/.test(e.textContent)); const mc0 = document.getElementById('mr-card'); const wc0 = wp0 && wp0.nextElementSibling; return (mc0 && mc0.parentNode === tab0 && wc0 && mc0.previousElementSibling && mc0.previousElementSibling.previousElementSibling === wc0) ? mc0 : (wc0 || document.getElementById('grp-rdn') || document.getElementById('db-card')); })(); if (ah && ac && anc && ah.previousElementSibling !== anc) { anc.after(ah); ah.after(ac); } if (yh && yc && ac && yh.previousElementSibling !== ac) { ac.after(yh); yh.after(yc); } const sh0 = document.getElementById('sqs-head'), sc0 = document.getElementById('sqs-card'); if (sh0 && sc0 && yc && sh0.previousElementSibling !== yc) { yc.after(sh0); sh0.after(sc0); } const rc0 = document.getElementById('sr-card'), rh0 = rc0 && rc0.previousElementSibling; if (sc0 && rc0 && rh0 && rh0.classList.contains('tcol-head') && sc0.nextElementSibling !== rh0) { sc0.after(rh0); rh0.after(rc0); } const lc0 = document.getElementById('sl-card'), lh0 = lc0 && lc0.previousElementSibling; if (rc0 && lc0 && lh0 && lh0.classList.contains('tcol-head') && rc0.nextElementSibling !== lh0) { rc0.after(lh0); lh0.after(lc0); } const ic0 = document.getElementById('si-card'), ih0 = ic0 && ic0.previousElementSibling; if (lc0 && ic0 && ih0 && ih0.classList.contains('tcol-head') && lc0.nextElementSibling !== ih0) { lc0.after(ih0); ih0.after(ic0); } } catch (e) { }
                 if (++n > 120) clearInterval(t);
             }, 250);
         })();
