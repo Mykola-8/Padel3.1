@@ -10424,5 +10424,51 @@ const h2 = tab.querySelector('h2'); if (h2) { const sw = document.createElement(
         window.__qsOpen = open; window.__qsTest = { build, search: q => { build(); return search(q); } };
     })();
     </script>
+    <style>
+        @keyframes tabSwL { from { opacity: .2; transform: translateX(46px); } to { opacity: 1; transform: none; } }
+        @keyframes tabSwR { from { opacity: .2; transform: translateX(-46px); } to { opacity: 1; transform: none; } }
+        .tab-content.sw-l { animation: tabSwL .28s ease-out; } .tab-content.sw-r { animation: tabSwR .28s ease-out; }
+    </style>
+    <script>
+    // свайп вліво/вправо між розділами пульта (як на iPhone): Пульт · Tournament · Гравці · Профіль
+    (function () {
+        var ORDER = [['tab-remote', 0], ['tab-tournament', 2], ['tab-players', 3], ['tab-profile', 4]];
+        var sx = 0, sy = 0, st = 0, ok = false;
+        function blocked(el) {
+            for (var e = el; e && e !== document.body; e = e.parentElement) {
+                var tg = e.tagName;
+                if (tg === 'INPUT' || tg === 'SELECT' || tg === 'TEXTAREA' || tg === 'IFRAME' || tg === 'CANVAS' || tg === 'VIDEO' || tg === 'OPTION') return true;
+                if (e.isContentEditable || (e.dataset && e.dataset.noswipe !== undefined)) return true;
+                var cs = getComputedStyle(e);
+                if ((cs.overflowX === 'auto' || cs.overflowX === 'scroll') && e.scrollWidth > e.clientWidth + 4) return true;
+                if (cs.position === 'fixed' && !e.classList.contains('nav-tabs') && e.id !== 'tab-tournament') { if (e.tagName !== 'BODY' && e.offsetHeight > 0 && !/^tab-/.test(e.id)) return true; }
+            }
+            return false;
+        }
+        function go(dir) {
+            var cur = -1; ORDER.forEach(function (t, i) { var el = document.getElementById(t[0]); if (el && el.classList.contains('active')) cur = i; });
+            if (cur < 0) return; var n = cur + dir; if (n < 0 || n >= ORDER.length) return;
+            var btns = document.querySelectorAll('.nav-tabs .nav-btn');
+            document.querySelectorAll('.tab-content').forEach(function (el) { el.classList.remove('active', 'sw-l', 'sw-r'); });
+            btns.forEach(function (b) { b.classList.remove('active'); });
+            var el = document.getElementById(ORDER[n][0]); el.classList.add('active', dir > 0 ? 'sw-l' : 'sw-r'); if (btns[ORDER[n][1]]) btns[ORDER[n][1]].classList.add('active');
+            try { closeModalSettings(); } catch (e) { } try { window.scrollTo(0, 0); } catch (e) { }
+            setTimeout(function () { el.classList.remove('sw-l', 'sw-r'); }, 400);
+            try { if (navigator.vibrate) navigator.vibrate(8); } catch (e) { }
+        }
+        document.addEventListener('touchstart', function (e) {
+            ok = false; if (e.touches.length !== 1) return; var t = e.touches[0];
+            if (t.clientX < 24 || t.clientX > window.innerWidth - 24) return;   // краї лишаємо системному жесту «назад»
+            if (blocked(e.target)) return; ok = true; sx = t.clientX; sy = t.clientY; st = Date.now();
+        }, { passive: true });
+        document.addEventListener('touchend', function (e) {
+            if (!ok) return; ok = false; var t = e.changedTouches[0], dx = t.clientX - sx, dy = t.clientY - sy;
+            if (Date.now() - st > 800 || Math.abs(dx) < 70 || Math.abs(dy) > 60 || Math.abs(dx) < Math.abs(dy) * 1.8) return;
+            if (window.getSelection && String(window.getSelection()).length) return;
+            go(dx < 0 ? 1 : -1);
+        }, { passive: true });
+        window.__swipeTab = go;
+    })();
+    </script>
 </body>
 </html>
