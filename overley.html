@@ -5642,7 +5642,7 @@
 
         /* ===== РЕГЛАМЕНТ ТУРНІРУ (padel/rules) ===== */
         window.__pvOn = {}; window.__pvFn = {};
-        window.__pvE = (k, c) => { const r = window.__pvOn[k] ? Object.assign({}, c || {}, { show: true, court: 'all', autoHide: 0, ts: 1 }) : c; try { return TT.gen(k, r); } catch (e) { return r; } };
+        window.__pvE = (k, c) => { const r = (k === 'sq' && window.__pvOn.sqs) ? Object.assign({}, c || {}, { show: true, court: 'all', autoHide: 0, ts: window.__pvSqTs || 1, seq: true }) : (window.__pvOn[k] ? Object.assign({}, c || {}, { show: true, court: 'all', autoHide: 0, ts: 1 }) : c); try { return TT.gen(k, r); } catch (e) { return r; } };
         window.__pvReg = (k, fn) => { window.__pvFn[k] = fn; };
         window.__pvApply = m => {
             const o = window.__pvOn; if (!m || !Object.keys(o).some(k => o[k])) return m;
@@ -5651,7 +5651,7 @@
             if (o.poU || o.poL) { const p = Object.assign({}, m.playoff || {}); if (o.poU) p.upper = Object.assign({}, p.upper || {}, { show: true }); if (o.poL) p.lower = Object.assign({}, p.lower || {}, { show: true }); m.playoff = p; }
             return m;
         };
-        if (/[?&]pv=1/.test(location.search)) window.addEventListener('message', e => { const m = e.data; if (!m || m.type !== 'pvAny') return; window.__pvOn[m.key] = !!m.on; try { if (window.__pvFn[m.key]) window.__pvFn[m.key](); else if (window.__rerender) window.__rerender(); } catch (_) {} });
+        if (/[?&]pv=1/.test(location.search)) window.addEventListener('message', e => { const m = e.data; if (!m || m.type !== 'pvAny') return; const was = !!window.__pvOn[m.key]; window.__pvOn[m.key] = !!m.on; if (m.key === 'sqs') { if (was === !!m.on) return; window.__pvSqTs = m.on ? Date.now() : 0; try { window.__pvFn.sq && window.__pvFn.sq(); window.__pvFn.sq2 && window.__pvFn.sq2(); } catch (_) { } return; } try { if (window.__pvFn[m.key]) window.__pvFn[m.key](); else if (window.__rerender) window.__rerender(); } catch (_) {} });
 
         const RL = (function () {
             const wrap = document.getElementById('rl-wrap'); if (!wrap) return {};
