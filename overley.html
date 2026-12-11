@@ -1138,6 +1138,14 @@
         .ar-ph .ini.nm { flex-direction: column; gap: 6px; padding: 18px; text-align: center; text-transform: uppercase; font-size: 54px; line-height: 1.05; letter-spacing: 1px; word-break: break-word; color: #fff; }
         .ar-ph .ini.nm .nm1 { font-size: .62em; opacity: .8; font-weight: 700; } .ar-ph .ini.nm .nm2 { font-weight: 900; }
         .ar-ph .ini { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-weight: 900; font-size: 120px; color: rgba(255,255,255,.75); background: radial-gradient(circle at 50% 35%, #3a4260, #151826); }
+        /* полегшений режим (iPhone / міні-монітор): без важких тіней і фільтрів на 3D-картках */
+        html.lite .ar-f { box-shadow: 0 6px 14px rgba(0,0,0,.5); }
+        html.lite .ar-b { text-shadow: none; }
+        html.lite .ar-b .bl, html.lite .ar-card.cutout .ar-ph img { filter: none; }
+        html.lite .ar-b .plate, html.lite .ar-nm, html.lite .ar-card.mdr .ar-nm { box-shadow: none; }
+        html.lite .ar-card.mdglow .ar-f { box-shadow: 0 0 24px var(--ac); }
+        html.lite .ar-tl.float { animation: none; }
+        html.lite .ar-f, html.lite .ar-b { -webkit-font-smoothing: antialiased; }
         .ar-card.mdr .ar-nm { top: 50%; bottom: auto; height: auto; min-height: 130px; transform: translateY(-50%); border-radius: 0; box-shadow: 0 10px 30px rgba(0,0,0,.5); justify-content: center; }
         .ar-card.mdr .ar-nm { padding: 16px 8px; } .ar-card.mdr .ar-nm .ln { font-size: 1.9em; line-height: 1.05; } .ar-card.mdr .ar-nm .fn { font-size: 1.35em; } .ar-card.mdr .ar-ph .ini.nm span { color: transparent; }
         .ar-card.mdglow .ar-f { box-shadow: 0 0 70px var(--ac), 0 22px 50px rgba(0,0,0,.55); transition: box-shadow .6s ease; }
@@ -3468,6 +3476,10 @@
         html.theme-skewlime .mfb-table th, html.theme-skewlime .mfb-table td { border-bottom-color: rgba(183, 226, 63, 0.25); }
         html.theme-skewlime .break-label, html.theme-skewlime .break-score-sep { color: var(--accent); }
 </style>
+    <script>
+        // полегшений режим: автоматично на iPhone/iPad і в міні-моніторі пульта; ?lite=1 / ?lite=0 — вручну
+        (function () { try { var q = (location.search.match(/[?&]lite=(\d)/) || [])[1], ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1), pv = /[?&]pv=1/.test(location.search); if (q === '1' || (q !== '0' && (ios || pv))) document.documentElement.classList.add('lite'); } catch (e) { } })();
+    </script>
 </head>
 <body>
 
@@ -7580,7 +7592,7 @@
                 const u = s.photo || ((typeof PH !== 'undefined' && PH.get) ? PH.get(s.n) : '');
                 const c = s.crop || {}, cp = 'clip-path: inset(' + [num(c.t, 0), num(c.r, 0), num(c.b, 0), num(c.l, 0)].map(v => Math.max(0, Math.min(45, v)) + '%').join(' ') + ');';
                 const z = Math.max(100, Math.min(400, num(s.zoom, 100))) / 100, ox = num(s.ox, 0), oy = num(s.oy, 0);
-                const img = u ? '<img alt="" src="' + esc(u) + '" style="transform: translate(' + ox + '%, ' + oy + '%) scale(' + z + ');">' : (w.length && cfg.nameNoPhoto !== false ? '<div class="ini nm">' + (fn ? '<span class="nm1">' + esc(fn) + '</span>' : '') + '<span class="nm2">' + esc(ln) + '</span></div>' : '<div class="ini">' + esc(((w[0] || '')[0] || '') + (w.length > 1 ? (w[w.length - 1][0] || '') : '')) + '</div>');
+                const img = u ? '<img alt="" decoding="async" src="' + esc(u) + '" style="transform: translate(' + ox + '%, ' + oy + '%) scale(' + z + ');">' : (w.length && cfg.nameNoPhoto !== false ? '<div class="ini nm">' + (fn ? '<span class="nm1">' + esc(fn) + '</span>' : '') + '<span class="nm2">' + esc(ln) + '</span></div>' : '<div class="ini">' + esc(((w[0] || '')[0] || '') + (w.length > 1 ? (w[w.length - 1][0] || '') : '')) + '</div>');
                 const insN = g(cfg.enter, 'flip'), inn = insN === 'random' ? INS[(i * 3 + 1) % INS.length] : insN;
                 const org = (g(cfg.exit, 'flip') === 'fold' || inn === 'rise') ? '50% 100%' : '50% 50%';
                 const ac = s.accent || g(cfg.accent1, '#1e88e5');
@@ -7589,7 +7601,7 @@
                 const anim = mode === 'still' ? '' : 'animation-name: ar-in-' + inn2 + '; animation-delay: ' + stg + 'ms;';
                 const th = Math.max(0, Math.min(80, num(cfg.thick, 0))), nl = th > 0 ? Math.min(40, Math.max(2, Math.ceil(th / 2))) : 0; let lys = ''; for (let q = 0; q < nl; q++) lys += '<div class="ar-ly" style="--z:' + ((q / (nl - 1 || 1) - .5) * th).toFixed(1) + 'px"></div>';
                 const pl = s.logo || '', club = cfg.backLogo || cfg.teamLogo || '', tm = '', bm = 'club'; let bl = '';
-                const lg = (u, cls) => '<img class="bl ' + (cls || '') + '" alt="" src="' + esc(u) + '">';
+                const lg = (u, cls) => '<img class="bl ' + (cls || '') + '" alt="" decoding="async" src="' + esc(u) + '">';
                 const plate = h => cfg.backPlate === false ? h : '<div class="plate">' + h + '</div>';
                 if (bm === 'team') { const u = tm || club; if (u) bl = plate(lg(u)); } else if (bm === 'both') { if (club) bl = plate(lg(club)); if (tm) bl += lg(tm, 't'); } else if (club) bl = plate(lg(club));
                 if (pl) bl = plate(lg(pl)); const bt = pl ? '' : String(g(cfg.backText, 'PADEL')); const bk = bl + (bt ? '<div class="' + (bl ? 'bt' : '') + '">' + esc(bt) + '</div>' : '');
@@ -7739,7 +7751,7 @@
                 const u = s.photo || ((typeof PH !== 'undefined' && PH.get) ? PH.get(s.n) : '');
                 const c = s.crop || {}, cp = 'clip-path: inset(' + [num(c.t, 0), num(c.r, 0), num(c.b, 0), num(c.l, 0)].map(v => Math.max(0, Math.min(45, v)) + '%').join(' ') + ');';
                 const z = Math.max(100, Math.min(400, num(s.zoom, 100))) / 100, ox = num(s.ox, 0), oy = num(s.oy, 0);
-                const img = u ? '<img alt="" src="' + esc(u) + '" style="transform: translate(' + ox + '%, ' + oy + '%) scale(' + z + ');">' : (w.length && cfg.nameNoPhoto !== false ? '<div class="ini nm">' + (fn ? '<span class="nm1">' + esc(fn) + '</span>' : '') + '<span class="nm2">' + esc(ln) + '</span></div>' : '<div class="ini">' + esc(((w[0] || '')[0] || '') + (w.length > 1 ? (w[w.length - 1][0] || '') : '')) + '</div>');
+                const img = u ? '<img alt="" decoding="async" src="' + esc(u) + '" style="transform: translate(' + ox + '%, ' + oy + '%) scale(' + z + ');">' : (w.length && cfg.nameNoPhoto !== false ? '<div class="ini nm">' + (fn ? '<span class="nm1">' + esc(fn) + '</span>' : '') + '<span class="nm2">' + esc(ln) + '</span></div>' : '<div class="ini">' + esc(((w[0] || '')[0] || '') + (w.length > 1 ? (w[w.length - 1][0] || '') : '')) + '</div>');
                 const insN = g(cfg.enter, 'flip'), inn = insN === 'random' ? INS[(i * 3 + 1) % INS.length] : insN;
                 const org = (g(cfg.exit, 'flip') === 'fold' || inn === 'rise') ? '50% 100%' : '50% 50%';
                 const ac = s.accent || g(cfg.accent1, '#1e88e5');
@@ -7748,7 +7760,7 @@
                 const anim = mode === 'still' ? '' : 'animation-name: ar-in-' + inn2 + '; animation-delay: ' + stg + 'ms;';
                 const th = Math.max(0, Math.min(80, num(cfg.thick, 0))), nl = th > 0 ? Math.min(40, Math.max(2, Math.ceil(th / 2))) : 0; let lys = ''; for (let q = 0; q < nl; q++) lys += '<div class="ar-ly" style="--z:' + ((q / (nl - 1 || 1) - .5) * th).toFixed(1) + 'px"></div>';
                 const pl = s.logo || '', club = cfg.backLogo || cfg.teamLogo || '', tm = '', bm = 'club'; let bl = '';
-                const lg = (u, cls) => '<img class="bl ' + (cls || '') + '" alt="" src="' + esc(u) + '">';
+                const lg = (u, cls) => '<img class="bl ' + (cls || '') + '" alt="" decoding="async" src="' + esc(u) + '">';
                 const plate = h => cfg.backPlate === false ? h : '<div class="plate">' + h + '</div>';
                 if (bm === 'team') { const u = tm || club; if (u) bl = plate(lg(u)); } else if (bm === 'both') { if (club) bl = plate(lg(club)); if (tm) bl += lg(tm, 't'); } else if (club) bl = plate(lg(club));
                 if (pl) bl = plate(lg(pl)); const bt = pl ? '' : String(g(cfg.backText, 'PADEL')); const bk = bl + (bt ? '<div class="' + (bl ? 'bt' : '') + '">' + esc(bt) + '</div>' : '');
