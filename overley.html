@@ -2372,6 +2372,18 @@
         /* варіант 2 («wc»): трапеція, логотип + заголовок угорі, прапорці-кружечки, жовта плашка внизу */
         #match-intro-wrap[data-mi-layout=wc] .m2-side { width: 35%; }
         #match-intro-wrap[data-mi-layout=wc] .m2-panel { clip-path: polygon(7% 0, 93% 0, 100% 100%, 0 100%); width: 40%; padding: 3cqh 5cqw; }
+        /* варіант 2 (World Cup): спершу центральне табло, потім з-під нього висуваються фото вліво/вправо; без фото — лише центральне табло */
+        #match-intro-wrap[data-mi-layout=wc] .m2-side { z-index: 1; }
+        #match-intro-wrap[data-mi-layout=wc] .m2-panel { z-index: 5; }
+        #match-intro-wrap[data-mi-layout=wc] .m2-side[data-n="0"] { display: none; }
+        #match-intro-wrap.visible[data-mi-layout=wc] .m2-panel { animation: wcPanelIn .6s cubic-bezier(.2,.9,.3,1) backwards; }
+        #match-intro-wrap.visible[data-mi-layout=wc] .m2-l { animation: wcSideL .9s cubic-bezier(.2,.8,.2,1) .75s backwards; }
+        #match-intro-wrap.visible[data-mi-layout=wc] .m2-r { animation: wcSideR .9s cubic-bezier(.2,.8,.2,1) .75s backwards; }
+        @keyframes wcPanelIn { from { opacity: 0; transform: translateX(-50%) scale(.8); } to { opacity: 1; transform: translateX(-50%) scale(1); } }
+        @keyframes wcSideL { from { transform: translateX(92%); clip-path: inset(0 0 0 100%); } to { transform: none; clip-path: inset(0 0 0 0); } }
+        @keyframes wcSideR { from { transform: translateX(-92%); clip-path: inset(0 100% 0 0); } to { transform: none; clip-path: inset(0 0 0 0); } }
+        #match-intro-wrap[data-mi-layout=wc][data-mi-nph] #match-intro-board { background: transparent !important; box-shadow: none !important; border-color: transparent !important; }
+        #match-intro-wrap[data-mi-layout=wc][data-mi-nph] .m2-panel { width: 46%; }
         #match-intro-wrap[data-mi-layout=wc] .m2-fc { display: block; }
         #match-intro-wrap[data-mi-layout=wc] .m2-fc:not([src]) { display: none; }
         #match-intro-wrap[data-mi-layout=wc] .m2-team { justify-content: flex-start; }
@@ -4758,6 +4770,7 @@
                     const side = document.getElementById('m2-' + (t === 't1' ? 'l' : 'r')); if (side) side.setAttribute('data-n', String(['p1', 'p2'].filter(p => plPh[t + p]).length));
                     try { const nn = ['p1', 'p2'].filter(p => plPh[t + p]).length, noPh = LAY === 'duel' && nn === 0 && ns.length > 0, sn = document.getElementById('m2-' + t + '-sn'), pn = document.querySelector('#mi2 .m2-panel'); if (sn && sn.innerHTML !== (noPh ? html : '')) sn.innerHTML = noPh ? html : ''; if (side) side.classList.toggle('nph', noPh); if (pn) pn.classList.toggle(t === 't1' ? 'nph-l' : 'nph-r', noPh); } catch (e) { }
                 });
+                { const noPhAll = LAY === 'wc' && !['t1', 't2'].some(t => ['p1', 'p2'].some(p => plPh[t + p])); if (noPhAll) wrap.setAttribute('data-mi-nph', '1'); else wrap.removeAttribute('data-mi-nph'); }
                 if (LAY === 'mono') {
                     const XP = { mono: ['#8c8c8c', '#f2f2f2', '#ffffff', '#101010', '#ffffff', 'gray'], dark: ['#050505', '#2a2a2a', '#0b0b0b', '#ffffff', '#ffffff', 'gray'], orange: ['#ff7a1a', '#ffe2c4', '#fff6ec', '#1a1008', '#ffffff', 'duo'], blue: ['#1478ff', '#cfe3ff', '#f2f8ff', '#04122e', '#ffffff', 'duo'], red: ['#e5192d', '#ffd2d6', '#fff4f5', '#14080a', '#ffffff', 'duo'], green: ['#16c172', '#d2f5e3', '#f3fcf7', '#06241a', '#ffffff', 'duo'], gold: ['#e8b923', '#fbefc4', '#fffbee', '#1d1500', '#ffffff', 'duo'], purple: ['#8b3cf0', '#e6d6fb', '#f8f2ff', '#1a0833', '#ffffff', 'duo'], night: ['#0a1030', '#1b2a66', '#0d1536', '#ffffff', '#ffffff', 'gray'], color: ['#6b7a90', '#eef1f6', '#ffffff', '#101010', '#ffffff', 'color'] };
                     const pk = g(mi.mxPal, 'mono'), pc = pk === 'custom' ? [g(mi.mxTop, '#8c8c8c'), g(mi.mxMid, '#f2f2f2'), g(mi.mxBot, '#ffffff'), g(mi.mxTx, '#101010'), g(mi.mxTx, '#101010'), g(mi.mxFx, 'gray')] : (XP[pk] || XP.mono);
