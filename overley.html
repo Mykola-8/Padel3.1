@@ -1748,7 +1748,7 @@
         .si-stage.fx-up { transform: translateY(110%); } .si-stage.fx-down { transform: translateY(-110%); } .si-stage.fx-left { transform: translateX(-110%); } .si-stage.fx-right { transform: translateX(110%); }
         .si-stage.fx-flip { opacity: 0; transform: perspective(1400px) rotateX(85deg); } .si-stage.fx-curtain { clip-path: inset(0 50% 0 50%); } .si-stage.fx-blur { opacity: 0; filter: blur(30px); transform: scale(1.15); }
         .si-stage.fx-drop { opacity: 0; transform: translateY(-120%); transition-timing-function: cubic-bezier(.34,1.45,.55,1); } .si-stage.fx-spin { opacity: 0; transform: rotate(-25deg) scale(.2); }
-        .si-inner { display: flex; flex-direction: column; align-items: center; gap: 22px; text-align: center; transform: scale(var(--si-sc, 1)); max-width: 1760px; }
+        .si-inner { display: flex; flex-direction: column; align-items: center; gap: 22px; text-align: center; transform: translate(calc(var(--si-px, 0) * 1%), calc(var(--si-py, 0) * 1%)) scale(calc(var(--si-sc, 1) * var(--si-all, 1) * var(--si-sx, 1)), calc(var(--si-sc, 1) * var(--si-all, 1) * var(--si-sy, 1))); max-width: 1760px; }
         .si-logo { height: calc(200px * var(--si-s-logo, 1)); max-width: 700px; object-fit: contain; filter: drop-shadow(0 8px 24px rgba(0,0,0,.45)); }
         .si-title { font-size: calc(90px * var(--si-s-title, 1)); font-weight: 900; text-transform: uppercase; letter-spacing: 3px; line-height: 1.05; text-shadow: 0 4px 22px rgba(0,0,0,.4); }
         .si-sub { font-size: calc(40px * var(--si-s-sub, 1)); font-weight: 600; letter-spacing: 6px; text-transform: uppercase; opacity: .9; color: var(--si-acc, #ff6a3d); }
@@ -1762,6 +1762,36 @@
         .si-cdl { font-size: calc(30px * var(--si-s-count, 1)); letter-spacing: 8px; text-transform: uppercase; opacity: .85; margin-bottom: -10px; }
         .si-txt { font-size: calc(36px * var(--si-s-text, 1)); font-weight: 600; opacity: .92; max-width: 1400px; line-height: 1.3; }
         .si-ptc { position: absolute; inset: 0; overflow: hidden; pointer-events: none; opacity: 0; }
+
+        .si-fx { position: absolute; inset: 0; overflow: hidden; pointer-events: none; opacity: 0; transition: opacity var(--si-spd, .9s) ease; }
+        .si-wrap.on:not(.leaving) .si-fx { opacity: 1; }
+        .si-fx i { position: absolute; display: block; }
+        .si-fx .fd { border-radius: 50%; background: radial-gradient(circle, rgba(255,255,255,.95), var(--si-acc, #fff) 55%, transparent 72%); animation: siDust linear infinite; }
+        @keyframes siDust { 0% { transform: translate(0, 0); opacity: 0; } 15% { opacity: .9; } 50% { transform: translate(var(--dx, 30px), -60px); opacity: .35; } 85% { opacity: .9; } 100% { transform: translate(calc(var(--dx, 30px) * -1), -140px); opacity: 0; } }
+        .si-fx .fs { top: -30px; border-radius: 50%; background: #fff; box-shadow: 0 0 8px rgba(255,255,255,.9); animation: siSnow linear infinite; }
+        @keyframes siSnow { 0% { transform: translate(0, 0); opacity: 0; } 8% { opacity: .95; } 50% { transform: translate(var(--dx, 40px), 560px); } 100% { transform: translate(calc(var(--dx, 40px) * -.6), 1130px); opacity: .9; } }
+        .si-fx .fk { bottom: -20px; border-radius: 50%; background: #ffb347; box-shadow: 0 0 10px 3px var(--si-acc, #ff7a1a); animation: siSpark linear infinite; }
+        @keyframes siSpark { 0% { transform: translate(0, 0) scale(1); opacity: 0; } 10% { opacity: 1; } 100% { transform: translate(var(--dx, 60px), -1150px) scale(.2); opacity: 0; } }
+        .si-fx .fc { top: -30px; animation: siConf linear infinite; }
+        @keyframes siConf { 0% { transform: translate(0, 0) rotate(0deg) rotateY(0deg); opacity: 1; } 100% { transform: translate(var(--dx, 80px), 1150px) rotate(720deg) rotateY(540deg); opacity: 1; } }
+        .si-fx .ft { border-radius: 50%; background: #fff; box-shadow: 0 0 10px 2px rgba(255,255,255,.8); animation: siTw ease-in-out infinite; }
+        @keyframes siTw { 0%, 100% { opacity: .1; transform: scale(.5); } 50% { opacity: 1; transform: scale(1.3); } }
+        .si-fx .fp { top: -40px; width: 420px; height: 1300px; margin-left: -210px; transform-origin: 50% 0; mix-blend-mode: screen; background: linear-gradient(to bottom, rgba(255,255,255,.5), rgba(255,255,255,.12) 55%, transparent 90%); clip-path: polygon(46% 0, 54% 0, 100% 100%, 0 100%); filter: blur(5px); animation: siSwing ease-in-out infinite alternate; }
+        .si-fx .fp.c { background: linear-gradient(to bottom, color-mix(in srgb, var(--si-acc, #ffd24a) 80%, #fff), transparent 90%); }
+        @keyframes siSwing { from { transform: rotate(var(--a0, -28deg)); } to { transform: rotate(var(--a1, 28deg)); } }
+        .si-fx .fb { left: 0; width: 74px; height: 74px; border-radius: 50%; overflow: hidden; background: radial-gradient(circle at 35% 30%, #efff6a, #b7d92a 58%, #7c9b12); box-shadow: inset -6px -8px 14px rgba(0,0,0,.28), 0 10px 18px rgba(0,0,0,.35); opacity: 0; }
+        .si-fx .fb::before, .si-fx .fb::after { content: ''; position: absolute; width: 110%; height: 110%; border: 4px solid rgba(255,255,255,.88); border-radius: 50%; top: -5%; }
+        .si-fx .fb::before { left: -78%; } .si-fx .fb::after { left: 68%; }
+        .si-fx .fb.roll { bottom: 26px; animation: siRoll linear infinite; }
+        .si-fx .fb.roll b { position: absolute; inset: 0; animation: siRot linear infinite; }
+        .si-fx .fb.roll b::before, .si-fx .fb.roll b::after { content: ''; position: absolute; width: 110%; height: 110%; border: 4px solid rgba(255,255,255,.88); border-radius: 50%; top: -5%; }
+        .si-fx .fb.roll b::before { left: -78%; } .si-fx .fb.roll b::after { left: 68%; }
+        .si-fx .fb.roll::before, .si-fx .fb.roll::after { display: none; }
+        .si-fx .fb.bn { top: 0; animation: siBounce linear infinite; }
+        @keyframes siRoll { 0% { transform: translateX(-140px); opacity: 1; } 34% { transform: translateX(2060px); opacity: 1; } 34.1%, 100% { transform: translateX(2060px); opacity: 0; } }
+        @keyframes siRollR { 0% { transform: translateX(2060px); opacity: 1; } 34% { transform: translateX(-140px); opacity: 1; } 34.1%, 100% { transform: translateX(-140px); opacity: 0; } }
+        @keyframes siRot { to { transform: rotate(1440deg); } }
+        @keyframes siBounce { 0% { transform: translate(0, -160px); opacity: 1; animation-timing-function: cubic-bezier(.5, 0, 1, .6); } 9% { transform: translate(calc(var(--dx, 200px) * .2), 930px); animation-timing-function: cubic-bezier(0, .4, .5, 1); } 17% { transform: translate(calc(var(--dx, 200px) * .4), 560px); animation-timing-function: cubic-bezier(.5, 0, 1, .6); } 24% { transform: translate(calc(var(--dx, 200px) * .6), 930px); animation-timing-function: cubic-bezier(0, .4, .5, 1); } 30% { transform: translate(calc(var(--dx, 200px) * .75), 760px); animation-timing-function: cubic-bezier(.5, 0, 1, .6); } 35% { transform: translate(calc(var(--dx, 200px) * .9), 930px); opacity: 1; } 42% { transform: translate(var(--dx, 200px), 930px); opacity: 0; } 100% { transform: translate(var(--dx, 200px), 930px); opacity: 0; } }
         .si-wrap.amb-particles .si-ptc { opacity: 1; } .si-ptc i { position: absolute; bottom: -30px; width: 10px; height: 10px; border-radius: 50%; background: var(--si-acc, #ff6a3d); opacity: .7; animation: siUp linear infinite; }
         @keyframes siUp { to { transform: translateY(-1200px) translateX(40px); opacity: 0; } }
         .si-wrap.amb-float .si-inner > * { animation: siFloat 4s ease-in-out infinite; } .si-wrap.amb-float .si-inner > *:nth-child(2n) { animation-delay: -1.3s; } .si-wrap.amb-float .si-inner > *:nth-child(3n) { animation-delay: -2.4s; }
@@ -3708,7 +3738,7 @@
         <div class="mb-side b"><div class="mb-card"><div class="mb-lg" id="mb-lgb"></div><i class="mb-srv" id="mb-srb">🎾</i><span class="mb-pt" id="mb-pb">0</span></div><div class="mb-g" id="mb-gb">0</div></div>
     </div><div class="mb-plate" id="mb-plate"></div></div></div>
     <div class="dw-wrap" id="dw-wrap"><div class="dw-title" id="dw-ttl"></div><div class="dw-col L" id="dw-l"></div><div class="dw-col R" id="dw-r"></div></div>
-    <div class="si-wrap" id="si-wrap"><div class="si-bg"></div><div class="si-ptc" id="si-ptc"></div><div class="si-stage" id="si-stage"></div></div>
+    <div class="si-wrap" id="si-wrap"><div class="si-bg"></div><div class="si-ptc" id="si-ptc"></div><div class="si-fx" id="si-fx"></div><div class="si-stage" id="si-stage"></div></div>
     <div class="sl-wrap" id="sl-wrap"><div class="sl-bg"></div><div class="sl-stage" id="sl-stage"></div></div>
     <div class="sr-wrap" id="sr-wrap"><div class="sr-board" id="sr-board"></div></div>
     <div class="mt-wrap" id="mt-wrap"><div class="mt-board" id="mt-board"><img class="mt-logo" id="mt-logo" alt="" style="display:none"><div class="mt-title" id="mt-title"></div><div id="mt-list"></div></div></div>
@@ -6268,7 +6298,7 @@
 
         // ===== ВСТУПНЕ ТАБЛО ЗБІРНИХ (padel/squadintro) =====
         const SI = (function () {
-            const wrap = document.getElementById('si-wrap'), stage = document.getElementById('si-stage'), ptc = document.getElementById('si-ptc'); if (!wrap) return {};
+            const wrap = document.getElementById('si-wrap'), stage = document.getElementById('si-stage'), ptc = document.getElementById('si-ptc'), fxl = document.getElementById('si-fx'); if (!wrap) return {};
             const courtNum = parseInt((String(databasePath).match(/court_(\d+)/) || [0, 1])[1]) || 1;
             let cfg = {}, gcfg = null, ccfg = null, running = false, lastTs = 0, endT = null, outT = null, sig = '', cdI = null, zeroAt = 0;
             const g = (v, d) => (v === undefined || v === null || v === '') ? d : v;
@@ -6278,7 +6308,7 @@
             const fxOf = (v, d) => FX.indexOf(v) >= 0 ? v : d;
             function look() {
                 const s = wrap.style, k = Math.min(window.innerWidth / 1920, window.innerHeight / 1080);
-                s.transform = 'translate(-50%, -50%) scale(' + k + ')'; s.setProperty('--si-sc', Math.max(30, Math.min(200, num(cfg.scale, 100))) / 100); s.setProperty('--si-bgo', Math.max(0, Math.min(100, num(cfg.bgOpacity, 100))) / 100);
+                s.transform = 'translate(-50%, -50%) scale(' + k + ')'; s.setProperty('--si-sc', Math.max(30, Math.min(200, num(cfg.scale, 100))) / 100); s.setProperty('--si-all', Math.max(20, Math.min(250, num(cfg.scaleAll, 100))) / 100); s.setProperty('--si-sx', Math.max(30, Math.min(200, num(cfg.scaleX, 100))) / 100); s.setProperty('--si-sy', Math.max(30, Math.min(200, num(cfg.scaleY, 100))) / 100); s.setProperty('--si-px', Math.max(-100, Math.min(100, num(cfg.posX, 0)))); s.setProperty('--si-py', Math.max(-100, Math.min(100, num(cfg.posY, 0)))); s.setProperty('--si-bgo', Math.max(0, Math.min(100, num(cfg.bgOpacity, 100))) / 100);
                 s.setProperty('--si-spd', Math.max(0.2, Math.min(4, num(cfg.animSpeed, 0.9))) + 's');
                 const th = g(cfg.theme, 'fip'); Array.from(wrap.classList).forEach(cl => { if (/^(sit|amb)-/.test(cl)) wrap.classList.remove(cl); }); wrap.classList.add('sit-' + th); const am = g(cfg.ambient, 'none'); if (am !== 'none') wrap.classList.add('amb-' + am);
                 if (th === 'classic') { s.setProperty('--si-bg1', g(cfg.bg1, '#02024a')); s.setProperty('--si-bg2', g(cfg.bg2, '#1b0a5a')); s.setProperty('--si-acc', g(cfg.accent, '#ff6a3d')); s.setProperty('--si-tx', g(cfg.textColor, '#ffffff')); } else ['--si-bg1', '--si-bg2', '--si-acc', '--si-tx'].forEach(p => s.removeProperty(p));
@@ -6291,8 +6321,22 @@
                 if (left > 0) { el.textContent = fmt(left); el.classList.toggle('soon', left <= 10000); zeroAt = 0; }
                 else { el.textContent = String(g(cfg.zeroText, 'ПОЧИНАЄМО!')); el.classList.remove('soon'); const hz = num(cfg.hideAfterZero, 0); if (hz > 0) { if (!zeroAt) zeroAt = Date.now(); if (Date.now() - zeroAt > hz * 1000) { zeroAt = 0; leave(); } } }
             }
+            let fxSig = '';
+            function fxBuild() {
+                if (!fxl) return; const k = g(cfg.bgfx, 'none'), cnt = Math.max(5, Math.min(100, num(cfg.fxCount, 40))) / 40, sp = 100 / Math.max(30, Math.min(300, num(cfg.fxSpeed, 100))), sig = k + '|' + cnt + '|' + sp; if (sig === fxSig) return; fxSig = sig;
+                const r = (a, b) => a + Math.random() * (b - a), f1 = x => x.toFixed(1), N = n => Math.max(1, Math.round(n * cnt)); let h = '';
+                const mk = (n, fn) => { for (let i = 0; i < N(n); i++) h += fn(i); };
+                if (k === 'dust') mk(60, () => { const s = r(3, 9); return '<i class="fd" style="left:' + f1(r(0, 100)) + '%;top:' + f1(r(0, 100)) + '%;width:' + f1(s) + 'px;height:' + f1(s) + 'px;--dx:' + f1(r(-50, 50)) + 'px;animation-duration:' + f1(r(7, 16) * sp) + 's;animation-delay:-' + f1(r(0, 16)) + 's"></i>'; });
+                else if (k === 'snow') mk(70, () => { const s = r(4, 13); return '<i class="fs" style="left:' + f1(r(0, 100)) + '%;width:' + f1(s) + 'px;height:' + f1(s) + 'px;opacity:' + f1(r(.5, 1)) + ';--dx:' + f1(r(-90, 90)) + 'px;animation-duration:' + f1(r(7, 15) * sp) + 's;animation-delay:-' + f1(r(0, 15)) + 's"></i>'; });
+                else if (k === 'sparks') mk(40, () => { const s = r(3, 8); return '<i class="fk" style="left:' + f1(r(0, 100)) + '%;width:' + f1(s) + 'px;height:' + f1(s) + 'px;--dx:' + f1(r(-120, 120)) + 'px;animation-duration:' + f1(r(4, 10) * sp) + 's;animation-delay:-' + f1(r(0, 10)) + 's"></i>'; });
+                else if (k === 'confetti') mk(50, () => '<i class="fc" style="left:' + f1(r(0, 100)) + '%;width:' + f1(r(8, 16)) + 'px;height:' + f1(r(14, 26)) + 'px;background:hsl(' + Math.round(r(0, 360)) + ',90%,60%);--dx:' + f1(r(-160, 160)) + 'px;animation-duration:' + f1(r(5, 10) * sp) + 's;animation-delay:-' + f1(r(0, 10)) + 's"></i>');
+                else if (k === 'stars') mk(60, () => { const s = r(2, 7); return '<i class="ft" style="left:' + f1(r(0, 100)) + '%;top:' + f1(r(0, 100)) + '%;width:' + f1(s) + 'px;height:' + f1(s) + 'px;animation-duration:' + f1(r(1.5, 4.5) * sp) + 's;animation-delay:-' + f1(r(0, 5)) + 's"></i>'; });
+                else if (k === 'spot') mk(4, i => '<i class="fp' + (i % 2 ? ' c' : '') + '" style="left:' + (12 + i * 25 + r(-4, 4)).toFixed(0) + '%;--a0:' + f1(r(-38, -8)) + 'deg;--a1:' + f1(r(8, 38)) + 'deg;animation-duration:' + f1(r(4, 8) * sp) + 's;animation-delay:-' + f1(r(0, 6)) + 's"></i>');
+                else if (k === 'balls') mk(7, i => { const d = f1(r(14, 30) * sp), dl = '-' + f1(r(0, 28)); return i % 2 ? '<i class="fb bn" style="left:' + f1(r(5, 90)) + '%;--dx:' + f1(r(-300, 300)) + 'px;animation-duration:' + d + 's;animation-delay:' + dl + 's"></i>' : '<i class="fb roll" style="animation-name:' + (i % 4 === 0 ? 'siRollR' : 'siRoll') + ';animation-duration:' + d + 's;animation-delay:' + dl + 's;bottom:' + Math.round(r(18, 70)) + 'px"><b style="animation-duration:' + f1(r(1.5, 2.6)) + 's' + (i % 4 === 0 ? ';animation-direction:reverse' : '') + '"></b></i>'; });
+                fxl.innerHTML = h;
+            }
             function build() {
-                look(); const logo = g(cfg.logo, ''), t1 = g(cfg.team1, ''), t2 = g(cfg.team2, '');
+                fxSig = ''; fxBuild(); look(); const logo = g(cfg.logo, ''), t1 = g(cfg.team1, ''), t2 = g(cfg.team2, '');
                 let h = '<div class="si-inner">' + (logo ? '<img class="si-logo" src="' + esc(logo) + '" alt="">' : '') + (g(cfg.title, '') ? '<div class="si-title">' + esc(cfg.title) + '</div>' : '') + (g(cfg.subtitle, '') ? '<div class="si-sub">' + esc(cfg.subtitle) + '</div>' : '');
                 if (t1 || t2 || g(cfg.logo1, '') || g(cfg.logo2, '')) h += '<div class="si-teams"><div class="si-t">' + (g(cfg.logo1, '') ? '<img src="' + esc(cfg.logo1) + '" alt="">' : '') + '<span>' + esc(t1) + '</span></div><div class="si-vs">' + esc(g(cfg.vs, 'VS')) + '</div><div class="si-t"><span>' + esc(t2) + '</span>' + (g(cfg.logo2, '') ? '<img src="' + esc(cfg.logo2) + '" alt="">' : '') + '</div></div>';
                 if (cfg.cdOn) h += (g(cfg.cdLabel, '') ? '<div class="si-cdl">' + esc(cfg.cdLabel) + '</div>' : '') + '<div class="si-cd">00:00</div>';
