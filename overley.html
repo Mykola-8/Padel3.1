@@ -418,6 +418,21 @@
              filter: drop-shadow(0px 8px 12px rgba(0, 0, 0, 0.6)); position: absolute; top: 0; left: 0; opacity: var(--board-opacity, 1); visibility: visible; will-change: transform;
         }
         .scoreboard-wrapper.hidden { opacity: 0; visibility: hidden; }
+
+        /* ===== ПОСЛІДОВНА анімація появи / зникнення табла (як у Premier Padel): ribbons → очки → текст → плашка «стягується» → лого ===== */
+        .scoreboard-wrapper.seq.hidden { opacity: var(--board-opacity, 1); visibility: hidden; transition: visibility 0s linear calc(1.45s * var(--sq, 1)); }
+        .scoreboard-wrapper.seq:not(.hidden) { transition: visibility 0s; }
+        .scoreboard-wrapper.seq .main-board { clip-path: inset(-40px -80px -40px -80px); transition: clip-path calc(.65s * var(--sq, 1)) cubic-bezier(.65, 0, .25, 1) calc(.3s * var(--sq, 1)); }
+        .scoreboard-wrapper.seq.hidden .main-board { clip-path: inset(-40px 100% -40px -80px); transition: clip-path calc(.55s * var(--sq, 1)) cubic-bezier(.65, 0, .35, 1) calc(.5s * var(--sq, 1)); }
+        .scoreboard-wrapper.seq .team-names > span, .scoreboard-wrapper.seq .ts-cell, .scoreboard-wrapper.seq .ts-lb { opacity: 1; transition: opacity calc(.3s * var(--sq, 1)) ease calc(.8s * var(--sq, 1)); }
+        .scoreboard-wrapper.seq.hidden .team-names > span, .scoreboard-wrapper.seq.hidden .ts-cell, .scoreboard-wrapper.seq.hidden .ts-lb { opacity: 0; transition: opacity calc(.28s * var(--sq, 1)) ease calc(.3s * var(--sq, 1)); }
+        .scoreboard-wrapper.seq .points-board-outer { transition: width calc(.45s * var(--sq, 1)) cubic-bezier(.175, .885, .32, 1.2) calc(1s * var(--sq, 1)); }
+        .scoreboard-wrapper.seq.hidden .points-board-outer { width: 0 !important; transition: width calc(.4s * var(--sq, 1)) ease-in calc(.1s * var(--sq, 1)); }
+        .scoreboard-wrapper.seq .ribbons-top-container, .scoreboard-wrapper.seq .info-ribbons-container { opacity: 1; transition: opacity calc(.3s * var(--sq, 1)) ease calc(1.2s * var(--sq, 1)); }
+        .scoreboard-wrapper.seq.hidden .ribbons-top-container, .scoreboard-wrapper.seq.hidden .info-ribbons-container { opacity: 0; transition: opacity calc(.25s * var(--sq, 1)) ease 0s; }
+        .scoreboard-wrapper.seq .logo-panel { scale: 1; transform-origin: center; transition: transform .5s cubic-bezier(0.175, 0.885, 0.32, 1.275), opacity .4s ease, scale calc(.4s * var(--sq, 1)) cubic-bezier(.2, .9, .3, 1.25) 0s; }
+        .scoreboard-wrapper.seq.hidden .logo-panel { scale: 0; transition: transform .5s cubic-bezier(0.175, 0.885, 0.32, 1.275), opacity .4s ease, scale calc(.35s * var(--sq, 1)) ease-in calc(1s * var(--sq, 1)); }
+        .scoreboard-wrapper.seq-boot, .scoreboard-wrapper.seq-boot * { transition: none !important; }
         /* ?tv=1 — режим для телевізора: суцільний фон, табло на весь екран (великі цифри), та сама тема й анімації */
         html.tv, html.tv body { background: #0a0e1a !important; background-color: #0a0e1a !important; }
         html.tv .scoreboard-wrapper { transition: opacity 0.2s ease, visibility 0.4s; }
@@ -5311,6 +5326,8 @@
             if (lastKnownState.showMainBoard === false || statsHidingBoard || setOverlayLocalActive || isBreakActive) {
                 bw.classList.add('hidden');
             } else { bw.classList.remove('hidden'); }
+            { const sq = (lastKnownState.sbSeq || 'pro') === 'pro'; bw.style.setProperty('--sq', String(Math.max(0.4, Math.min(3, (parseFloat(lastKnownState.sbSeqSpd) || 100) / 100))));
+              if (sq !== bw.classList.contains('seq')) { if (!bw.dataset.seqBoot) { bw.dataset.seqBoot = '1'; bw.classList.add('seq-boot'); bw.classList.toggle('seq', sq); void bw.offsetWidth; requestAnimationFrame(() => requestAnimationFrame(() => bw.classList.remove('seq-boot'))); } else bw.classList.toggle('seq', sq); } }
             document.body.classList.toggle('board-hidden', bw.classList.contains('hidden'));
         }
         let totalSeconds = 0, setSeconds = 0, gameSeconds = 0, lastGamesCountTracked = 0, lastSetTracked = 1, isMatchFinishedCurrently = false, isBreakActive = false;
