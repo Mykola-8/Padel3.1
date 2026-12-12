@@ -756,6 +756,14 @@
                 <select id="board-theme-selector" onchange="updateBoardTheme(this.value)">
                     <option value="graydark">Сіро-темна (за замовчуванням)</option><option value="gold">Стандартна (Золото)</option><option value="courtgreen">Корт (Салатова)</option><option value="lightgray">Світло-сіра</option><option value="transparent">Прозора (лише контури)</option><option value="padelblue">Padel Blue (Електрик-синя)</option><option value="championship">Championship (Navy/Orange)</option><option value="mono">Монохром (Black & White)</option><option value="stonesand">Stone/Sand (Пісочна)</option><option value="skewlime">Паралелограм (Lime / Pro Tour)</option><option value="blackgreen">Чорна / Зелена (білі + зелені цифри)</option><option value="blackgold">Чорна / Золота</option><option value="blackred">Чорна / Червона</option><option value="blackorange">Чорна / Помаранчева</option><option value="nightblue">Нічна синя / Блакитна</option><option value="neonpurple">Фіолетова неон</option><option value="emerald">Смарагд</option><option value="cleanwhite">Білий (чистий)</option>
                 </select>
+
+                <div id="tc-box" style="margin-top:10px; border-top:1px solid #333; padding-top:8px; display:flex; flex-direction:column; gap:6px;">
+                    <div style="font-size:11px; font-weight:800; color:#f5c542;">🎨 Свої кольори цієї теми <span style="font-weight:400; color:#9aa;">(поверх теми, зберігаються назавжди для кожної теми окремо)</span></div>
+                    <div id="tc-rows" style="display:flex; flex-direction:column; gap:5px;"></div>
+                    <div style="display:flex; gap:6px; align-items:center;"><span style="font-size:10px; color:#ccc; flex:1;">Один колір для всього тексту:</span><input type="color" id="tc-all" value="#ffffff" style="width:44px; height:28px; padding:0;"><button type="button" class="btn" id="tc-allbtn" style="padding:5px 8px; font-size:11px;">Застосувати</button></div>
+                    <div style="display:flex; gap:6px;"><button type="button" class="btn" id="tc-reset" style="flex:1; padding:7px; font-size:11px;">↺ Скинути цю тему</button><button type="button" class="btn" id="tc-copy" style="flex:1; padding:7px; font-size:11px;">⧉ Копіювати на всі теми</button></div>
+                    <div id="tc-st" style="font-size:10px; color:#8a8;"></div>
+                </div>
             </div>
 
             <div class="card">
@@ -6780,6 +6788,31 @@ function dbParseRounds(text) {
 
 
 
+
+        // ===== СВОЇ КОЛЬОРИ ТАБЛА (padel/themeColors/<тема>) =====
+        (function tcInit() {
+            const sel = document.getElementById('board-theme-selector'), rows = document.getElementById('tc-rows'); if (!sel || !rows) return;
+            const F = [['teamBg', 'Фон назв команд'], ['setPastBg', 'Фон геймів / сетів (завершені)'], ['setCurBg', 'Фон геймів / сету, що триває'], ['ptsBg', 'Фон очок 15 / 30 / 40'], ['adBg', 'Фон очок AD'], ['txtTeam', 'Текст: назви команд'], ['txtSetPast', 'Текст: завершені сети'], ['txtSetCur', 'Текст: гейми, що тривають'], ['txtPts', 'Текст: очки 15 / 30 / 40'], ['txtAd', 'Текст: AD']];
+            let all = {}, tmr = null, dirtyAt = 0;
+            const theme = () => sel.value || state.boardTheme || 'graydark', cur = () => Object.assign({}, all[theme()] || {});
+            rows.innerHTML = F.map(f => '<div style="display:flex; align-items:center; gap:8px;"><input type="checkbox" data-on="' + f[0] + '" style="width:18px; height:18px;"><span style="flex:1; font-size:11px; color:#ddd;">' + f[1] + '</span><input type="color" data-c="' + f[0] + '" value="#888888" style="width:44px; height:28px; padding:0;"></div>').join('') +
+                '<div style="display:flex; align-items:center; gap:8px;"><span style="font-size:11px; color:#ddd; flex:1;">Непрозорість фону назв: <b id="tc-op-v">90</b>%</span><input type="range" id="tc-op" min="20" max="100" step="1" value="90" style="width:120px;"></div>';
+            const st = (m, ok) => { const e = document.getElementById('tc-st'); e.textContent = m; e.style.color = ok === false ? '#f66' : '#8a8'; };
+            function fill() {
+                const d = cur(); rows.querySelectorAll('[data-c]').forEach(el => { const k = el.dataset.c, on = d[k] !== undefined && d[k] !== null && d[k] !== ''; rows.querySelector('[data-on="' + k + '"]').checked = on; if (on) el.value = d[k]; el.style.opacity = on ? 1 : .35; });
+                const op = d.teamBgOp === undefined ? 90 : d.teamBgOp; document.getElementById('tc-op').value = op; document.getElementById('tc-op-v').textContent = op;
+            }
+            function save(obj, th) { dirtyAt = Date.now(); th = th || theme(); all[th] = obj; const clean = {}; Object.keys(obj).forEach(k => { if (obj[k] !== undefined && obj[k] !== '' && obj[k] !== null) clean[k] = obj[k]; }); clearTimeout(tmr); tmr = setTimeout(() => { set(ref(db, 'padel/themeColors/' + th), Object.keys(clean).length ? clean : null).then(() => st('Збережено ✅ (' + th + ')'), e => st('⚠️ ' + (e && e.message || e), false)); }, 250); }
+            rows.addEventListener('input', e => { const el = e.target; if (el.id === 'tc-op') { document.getElementById('tc-op-v').textContent = el.value; const d = cur(); d.teamBgOp = +el.value; save(d); return; } if (el.dataset.c) { const d = cur(); d[el.dataset.c] = el.value; rows.querySelector('[data-on="' + el.dataset.c + '"]').checked = true; el.style.opacity = 1; save(d); } });
+            rows.addEventListener('change', e => { const el = e.target; if (el.dataset.on) { const d = cur(), c = rows.querySelector('[data-c="' + el.dataset.on + '"]'); if (el.checked) d[el.dataset.on] = c.value; else delete d[el.dataset.on]; c.style.opacity = el.checked ? 1 : .35; save(d); } });
+            document.getElementById('tc-allbtn').onclick = () => { const v = document.getElementById('tc-all').value, d = cur(); F.forEach(f => { if (f[0].indexOf('txt') === 0) d[f[0]] = v; }); save(d); fill(); };
+            document.getElementById('tc-reset').onclick = () => { save({}); fill(); st('Тему скинуто до стандартних кольорів'); };
+            document.getElementById('tc-copy').onclick = () => { const d = cur(), ths = Array.from(sel.options).map(o => o.value); ths.forEach(t => { all[t] = Object.assign({}, d); set(ref(db, 'padel/themeColors/' + t), Object.keys(d).length ? d : null); }); st('Кольори скопійовано на всі теми ✅'); };
+            sel.addEventListener('change', fill);
+            onValue(ref(db, 'padel/themeColors'), s => { if (Date.now() - dirtyAt < 1500) return; all = s.val() || {}; fill(); }, () => { });
+            setTimeout(fill, 600); let lt = ''; setInterval(() => { const t = theme(); if (t !== lt) { lt = t; fill(); } }, 800);
+        })();
+
         // ===== ПЕРЕМОЖЦІ ЗБІРНОЇ (padel/sqwin) =====
         (function swInit() {
             const tab = document.getElementById('tab-tournament'); if (!tab) return;
@@ -6960,7 +6993,7 @@ function dbParseRounds(text) {
             const q = s => card.querySelector(s), st = (m, c) => { const e = q('#clr-st'); e.textContent = m; e.style.color = c || '#aaa'; };
             const ids = ['clr-cur', 'clr-all', 'clr-pl', 'clr-ph', 'clr-hi', 'clr-pado', 'clr-dbl', 'clr-rdn', 'clr-gl', 'clr-stor']; q('#clr-bk').checked = true;
             q('#clr-sel').onclick = () => ids.forEach(i => { q('#' + i).checked = true; }); q('#clr-none').onclick = () => ids.forEach(i => { q('#' + i).checked = false; });
-            const KEEP = ['access'];
+            const KEEP = ['access', 'themeColors'];
             const GL = ['tname', 'balls', 'arcards', 'ytsub', 'squad', 'squad2', 'sponsors', 'scoretable', 'playoff', 'winners', 'sqwin', 'weather', 'tv', 'tournTheme', 'stinger', 'seq', 'rules', 'rkmove', 'reactions', 'rdstand', 'ranking', 'qr', 'prate', 'nextmatches', 'miniboard', 'introCard', 'groups', 'gametimer', 'float', 'credits', 'courtinfo', 'cornerBanner', 'breakCfg', 'bars', 'autoSched', 'watch', 'teamRanking', 'matchIntro', 'tvled', 'epilogue'];
             const tryGet = async p => { try { return { ok: true, v: (await get(ref(db, p))).val() }; } catch (e) { return { ok: false, v: undefined }; } };
             // список шляхів (без читання всього кореня — на ньому у правилах може бути заборонено читання)
