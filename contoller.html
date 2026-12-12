@@ -247,6 +247,11 @@
             <div class="switch-row" style="flex:1; font-size:10px; padding:6px 4px;" title="Напис на весь рядок команди (жовтий / синій-електрик, 2 сек) — перекриває назву команди"><span>📺 ТАБЛО</span><input type="checkbox" id="board-flash-checkbox" onchange="toggleBoardFlash(this.checked)"></div>
             <div class="switch-row" style="flex:1; font-size:10px; padding:6px 4px;" title="Плашка з назвою удару виїжджає зліва направо на весь рядок команди (2.5 сек) і ховається вправо"><span>➡️ Плашка</span><input type="checkbox" id="board-plate-checkbox" onchange="toggleBoardPlate(this.checked)"></div>
         </div>
+        <div id="sbseq-row" style="display:flex; gap:6px; align-items:center; margin-top:-2px; font-size:10px;" title="Як табло рахунку з'являється і ховається по кнопці «Сховати / Показати табло»">
+            <span style="white-space:nowrap;">🎬 Табло:</span>
+            <select id="sbseq-sel" style="flex:1; padding:5px; border-radius:6px; background:#222; color:#fff; border:1px solid #444;" onchange="setSbSeq(this.value)"><option value="pro">Послідовна (плашка стягується, лого останнє)</option><option value="off">Проста (плавне згасання)</option></select>
+            <span style="white-space:nowrap;">⏱ <b id="sbseq-v">100</b>%</span><input type="range" id="sbseq-spd" min="50" max="250" step="10" value="100" style="width:80px;" oninput="setSbSeqSpd(this.value)">
+        </div>
 
         <!-- ===== БЛОКИ ADMIN ===== -->
         <div class="card" id="admin-camera-panel" style="display:none; border: 2px solid #7c3aed; background: #1a1525; flex-direction:column; gap:10px;">
@@ -1526,6 +1531,8 @@
             set(matchRef, state);
         };
 
+        window.setSbSeq = function(v) { state.sbSeq = v; set(matchRef, state); };
+        window.setSbSeqSpd = function(v) { state.sbSeqSpd = parseInt(v) || 100; const e = document.getElementById('sbseq-v'); if (e) e.textContent = state.sbSeqSpd; clearTimeout(window.__sbsT); window.__sbsT = setTimeout(() => set(matchRef, state), 250); };
         window.toggleBoardFlash = function(checked) {
             state.showBoardFlash = checked;
             set(matchRef, state);
@@ -3030,7 +3037,7 @@ function __clearTournamentName() {
             'qrCodeUrl', 'qrCodeDescription', 'qrLinks', 'qrScale', 'qrOffsetX', 'qrOffsetY',
             'adBarSlides', 'adBarEnabled', 'adBarTextColor', 'adBarRemoveBg', 'adBarOffsetY', 'adBarHeight', 'adBarGap', 'adBarBgColor', 'adBarBgAlpha', 'adBarAnimation', 'adBarAnimateBg', 'adBarDuration',
             'tickerEnabled', 'tickerTextColor', 'tickerSpeed', 'tickerOffsetY', 'tickerHeight', 'tickerFontScale', 'tickerDirection', 'tickerContentHTML', 'tickerBgColor', 'tickerBgAlpha',
-            'serverIconType', 'serverIconColor', 'showServerIndicator', 'showBoardPlate', 'showBoardFlash', 'showBallAnimations', 'showActionLabels',
+            'serverIconType', 'serverIconColor', 'showServerIndicator', 'showBoardPlate', 'showBoardFlash', 'showBallAnimations', 'showActionLabels', 'sbSeq', 'sbSeqSpd',
             'americanoLimit', 'americanoTotal', 'mexicanoLimit', 'proSetLimit', 'superTiebreakLimit', 'tickerWidth', 'adBarWidth'];
         function tsMsg(t, ok) { const el = document.getElementById('ts-status'); if (el) { el.innerText = t; el.style.color = ok === false ? '#f87171' : '#86efac'; } }
         const TS_EXTRA = [['crew', 'padel/crew', 'crewCfg'], ['spcard', 'padel/spcard', 'spcardCfg'], ['credits', 'padel/credits', 'creditsCfg'], ['rules', 'padel/rules', 'rulesCfg'], ['tname', 'padel/tname', 'tnCfg'], ['balls', 'padel/balls', 'ballsCfg'], ['dropball', 'padel/dropball', 'dbCfg'], ['arcards', 'padel/arcards', 'arCfg'], ['ytsub', 'padel/ytsub', 'ysCfg'], ['squad', 'padel/squad', 'sqCfg'], ['squad2', 'padel/squad2', 'sq2Cfg'], ['sqwin', 'padel/sqwin', null], ['rkm', 'padel/rkmove', 'rkmCfg'], ['sc', 'padel/scoretable', 'scCfg'], ['mt', 'padel/nextmatches', 'mtCfg'], ['mb', 'padel/miniboard', 'mbCfg'], ['stinger', 'padel/stinger', 'stCfg'], ['cb', 'padel/cornerBanner', 'cbCfg'], ['prate', 'padel/prate', null], ['winners', 'padel/winners', null], ['seq', 'padel/seq', null], ['tournTheme', 'padel/tournTheme', 'tournTheme'], ['autoSched', 'padel/autoSched', 'autoSchedCfg'], ['breakCfg', 'padel/breakCfg', 'brkCfg'], ['tv', 'padel/tv', 'tvCfg'], ['mascots', 'padel/mascots', null]];
@@ -9294,6 +9301,7 @@ const h2 = tab.querySelector('h2'); if (h2) { const sw = document.createElement(
 
             const boardFlashCheckbox = document.getElementById('board-flash-checkbox');
             if (boardFlashCheckbox) boardFlashCheckbox.checked = state.showBoardFlash === true;
+            { const s1 = document.getElementById('sbseq-sel'), s2 = document.getElementById('sbseq-spd'); if (s1 && document.activeElement !== s1) s1.value = state.sbSeq || 'pro'; if (s2 && document.activeElement !== s2) { s2.value = state.sbSeqSpd || 100; document.getElementById('sbseq-v').textContent = state.sbSeqSpd || 100; } }
 
             const actionLabelCheckbox = document.getElementById('action-label-checkbox');
             if (actionLabelCheckbox) actionLabelCheckbox.checked = state.showActionLabels !== false;
