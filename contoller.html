@@ -3033,7 +3033,7 @@ function __clearTournamentName() {
             'serverIconType', 'serverIconColor', 'showServerIndicator', 'showBoardPlate', 'showBoardFlash', 'showBallAnimations', 'showActionLabels',
             'americanoLimit', 'americanoTotal', 'mexicanoLimit', 'proSetLimit', 'superTiebreakLimit', 'tickerWidth', 'adBarWidth'];
         function tsMsg(t, ok) { const el = document.getElementById('ts-status'); if (el) { el.innerText = t; el.style.color = ok === false ? '#f87171' : '#86efac'; } }
-        const TS_EXTRA = [['crew', 'padel/crew', 'crewCfg'], ['spcard', 'padel/spcard', 'spcardCfg'], ['credits', 'padel/credits', 'creditsCfg'], ['rules', 'padel/rules', 'rulesCfg'], ['tname', 'padel/tname', 'tnCfg'], ['balls', 'padel/balls', 'ballsCfg'], ['dropball', 'padel/dropball', 'dbCfg'], ['arcards', 'padel/arcards', 'arCfg'], ['ytsub', 'padel/ytsub', 'ysCfg'], ['squad', 'padel/squad', 'sqCfg'], ['squad2', 'padel/squad2', 'sq2Cfg'], ['rkm', 'padel/rkmove', 'rkmCfg'], ['sc', 'padel/scoretable', 'scCfg'], ['mt', 'padel/nextmatches', 'mtCfg'], ['mb', 'padel/miniboard', 'mbCfg'], ['stinger', 'padel/stinger', 'stCfg'], ['cb', 'padel/cornerBanner', 'cbCfg'], ['prate', 'padel/prate', null], ['winners', 'padel/winners', null], ['seq', 'padel/seq', null], ['tournTheme', 'padel/tournTheme', 'tournTheme'], ['autoSched', 'padel/autoSched', 'autoSchedCfg'], ['breakCfg', 'padel/breakCfg', 'brkCfg'], ['tv', 'padel/tv', 'tvCfg'], ['mascots', 'padel/mascots', null]];
+        const TS_EXTRA = [['crew', 'padel/crew', 'crewCfg'], ['spcard', 'padel/spcard', 'spcardCfg'], ['credits', 'padel/credits', 'creditsCfg'], ['rules', 'padel/rules', 'rulesCfg'], ['tname', 'padel/tname', 'tnCfg'], ['balls', 'padel/balls', 'ballsCfg'], ['dropball', 'padel/dropball', 'dbCfg'], ['arcards', 'padel/arcards', 'arCfg'], ['ytsub', 'padel/ytsub', 'ysCfg'], ['squad', 'padel/squad', 'sqCfg'], ['squad2', 'padel/squad2', 'sq2Cfg'], ['sqwin', 'padel/sqwin', null], ['rkm', 'padel/rkmove', 'rkmCfg'], ['sc', 'padel/scoretable', 'scCfg'], ['mt', 'padel/nextmatches', 'mtCfg'], ['mb', 'padel/miniboard', 'mbCfg'], ['stinger', 'padel/stinger', 'stCfg'], ['cb', 'padel/cornerBanner', 'cbCfg'], ['prate', 'padel/prate', null], ['winners', 'padel/winners', null], ['seq', 'padel/seq', null], ['tournTheme', 'padel/tournTheme', 'tournTheme'], ['autoSched', 'padel/autoSched', 'autoSchedCfg'], ['breakCfg', 'padel/breakCfg', 'brkCfg'], ['tv', 'padel/tv', 'tvCfg'], ['mascots', 'padel/mascots', null]];
         window.tsExport = async function() {
             try {
                 const extra = {};
@@ -6770,6 +6770,79 @@ function dbParseRounds(text) {
         })();
 
 
+
+        // ===== ПЕРЕМОЖЦІ ЗБІРНОЇ (padel/sqwin) =====
+        (function swInit() {
+            const tab = document.getElementById('tab-tournament'); if (!tab) return;
+            const DEF = { show: false, court: 'all', ts: 0, source: 'sq1', title: 'ПЕРЕМОЖЦІ ЗБІРНОЇ', team: '', showLogo: true, mode: 'names', photos: true, subs: true, upper: true, confetti: true, panel: true, theme: 'gold', anim: 'rise', itemAnim: 'slide', exitAnim: 'fade', delay: 500, stagger: 350, dur: 700, autoHide: 0, x: 50, y: 50, scale: 100, width: 1400, textSize: 100, radius: 30, bgOp: 94, cols: 0, skip: [], manual: '', bg1: '#0b1226', bg2: '#1b2a5a', tx: '#ffffff', ac: '#f5c542' };
+            let d = JSON.parse(JSON.stringify(DEF)), timer = null, dirty = 0, sq = { sq1: null, sq2: null };
+            const inp = 'width:100%; padding:6px; border-radius:6px; border:1px solid #444; background:#222; color:#fff; box-sizing:border-box;';
+            const card = document.createElement('div'); card.id = 'sw-card'; card.style.cssText = 'display:none; flex-direction:column; gap:8px;';
+            const head = document.createElement('button'); head.type = 'button'; head.className = 'tcol-head'; head.id = 'sw-head'; head.dataset.tt = '1'; head.innerHTML = '<span>🏆 Переможці збірної (імена / картки учасників)</span><span class="tcol-arrow">▸</span>';
+            head.onclick = () => { const o = card.style.display === 'none'; card.style.display = o ? 'flex' : 'none'; head.classList.toggle('open', o); };
+            { const anc = document.getElementById('wn-card'); if (anc && anc.parentNode === tab) { anc.after(head); head.after(card); } else { tab.appendChild(head); tab.appendChild(card); } }
+            setTimeout(() => card.classList.add('card'), 0);
+            const lab = t => '<span style="font-size:11px; color:#ccc;">' + t + '</span>';
+            const O = a => a.map(x => '<option value="' + x[0] + '">' + x[1] + '</option>').join('');
+            const SEL = (k, l, o) => '<div class="row">' + lab(l + ':') + '<select data-k="' + k + '" style="' + inp + '">' + O(o) + '</select></div>';
+            const TXT = (k, l) => '<div class="row">' + lab(l + ':') + '<input type="text" data-k="' + k + '" style="' + inp + '"></div>';
+            const CHK = (k, l) => '<label style="font-size:11px; color:#ccc; display:flex; align-items:center; gap:6px;"><input type="checkbox" data-k="' + k + '"> ' + l + '</label>';
+            const RNG = (k, l, mn, mx, st, u) => '<div class="row">' + lab(l + ': <b data-v="' + k + '"></b>' + (u || '')) + '<input type="range" data-k="' + k + '" min="' + mn + '" max="' + mx + '" step="' + (st || 1) + '"></div>';
+            const COL = (k, l) => '<div class="row">' + lab(l + ':') + '<input type="color" data-k="' + k + '" style="width:60px; height:30px; padding:0;"></div>';
+            const H = t => '<div style="font-size:12px; font-weight:800; color:#f5c542; margin-top:6px;">' + t + '</div>';
+            card.innerHTML = '<div style="font-size:11px; color:#9bd;">Табло переможців збірної: імена або картки з фото учасників, що з’являються по черзі. Склад береться зі «Збірна 1 / 2» (імена, підписи, фото) або вписується вручну.</div>' +
+                '<div style="display:flex; gap:8px;"><button class="btn btn-green" style="flex:1; padding:12px; font-weight:800;" id="swb-on">▶ ПОКАЗАТИ</button><button class="btn btn-red" style="flex:1; padding:12px; font-weight:800;" id="swb-off">■ СХОВАТИ</button></div>' +
+                '<button class="btn" style="padding:8px;" id="swb-re">↻ Програти анімацію ще раз</button>' +
+                SEL('court', 'Показувати на', [['all', 'Усіх кортах']].concat(Array.from({ length: 10 }, (_, i) => [String(i + 1), 'Корт ' + (i + 1)]))) +
+                H('Хто переміг') + SEL('source', 'Склад', [['sq1', 'Збірна 1'], ['sq2', 'Збірна 2'], ['manual', 'Вручну (список нижче)']]) +
+                TXT('team', 'Назва збірної (порожньо = із картки збірної)') + CHK('showLogo', 'Лого збірної') +
+                '<div id="swb-pick" style="display:flex; flex-direction:column; gap:4px; background:#161616; border-radius:8px; padding:8px;"></div>' +
+                '<div class="row" id="swb-man">' + lab('Вручну: по одному на рядок, «Ім’я | підпис»:') + '<textarea data-k="manual" rows="6" style="' + inp + '"></textarea></div>' +
+                H('Вигляд') + TXT('title', 'Заголовок') + SEL('mode', 'Показ', [['names', 'Імена (рядки)'], ['cards', 'Картки з фото']]) +
+                CHK('photos', '📸 Фото (зі збірної / «Фотобази»; без фото — ініціали)') + CHK('subs', 'Підписи під іменем') + CHK('upper', 'ВЕЛИКІ літери') + CHK('panel', 'Фонова панель') + CHK('confetti', '🎉 Конфеті після появи') +
+                SEL('theme', 'Тема', [['gold', 'Золото / темно-синя'], ['navy', 'Синя'], ['neon', 'Неон'], ['padel', 'Падел-зелена'], ['fire', 'Вогонь'], ['light', 'Світла'], ['mono', 'Чорна'], ['custom', 'Власні кольори']]) +
+                SEL('cols', 'Стовпців (режим «Імена»)', [['0', 'Авто'], ['1', '1'], ['2', '2'], ['3', '3']]) +
+                H('Анімація') + SEL('anim', 'Поява табла', [['rise', 'Знизу вгору'], ['zoom', 'Збільшення'], ['fade', 'Плавно'], ['none', 'Без анімації']]) +
+                SEL('itemAnim', 'Поява учасників (по черзі)', [['slide', 'Збоку'], ['alt', 'Зліва / справа по черзі'], ['pop', 'Збільшення з відскоком'], ['drop', 'Падіння зверху'], ['rise', 'Знизу'], ['flip', 'Переворот'], ['fade', 'Плавно']]) +
+                RNG('delay', 'Пауза до першого, мс', 0, 3000, 50) + RNG('stagger', 'Інтервал між учасниками, мс', 0, 2000, 25) + RNG('dur', 'Тривалість появи кожного, мс', 200, 2000, 50) +
+                SEL('exitAnim', 'Вихід табла', [['fade', 'Згасання'], ['down', 'Вниз'], ['up', 'Вгору'], ['zoom', 'Зменшення'], ['none', 'Без анімації']]) + RNG('autoHide', 'Сховати автоматично через (0 = вручну)', 0, 120, 1, ' с') +
+                H('Розмір і положення') + RNG('scale', 'Масштаб табла', 20, 250, 1, '%') + RNG('width', 'Ширина табла', 600, 1900, 10, ' px') + RNG('x', 'Позиція X', 0, 100, 0.5, '%') + RNG('y', 'Позиція Y', 0, 100, 0.5, '%') + RNG('textSize', 'Розмір тексту', 40, 220, 1, '%') + RNG('radius', 'Заокруглення', 0, 80, 1, ' px') + RNG('bgOp', 'Непрозорість фону', 0, 100, 1, '%') +
+                H('Власні кольори') + COL('bg1', 'Фон 1') + COL('bg2', 'Фон 2') + COL('tx', 'Текст') + COL('ac', 'Акцент') +
+                '<div id="swb-st" style="font-size:11px; color:#aaa;"></div>';
+            const q = s => card.querySelector(s), st = (m, ok) => { const e = q('#swb-st'); e.textContent = m; e.style.color = ok === false ? '#f66' : '#7c7'; };
+            const A = x => Array.isArray(x) ? x : (x && typeof x === 'object' ? Object.values(x) : []);
+            function pick() {
+                const box = q('#swb-pick'), man = d.source === 'manual'; box.style.display = man ? 'none' : 'flex'; q('#swb-man').style.display = man ? '' : 'none'; if (man) return;
+                const s = sq[d.source], sl = A(s && s.slots).map((x, i) => ({ n: String(x && x.n || '').trim(), i })).filter(x => x.n), skip = A(d.skip).map(String);
+                const sig = d.source + '|' + sl.map(x => x.i + x.n).join(',') + '|' + skip.join(','); if (box.dataset.sig === sig) return; box.dataset.sig = sig;
+                box.innerHTML = '<div style="font-size:11px; color:#e0b878; font-weight:700;">Переможці зі складу (знімайте галочку з тих, кого не показувати):</div>' + (sl.length ? sl.map(x => '<label style="font-size:12px; color:#ddd; display:flex; gap:6px; align-items:center;"><input type="checkbox" data-pk="' + x.i + '"' + (skip.indexOf(String(x.i)) < 0 ? ' checked' : '') + '> ' + x.n.replace(/</g, '&lt;') + '</label>').join('') : '<div style="font-size:11px; color:#f90;">У цій збірній ще немає гравців — заповніть картку «Збірна».</div>');
+            }
+            function fill() {
+                card.querySelectorAll('[data-k]').forEach(el => { if (document.activeElement === el) return; const k = el.dataset.k, v = d[k]; if (el.type === 'checkbox') el.checked = v !== false && !!v; else el.value = (v === undefined || v === null) ? '' : v; const lv = card.querySelector('[data-v="' + k + '"]'); if (lv) lv.textContent = v; });
+                q('#swb-on').style.outline = d.show ? '3px solid #fff' : 'none'; q('#swb-off').style.outline = d.show ? 'none' : '3px solid #fff'; pick();
+            }
+            function save() {
+                dirty = Date.now(); const data = JSON.parse(JSON.stringify(d)); data.skip = A(data.skip);
+                const fb = () => { try { set(ref(db, 'padel/courts/_sqwin'), data).then(() => st('Збережено (запасний шлях) ✅'), e => st('⚠️ ' + (e && e.message || e), false)); } catch (e) { st('⚠️ не збережено', false); } };
+                try { set(ref(db, 'padel/sqwin'), data).then(() => st('Збережено ✅'), fb); } catch (e) { fb(); }
+            }
+            const later = () => { clearTimeout(timer); timer = setTimeout(save, 350); };
+            card.addEventListener('input', e => { const el = e.target, k = el.dataset.k; if (!k || el.tagName === 'SELECT' || el.type === 'checkbox') return; d[k] = el.type === 'range' ? parseFloat(el.value) : el.value; const lv = card.querySelector('[data-v="' + k + '"]'); if (lv) lv.textContent = d[k]; dirty = Date.now(); later(); });
+            card.addEventListener('change', e => {
+                const el = e.target;
+                if (el.dataset.pk !== undefined) { const sk = A(d.skip).map(String).filter(x => x !== el.dataset.pk); if (!el.checked) sk.push(el.dataset.pk); d.skip = sk; dirty = Date.now(); later(); return; }
+                const k = el.dataset && el.dataset.k; if (!k || el.type === 'range') return; d[k] = el.type === 'checkbox' ? el.checked : (k === 'cols' ? parseInt(el.value) || 0 : el.value); if (k === 'source') d.skip = []; dirty = Date.now(); later(); fill();
+            });
+            const go = patch => { Object.assign(d, patch); clearTimeout(timer); fill(); save(); };
+            q('#swb-on').onclick = () => go({ show: true, ts: Date.now() }); q('#swb-off').onclick = () => go({ show: false }); q('#swb-re').onclick = () => go({ show: true, ts: Date.now() });
+            const adopt = v => { if (!v || card.contains(document.activeElement) || Date.now() - dirty < 2500) return; d = Object.assign({}, JSON.parse(JSON.stringify(DEF)), v); d.skip = A(d.skip); fill(); };
+            onValue(ref(db, 'padel/sqwin'), s => adopt(s.val()), () => {});
+            onValue(ref(db, 'padel/courts/_sqwin'), s => { if (!d.ts) adopt(s.val()); }, () => {});
+            onValue(ref(db, 'padel/squad'), s => { sq.sq1 = s.val(); pick(); }, () => {});
+            onValue(ref(db, 'padel/squad2'), s => { sq.sq2 = s.val(); pick(); }, () => {});
+            fill();
+        })();
+
         // ===== СИНХРОНІЗАЦІЯ НАЛАШТУВАНЬ І ТАБЛ НА ВСІ КОРТИ + перезапуск зʼєднання з базою =====
         (function csInit() {
             const tab = document.getElementById('tab-tournament'); if (!tab) return;
@@ -6879,7 +6952,7 @@ function dbParseRounds(text) {
             const ids = ['clr-cur', 'clr-all', 'clr-pl', 'clr-ph', 'clr-hi', 'clr-pado', 'clr-dbl', 'clr-rdn', 'clr-gl', 'clr-stor']; q('#clr-bk').checked = true;
             q('#clr-sel').onclick = () => ids.forEach(i => { q('#' + i).checked = true; }); q('#clr-none').onclick = () => ids.forEach(i => { q('#' + i).checked = false; });
             const KEEP = ['access'];
-            const GL = ['tname', 'balls', 'arcards', 'ytsub', 'squad', 'squad2', 'sponsors', 'scoretable', 'playoff', 'winners', 'weather', 'tv', 'tournTheme', 'stinger', 'seq', 'rules', 'rkmove', 'reactions', 'rdstand', 'ranking', 'qr', 'prate', 'nextmatches', 'miniboard', 'introCard', 'groups', 'gametimer', 'float', 'credits', 'courtinfo', 'cornerBanner', 'breakCfg', 'bars', 'autoSched', 'watch', 'teamRanking', 'matchIntro', 'tvled', 'epilogue'];
+            const GL = ['tname', 'balls', 'arcards', 'ytsub', 'squad', 'squad2', 'sponsors', 'scoretable', 'playoff', 'winners', 'sqwin', 'weather', 'tv', 'tournTheme', 'stinger', 'seq', 'rules', 'rkmove', 'reactions', 'rdstand', 'ranking', 'qr', 'prate', 'nextmatches', 'miniboard', 'introCard', 'groups', 'gametimer', 'float', 'credits', 'courtinfo', 'cornerBanner', 'breakCfg', 'bars', 'autoSched', 'watch', 'teamRanking', 'matchIntro', 'tvled', 'epilogue'];
             const tryGet = async p => { try { return { ok: true, v: (await get(ref(db, p))).val() }; } catch (e) { return { ok: false, v: undefined }; } };
             // список шляхів (без читання всього кореня — на ньому у правилах може бути заборонено читання)
             async function collect() {
@@ -7530,7 +7603,7 @@ function dbParseRounds(text) {
             setInterval(() => { try { tick(); } catch (e) {} }, 400);
             fit();
             // --- універсальна фіолетова кнопка ПЕРЕГЛЯД для всіх таблиць ---
-            const PV = { cr: 'cr-on', rl: 'rl-on', rm: 'rkm-on', ci: 'cib-on', tn: 'tnb-on', wn: 'wnb-on', pr: 'prb-on', promo: 'promo-btn-show', sc: 'scb-on', mt: 'mtb-on', poU: 'po-btn-upper', poL: 'po-btn-lower', groups: 'gr-btn-show', introCard: 'ic-btn-show', teamRanking: 'btn-rk-toggle', matchIntro: 'btn-mi-toggle', gt: 'gtb-on', pb: 'pbb-on', mr: 'mrb-on', db: 'dbc-on', ar: 'arc-on', ys: 'ysc-on', sq: 'sqc-on', sq2: 'sqc2-on', sqs: 'sqs-run' };
+            const PV = { cr: 'cr-on', rl: 'rl-on', rm: 'rkm-on', ci: 'cib-on', tn: 'tnb-on', wn: 'wnb-on', sw: 'swb-on', pr: 'prb-on', promo: 'promo-btn-show', sc: 'scb-on', mt: 'mtb-on', poU: 'po-btn-upper', poL: 'po-btn-lower', groups: 'gr-btn-show', introCard: 'ic-btn-show', teamRanking: 'btn-rk-toggle', matchIntro: 'btn-mi-toggle', gt: 'gtb-on', pb: 'pbb-on', mr: 'mrb-on', db: 'dbc-on', ar: 'arc-on', ys: 'ysc-on', sq: 'sqc-on', sq2: 'sqc2-on', sqs: 'sqs-run' };
             const pvOn = {};
             function send(k) { try { if (fr.contentWindow) fr.contentWindow.postMessage({ type: 'pvAny', key: k, on: !!pvOn[k] }, '*'); } catch (e) {} }
             function ui(k, b) { b.style.outline = pvOn[k] ? '3px solid #fff' : 'none'; b.innerText = pvOn[k] ? '👁 ПЕРЕГЛЯД ✓' : '👁 ПЕРЕГЛЯД'; }
