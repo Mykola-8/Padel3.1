@@ -534,9 +534,10 @@
                     <span style="font-size:10px; color:#aaa;">Команда 1</span><input type="number" id="tsc-a" min="0" max="99" style="width:60px;" oninput="tscSave()">
                     <span style="font-size:10px; color:#aaa;">Команда 2</span><input type="number" id="tsc-b" min="0" max="99" style="width:60px;" oninput="tscSave()">
                 </div>
-                <div style="display:flex; gap:8px; align-items:center;">
-                    <span style="font-size:10px; color:#aaa;">Фон</span><input type="color" id="tsc-bg" onchange="tscSave()">
-                    <span style="font-size:10px; color:#aaa;">Цифри</span><input type="color" id="tsc-fg" onchange="tscSave()">
+                <div style="display:grid; grid-template-columns:auto 1fr 1fr; gap:6px 8px; align-items:center;">
+                    <span></span><b style="font-size:10px; color:#e0b878;">Збірна 1</b><b style="font-size:10px; color:#e0b878;">Збірна 2</b>
+                    <span style="font-size:10px; color:#aaa;">Фон цифри</span><input type="color" id="tsc-bg1" onchange="tscSave()"><input type="color" id="tsc-bg2" onchange="tscSave()">
+                    <span style="font-size:10px; color:#aaa;">Цифри</span><input type="color" id="tsc-fg1" onchange="tscSave()"><input type="color" id="tsc-fg2" onchange="tscSave()">
                 </div>
                 <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
                     <span style="font-size:10px; color:#aaa;">Напис 1</span><input type="text" id="tsc-l1" maxlength="14" placeholder="ARG / клуб" style="width:90px;" oninput="tscSave()">
@@ -546,10 +547,12 @@
                     <span style="font-size:10px; color:#aaa;">Лого 1</span><input type="file" id="tsc-f1" accept="image/*" style="width:150px;" onchange="tscLogo(1,this)"><button type="button" class="btn btn-gray" style="padding:4px 8px !important; font-size:11px !important;" onclick="tscLogo(1,null)">✕</button>
                     <span style="font-size:10px; color:#aaa;">Лого 2</span><input type="file" id="tsc-f2" accept="image/*" style="width:150px;" onchange="tscLogo(2,this)"><button type="button" class="btn btn-gray" style="padding:4px 8px !important; font-size:11px !important;" onclick="tscLogo(2,null)">✕</button>
                 </div>
-                <div style="display:flex; gap:8px; align-items:center;">
-                    <span style="font-size:10px; color:#aaa;">Фон напису</span><input type="color" id="tsc-lbg" onchange="tscSave()">
-                    <span style="font-size:10px; color:#aaa;">Текст</span><input type="color" id="tsc-lfg" onchange="tscSave()">
+                <div style="display:grid; grid-template-columns:auto 1fr 1fr; gap:6px 8px; align-items:center;">
+                    <span style="font-size:10px; color:#aaa;">Фон напису</span><input type="color" id="tsc-lbg1" onchange="tscSave()"><input type="color" id="tsc-lbg2" onchange="tscSave()">
+                    <span style="font-size:10px; color:#aaa;">Текст напису</span><input type="color" id="tsc-lfg1" onchange="tscSave()"><input type="color" id="tsc-lfg2" onchange="tscSave()">
                 </div>
+                <label style="display:flex; flex-direction:column; gap:2px;"><span style="font-size:10px; color:#aaa;">Ширина напису збірної: <b id="tsc-w-v" style="color:#e0b878;">72</b> px</span><input type="range" id="tsc-w" min="40" max="400" step="2" value="72" oninput="tscSave()"></label>
+                <label style="display:flex; flex-direction:column; gap:2px;"><span style="font-size:10px; color:#aaa;">Розмір тексту напису: <b id="tsc-lfs-v" style="color:#e0b878;">16</b> px</span><input type="range" id="tsc-lfs" min="8" max="48" step="1" value="16" oninput="tscSave()"></label>
             </div>
 
             <div style="border-top:1px dashed #444; padding-top:8px; margin-top:4px; display:flex; flex-direction:column; gap:10px;">
@@ -1570,7 +1573,7 @@
                 state.tsOn = !!v('tsc-on').checked;
                 state.tsA = Math.max(0, parseInt(v('tsc-a').value) || 0);
                 state.tsB = Math.max(0, parseInt(v('tsc-b').value) || 0);
-                state.tsL1 = v('tsc-l1').value; state.tsL2 = v('tsc-l2').value; state.tsLbg = v('tsc-lbg').value || '#111827'; state.tsLfg = v('tsc-lfg').value || '#ffffff'; state.tsBg = v('tsc-bg').value || '#0e7490'; state.tsFg = v('tsc-fg').value || '#ffffff';
+                state.tsL1 = v('tsc-l1').value; state.tsL2 = v('tsc-l2').value; [1, 2].forEach(n => { state['tsLbg' + n] = v('tsc-lbg' + n).value || '#111827'; state['tsLfg' + n] = v('tsc-lfg' + n).value || '#ffffff'; state['tsBg' + n] = v('tsc-bg' + n).value || '#0e7490'; state['tsFg' + n] = v('tsc-fg' + n).value || '#ffffff'; }); state.tsW = +v('tsc-w').value || 72; state.tsLfs = +v('tsc-lfs').value || 16; v('tsc-w-v').textContent = state.tsW; v('tsc-lfs-v').textContent = state.tsLfs;
                 set(matchRef, state);
             }, 250);
         };
@@ -1579,7 +1582,7 @@
             const ae = document.activeElement && document.activeElement.id || '';
             if (ae.indexOf('tsc-') === 0) return;
             v('tsc-on').checked = !!state.tsOn; v('tsc-a').value = state.tsA || 0; v('tsc-b').value = state.tsB || 0;
-            v('tsc-l1').value = state.tsL1 || ''; v('tsc-l2').value = state.tsL2 || ''; v('tsc-lbg').value = state.tsLbg || '#111827'; v('tsc-lfg').value = state.tsLfg || '#ffffff'; v('tsc-bg').value = state.tsBg || '#0e7490'; v('tsc-fg').value = state.tsFg || '#ffffff';
+            v('tsc-l1').value = state.tsL1 || ''; v('tsc-l2').value = state.tsL2 || ''; [1, 2].forEach(n => { v('tsc-lbg' + n).value = state['tsLbg' + n] || state.tsLbg || '#111827'; v('tsc-lfg' + n).value = state['tsLfg' + n] || state.tsLfg || '#ffffff'; v('tsc-bg' + n).value = state['tsBg' + n] || state.tsBg || '#0e7490'; v('tsc-fg' + n).value = state['tsFg' + n] || state.tsFg || '#ffffff'; }); v('tsc-w').value = state.tsW || 72; v('tsc-lfs').value = state.tsLfs || 16; v('tsc-w-v').textContent = state.tsW || 72; v('tsc-lfs-v').textContent = state.tsLfs || 16;
         }
         setInterval(() => { try { tscFill(); } catch (e) {} }, 1000);
 
@@ -3020,7 +3023,7 @@ function __clearTournamentName() {
         // ===== ЗБЕРЕЖЕННЯ / ЗАВАНТАЖЕННЯ ТУРНІРУ (файл JSON) =====
         const TS_CONTENT_KEYS = ['matchIntro', 'teamRanking', 'playoff', 'groups', 'introCard'];
         const TS_SETTING_KEYS = ['scale', 'posX', 'posY', 'boardOpacity', 'teamNameWidth', 'teamNameFontSize', 'boardTheme', 'cornerSlideLang', 'deuceStyle',
-            'tournamentStage', 'stageTextColor', 'stageOffsetX', 'stageOffsetY', 'stageFontSize', 'stageBgColor', 'crew', 'tsL1', 'tsL2', 'tsG1', 'tsG2', 'tsLbg', 'tsLfg', 'tsOn', 'tsA', 'tsB', 'tsBg', 'tsFg',
+            'tournamentStage', 'stageTextColor', 'stageOffsetX', 'stageOffsetY', 'stageFontSize', 'stageBgColor', 'crew', 'tsL1', 'tsL2', 'tsG1', 'tsG2', 'tsLbg', 'tsLfg', 'tsOn', 'tsA', 'tsB', 'tsBg', 'tsFg', 'tsBg1', 'tsBg2', 'tsFg1', 'tsFg2', 'tsLbg1', 'tsLbg2', 'tsLfg1', 'tsLfg2', 'tsW', 'tsLfs',
             'statsBgOpacity', 'statsBoardScale', 'statsTextScale', 'showStatsBetweenGames',
             'logoUrl', 'logoSrc', 'customLogoText', 'showLogo', 'showStatsLeftLogo', 'statsLeftLogoUrl', 'statsLeftLogoSrc',
             'sponsorLogoScale', 'sponsorLogoPosX', 'sponsorLogoPosY', 'sponsorInfoShow', 'sponsorInfoPos', 'sponsorLogoSize', 'sponsorInfoWidth', 'sponsorInfoFont', 'sponsorInfoBg', 'sponsorInfoColor', 'sponsorInfoBgOpacity', 'sponsorInfoFontFamily', 'showBoardPromoPanel', 'boardPromoLines', 'promoPosX', 'promoPosY',
@@ -6772,7 +6775,7 @@ function dbParseRounds(text) {
             const tab = document.getElementById('tab-tournament'); if (!tab) return;
             const LS = (k, d) => { try { const v = localStorage.getItem(k); return v === null ? d : v; } catch (e) { return d; } };
             const LSset = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
-            const PERCOURT = ['crew', 'tsL1', 'tsL2', 'tsG1', 'tsG2', 'tsLbg', 'tsLfg', 'tsOn', 'tsA', 'tsB', 'tsBg', 'tsFg', 'tournamentStage', 'stageTextColor', 'stageOffsetX', 'stageOffsetY', 'stageFontSize', 'stageBgColor', 'showBoardPromoPanel', 'boardPromoLines', 'promoPosX', 'promoPosY'];   // плашка «Стадія турніру» та інфо-панель — тільки для поточного корту, не розсилаються на інші
+            const PERCOURT = ['crew', 'tsL1', 'tsL2', 'tsG1', 'tsG2', 'tsLbg', 'tsLfg', 'tsOn', 'tsA', 'tsB', 'tsBg', 'tsFg', 'tsBg1', 'tsBg2', 'tsFg1', 'tsFg2', 'tsLbg1', 'tsLbg2', 'tsLfg1', 'tsLfg2', 'tsW', 'tsLfs', 'tournamentStage', 'stageTextColor', 'stageOffsetX', 'stageOffsetY', 'stageFontSize', 'stageBgColor', 'showBoardPromoPanel', 'boardPromoLines', 'promoPosX', 'promoPosY'];   // плашка «Стадія турніру» та інфо-панель — тільки для поточного корту, не розсилаються на інші
             const POS = ['scale', 'posX', 'posY'];   // положення й масштаб табла рахунку — окремо для кожного корту (за бажанням синхронізуються)
             let auto = LS('csAuto', '1') !== '0', withPos = LS('csPos', '0') === '1', last = {}, base = false, pushT = null, busy = false, conn = 0;
             const keys = () => { let k = []; try { k = settingKeys(); } catch (e) {} const skip = new Set(TS_CONTENT_KEYS.concat(withPos ? [] : POS, PERCOURT)); return k.filter(x => !skip.has(x)); };
