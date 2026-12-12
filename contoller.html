@@ -9604,7 +9604,9 @@ const h2 = tab.querySelector('h2'); if (h2) { const sw = document.createElement(
                 state.t2_net_cords = state.p2NetCords;
             }
             state.animation = { team: team, type: "net_cord", ts: Date.now() };
+            state.shotPending = { team: team, type: "net_cord", ts: Date.now() };
             window.scorePointWithoutHistorySave(team);
+            delete state.shotPending;
         }
 
         window.registerSmashWinner = function(team, kind) {
@@ -9627,7 +9629,9 @@ const h2 = tab.querySelector('h2'); if (h2) { const sw = document.createElement(
             state[cntKey] = (state[cntKey] || 0) + 1;
             if (km.t === 'smash') { state['t' + team + '_smashes'] = state[cntKey]; }
             state.animation = { team: team, type: km.t, ts: Date.now() };
+            state.shotPending = { team: team, type: km.t, ts: Date.now() };
             window.scorePointWithoutHistorySave(team);
+            delete state.shotPending;
         }
 
         // Журнал очок для аналітики матчу: [переможець, подаючий, час, код табло-ривбона, перевага, кінець(0/1 гейм/2 сет), режим(0 звичайний/1 тайбрейк/2 очковий)]
@@ -9736,6 +9740,7 @@ const h2 = tab.querySelector('h2'); if (h2) { const sw = document.createElement(
                 else if (g1 === 6 && g2 === 6) state.isTiebreak = true; 
             }
 
+            { const sp = state.shotPending; if (sp && Date.now() - sp.ts < 4000) state.animationShot = { team: sp.team, type: sp.type, ts: sp.ts }; else delete state.animationShot; }
             state.animation = { team: winTeam, type: isOver ? 'set' : 'game', ts: Date.now() };
 
             if (isOver) { 
