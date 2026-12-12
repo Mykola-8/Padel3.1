@@ -737,7 +737,12 @@
             <button class="modal-close-btn" onclick="closeModalSettings()">Закрити</button>
         </div>
         <div style="display:flex; flex-direction:column; gap:14px;">
-            
+            <div class="card">
+                <label style="display:flex; align-items:center; gap:10px; font-size:13px; font-weight:700; cursor:pointer;">
+                    <input type="checkbox" id="swipe-toggle" style="width:22px; height:22px; flex:0 0 auto;">
+                    <span style="flex:1;">👆 Свайп вліво / вправо між розділами<br><span style="font-size:10px; font-weight:400; color:#9aa;">Пульт · Налаштування · Tournament · Гравці · Профіль</span></span>
+                </label>
+            </div>
             <div class="card">
                 <div style="font-size:11px; font-weight:700; margin-bottom:4px;">Тема кольорів табла:</div>
                 <select id="board-theme-selector" onchange="updateBoardTheme(this.value)">
@@ -10427,13 +10432,16 @@ const h2 = tab.querySelector('h2'); if (h2) { const sw = document.createElement(
     <style>
         @keyframes tabSwL { from { opacity: .2; transform: translateX(46px); } to { opacity: 1; transform: none; } }
         @keyframes tabSwR { from { opacity: .2; transform: translateX(-46px); } to { opacity: 1; transform: none; } }
-        .tab-content.sw-l { animation: tabSwL .28s ease-out; } .tab-content.sw-r { animation: tabSwR .28s ease-out; }
+        .tab-content.sw-l, #settings-modal.sw-l { animation: tabSwL .28s ease-out; } .tab-content.sw-r, #settings-modal.sw-r { animation: tabSwR .28s ease-out; }
     </style>
     <script>
     // свайп вліво/вправо між розділами пульта (як на iPhone): Пульт · Tournament · Гравці · Профіль
     (function () {
-        var ORDER = [['tab-remote', 0], ['tab-tournament', 2], ['tab-players', 3], ['tab-profile', 4]];
-        var sx = 0, sy = 0, st = 0, ok = false;
+        var ORDER = [['tab-remote', 0], ['settings-modal', 1], ['tab-tournament', 2], ['tab-players', 3], ['tab-profile', 4]];
+        var sx = 0, sy = 0, st = 0, ok = false, ON = false;
+        try { ON = localStorage.getItem('padelSwipe') === '1'; } catch (e) { }   // типово вимкнено
+        var tg = document.getElementById('swipe-toggle');
+        if (tg) { tg.checked = ON; tg.addEventListener('change', function () { ON = tg.checked; try { localStorage.setItem('padelSwipe', ON ? '1' : '0'); } catch (e) { } }); }
         function blocked(el) {
             for (var e = el; e && e !== document.body; e = e.parentElement) {
                 var tg = e.tagName;
@@ -10441,23 +10449,26 @@ const h2 = tab.querySelector('h2'); if (h2) { const sw = document.createElement(
                 if (e.isContentEditable || (e.dataset && e.dataset.noswipe !== undefined)) return true;
                 var cs = getComputedStyle(e);
                 if ((cs.overflowX === 'auto' || cs.overflowX === 'scroll') && e.scrollWidth > e.clientWidth + 4) return true;
-                if (cs.position === 'fixed' && !e.classList.contains('nav-tabs') && e.id !== 'tab-tournament') { if (e.tagName !== 'BODY' && e.offsetHeight > 0 && !/^tab-/.test(e.id)) return true; }
+                if (cs.position === 'fixed' && !e.classList.contains('nav-tabs') && e.id !== 'tab-tournament' && !e.closest('#settings-modal')) { if (e.tagName !== 'BODY' && e.offsetHeight > 0 && !/^tab-/.test(e.id)) return true; }
             }
             return false;
         }
         function go(dir) {
-            var cur = -1; ORDER.forEach(function (t, i) { var el = document.getElementById(t[0]); if (el && el.classList.contains('active')) cur = i; });
+            var modal = document.getElementById('settings-modal'), mOpen = !!(modal && modal.classList.contains('open')), cur = -1;
+            if (mOpen) cur = 1; else ORDER.forEach(function (t, i) { var el = document.getElementById(t[0]); if (i !== 1 && el && el.classList.contains('active')) cur = i; });
             if (cur < 0) return; var n = cur + dir; if (n < 0 || n >= ORDER.length) return;
             var btns = document.querySelectorAll('.nav-tabs .nav-btn');
+            if (ORDER[n][0] === 'settings-modal') { try { window.openModalSettings(); } catch (e) { } if (modal) { modal.classList.remove('sw-l', 'sw-r'); void modal.offsetWidth; modal.classList.add(dir > 0 ? 'sw-l' : 'sw-r'); setTimeout(function () { modal.classList.remove('sw-l', 'sw-r'); }, 400); } return; }
+            if (mOpen) { try { window.closeModalSettings(); } catch (e) { } }
             document.querySelectorAll('.tab-content').forEach(function (el) { el.classList.remove('active', 'sw-l', 'sw-r'); });
             btns.forEach(function (b) { b.classList.remove('active'); });
             var el = document.getElementById(ORDER[n][0]); el.classList.add('active', dir > 0 ? 'sw-l' : 'sw-r'); if (btns[ORDER[n][1]]) btns[ORDER[n][1]].classList.add('active');
-            try { closeModalSettings(); } catch (e) { } try { window.scrollTo(0, 0); } catch (e) { }
+            try { window.scrollTo(0, 0); } catch (e) { }
             setTimeout(function () { el.classList.remove('sw-l', 'sw-r'); }, 400);
             try { if (navigator.vibrate) navigator.vibrate(8); } catch (e) { }
         }
         document.addEventListener('touchstart', function (e) {
-            ok = false; if (e.touches.length !== 1) return; var t = e.touches[0];
+            ok = false; if (!ON || e.touches.length !== 1) return; var t = e.touches[0];
             if (t.clientX < 24 || t.clientX > window.innerWidth - 24) return;   // краї лишаємо системному жесту «назад»
             if (blocked(e.target)) return; ok = true; sx = t.clientX; sy = t.clientY; st = Date.now();
         }, { passive: true });
