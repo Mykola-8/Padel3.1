@@ -2735,6 +2735,21 @@
         .set-past { background-color: rgba(255,255,255,0.9); color: #1a1a1a; }
         .set-current { background-color: rgba(122,122,122,0.75); color: #ffffff; }
 
+
+        /* коротка спалах-анімація в момент виграшу гейму (клітинка гейму команди, що виграла) */
+        body.gf-on .scoreboard-wrapper .score-box.gm-flash { position: relative; z-index: 3; animation: gmFlash 1.7s cubic-bezier(.2,.8,.2,1) both; }
+        @keyframes gmFlash {
+            0% { transform: scale(1); filter: brightness(1); box-shadow: 0 0 0 0 var(--accent, #ffd24a); }
+            12% { transform: scale(1.55); background-color: var(--accent, #ffd24a); color: #111; filter: brightness(1.45); box-shadow: 0 0 22px 6px var(--accent, #ffd24a); }
+            45% { transform: scale(1.18); background-color: var(--accent, #ffd24a); color: #111; filter: brightness(1.2); box-shadow: 0 0 16px 3px var(--accent, #ffd24a); }
+            100% { transform: scale(1); filter: brightness(1); box-shadow: 0 0 0 0 transparent; }
+        }
+        body.gf-on .scoreboard-wrapper .team-row.gm-sweep .team-names::after { content: ''; position: absolute; inset: 0; background: linear-gradient(100deg, transparent 30%, rgba(255,255,255,.55) 50%, transparent 70%); transform: translateX(-120%); animation: gmSweep 1.1s ease-out .05s 1 both; pointer-events: none; }
+        @keyframes gmSweep { to { transform: translateX(120%); } }
+        /* підсвічування виграних геймів (лідер у сеті) кольором теми; решта клітинок нейтральні */
+        body.gm-hi .scoreboard-wrapper .score-box.set-current:not(.gm-lead), body.gm-hi .scoreboard-wrapper .score-box.set-past:not(.gm-lead) { background-color: var(--score-set-past-bg, rgba(0,0,0,.55)); color: var(--score-set-past-text, #fff); }
+        body.gm-hi .scoreboard-wrapper .score-box.gm-lead { background-color: var(--score-set-current-bg, rgba(122,122,122,.75)); color: var(--score-set-current-text, #fff); transition: background-color .35s ease; }
+
         /* ===== КОНТЕЙНЕР ДЛЯ 3-Х ПЛАШОК ЧІТКО НАД ТАБЛОМ (БІЛИЙ ФОН, ЧОРНИЙ ТЕКСТ) ===== */
         .ribbons-top-container { 
             position: absolute; 
@@ -2829,7 +2844,7 @@
         .points-board { display: flex; flex-direction: column; align-items: stretch; width: 100px; height: 96px; }
         .points-cell { flex: 1; display: flex; align-items: center; justify-content: center; font-family: 'Montserrat', sans-serif; font-weight: 900; font-size: 26px; letter-spacing: 1px; white-space: nowrap; }
         .points-cell.team1 { background: linear-gradient(to bottom, #c69f66, #a07c42); color: #fff; border-bottom: 1px solid rgba(255,255,255,0.15); }
-        .points-cell.team2 { background: linear-gradient(to bottom, #a07c42, #7a5c28); color: #fff; }
+        .points-cell.team2 { background: linear-gradient(to bottom, #c69f66, #a07c42); color: #fff; border-bottom: 0; }
         .points-cell.ad-active { background: linear-gradient(to bottom, #fff0c0, #e8c96a); color: #3a2a00; font-size: 19px; letter-spacing: 0; }
         
         /* ПАНЕЛЬ МАТЧ ЗАВЕРШЕНО */
@@ -3437,7 +3452,7 @@
         html.theme-courtgreen .set-past { background-color: var(--score-set-past-bg); color: var(--score-set-past-text); }
         html.theme-courtgreen .set-current { background-color: var(--score-set-current-bg); color: var(--score-set-current-text); }
         html.theme-courtgreen .points-cell.team1 { background: linear-gradient(to bottom, var(--points-team1-top), var(--points-team1-bottom)); color: var(--points-text); }
-        html.theme-courtgreen .points-cell.team2 { background: linear-gradient(to bottom, var(--points-team2-top), var(--points-team2-bottom)); color: var(--points-text); }
+        html.theme-courtgreen .points-cell.team2 { background: linear-gradient(to bottom, var(--points-team1-top), var(--points-team1-bottom)); color: var(--points-text); }
         html.theme-courtgreen .points-cell.ad-active { background: linear-gradient(to bottom, var(--points-ad-top), var(--points-ad-bottom)); color: var(--points-ad-text); }
         html.theme-courtgreen .match-finished-board, html.theme-courtgreen .statistics-overlay, html.theme-courtgreen .set-result-overlay { background: var(--panel-bg); border-color: var(--panel-border); color: var(--panel-text); }
         html.theme-courtgreen .mfb-header, html.theme-courtgreen .mfb-winner, html.theme-courtgreen .sr-set-label, html.theme-courtgreen .sm-header, html.theme-courtgreen .h-set-time, html.theme-courtgreen .mfb-table td.mfb-set-win, html.theme-courtgreen .mfb-table tr.mfb-winner-row td.mfb-team-name, html.theme-courtgreen .sm-val.gold { color: var(--accent); }
@@ -3450,7 +3465,7 @@
         html.theme-graydark .set-past { background-color: var(--score-set-past-bg); color: var(--score-set-past-text); }
         html.theme-graydark .set-current { background-color: var(--score-set-current-bg); color: var(--score-set-current-text); }
         html.theme-graydark .points-cell.team1 { background: linear-gradient(to bottom, var(--points-team1-top), var(--points-team1-bottom)); color: var(--points-text); }
-        html.theme-graydark .points-cell.team2 { background: linear-gradient(to bottom, var(--points-team2-top), var(--points-team2-bottom)); color: var(--points-text); }
+        html.theme-graydark .points-cell.team2 { background: linear-gradient(to bottom, var(--points-team1-top), var(--points-team1-bottom)); color: var(--points-text); }
         html.theme-graydark .points-cell.ad-active { background: linear-gradient(to bottom, var(--points-ad-top), var(--points-ad-bottom)); color: var(--points-ad-text); }
         html.theme-graydark .match-finished-board, html.theme-graydark .statistics-overlay, html.theme-graydark .set-result-overlay { background: var(--panel-bg); border-color: var(--panel-border); color: var(--panel-text); }
         html.theme-graydark .mfb-header, html.theme-graydark .mfb-winner, html.theme-graydark .sr-set-label, html.theme-graydark .sm-header, html.theme-graydark .h-set-time, html.theme-graydark .mfb-table td.mfb-set-win, html.theme-graydark .mfb-table tr.mfb-winner-row td.mfb-team-name, html.theme-graydark .sm-val.gold { color: var(--accent); }
@@ -3463,7 +3478,7 @@
         html.theme-lightgray .set-past { background-color: var(--score-set-past-bg); color: var(--score-set-past-text); }
         html.theme-lightgray .set-current { background-color: var(--score-set-current-bg); color: var(--score-set-current-text); }
         html.theme-lightgray .points-cell.team1 { background: linear-gradient(to bottom, var(--points-team1-top), var(--points-team1-bottom)); color: var(--points-text); }
-        html.theme-lightgray .points-cell.team2 { background: linear-gradient(to bottom, var(--points-team2-top), var(--points-team2-bottom)); color: var(--points-text); }
+        html.theme-lightgray .points-cell.team2 { background: linear-gradient(to bottom, var(--points-team1-top), var(--points-team1-bottom)); color: var(--points-text); }
         html.theme-lightgray .points-cell.ad-active { background: linear-gradient(to bottom, var(--points-ad-top), var(--points-ad-bottom)); color: var(--points-ad-text); }
         html.theme-lightgray .match-finished-board, html.theme-lightgray .statistics-overlay, html.theme-lightgray .set-result-overlay { background: var(--panel-bg); border-color: var(--panel-border); color: var(--panel-text); }
         html.theme-lightgray .mfb-header, html.theme-lightgray .mfb-winner, html.theme-lightgray .sr-set-label, html.theme-lightgray .sm-header, html.theme-lightgray .h-set-time, html.theme-lightgray .mfb-table td.mfb-set-win, html.theme-lightgray .mfb-table tr.mfb-winner-row td.mfb-team-name, html.theme-lightgray .sm-val.gold { color: var(--accent); }
@@ -3476,7 +3491,7 @@
         html.theme-transparent .set-past { background-color: var(--score-set-past-bg); color: var(--score-set-past-text); border: 1px solid var(--score-border); text-shadow: 0 2px 6px rgba(0,0,0,0.9); }
         html.theme-transparent .set-current { background-color: var(--score-set-current-bg); color: var(--score-set-current-text); border: 1px solid var(--score-border); text-shadow: 0 2px 6px rgba(0,0,0,0.9); }
         html.theme-transparent .points-cell.team1 { background: linear-gradient(to bottom, var(--points-team1-top), var(--points-team1-bottom)); color: var(--points-text); border: 1px solid var(--score-border); text-shadow: 0 2px 6px rgba(0,0,0,0.9); }
-        html.theme-transparent .points-cell.team2 { background: linear-gradient(to bottom, var(--points-team2-top), var(--points-team2-bottom)); color: var(--points-text); border: 1px solid var(--score-border); text-shadow: 0 2px 6px rgba(0,0,0,0.9); }
+        html.theme-transparent .points-cell.team2 { background: linear-gradient(to bottom, var(--points-team1-top), var(--points-team1-bottom)); color: var(--points-text); border: 1px solid var(--score-border); text-shadow: 0 2px 6px rgba(0,0,0,0.9); }
         html.theme-transparent .points-cell.ad-active { background: linear-gradient(to bottom, var(--points-ad-top), var(--points-ad-bottom)); color: var(--points-ad-text); border: 1px solid var(--score-border); text-shadow: 0 2px 6px rgba(0,0,0,0.9); }
         html.theme-transparent .match-finished-board, html.theme-transparent .statistics-overlay, html.theme-transparent .set-result-overlay { background: var(--panel-bg); border-color: var(--panel-border); color: var(--panel-text); }
         html.theme-transparent .mfb-header, html.theme-transparent .mfb-winner, html.theme-transparent .sr-set-label, html.theme-transparent .sm-header, html.theme-transparent .h-set-time, html.theme-transparent .mfb-table td.mfb-set-win, html.theme-transparent .mfb-table tr.mfb-winner-row td.mfb-team-name, html.theme-transparent .sm-val.gold { color: var(--accent); }
@@ -3489,7 +3504,7 @@
         html.theme-padelblue .set-past { background-color: var(--score-set-past-bg); color: var(--score-set-past-text); }
         html.theme-padelblue .set-current { background-color: var(--score-set-current-bg); color: var(--score-set-current-text); }
         html.theme-padelblue .points-cell.team1 { background: linear-gradient(to bottom, var(--points-team1-top), var(--points-team1-bottom)); color: var(--points-text); }
-        html.theme-padelblue .points-cell.team2 { background: linear-gradient(to bottom, var(--points-team2-top), var(--points-team2-bottom)); color: var(--points-text); }
+        html.theme-padelblue .points-cell.team2 { background: linear-gradient(to bottom, var(--points-team1-top), var(--points-team1-bottom)); color: var(--points-text); }
         html.theme-padelblue .points-cell.ad-active { background: linear-gradient(to bottom, var(--points-ad-top), var(--points-ad-bottom)); color: var(--points-ad-text); }
         html.theme-padelblue .match-finished-board, html.theme-padelblue .statistics-overlay, html.theme-padelblue .set-result-overlay { background: var(--panel-bg); border-color: var(--panel-border); color: var(--panel-text); }
         html.theme-padelblue .mfb-header, html.theme-padelblue .mfb-winner, html.theme-padelblue .sr-set-label, html.theme-padelblue .sm-header, html.theme-padelblue .h-set-time, html.theme-padelblue .mfb-table td.mfb-set-win, html.theme-padelblue .mfb-table tr.mfb-winner-row td.mfb-team-name, html.theme-padelblue .sm-val.gold { color: var(--accent); }
@@ -3502,7 +3517,7 @@
         html.theme-championship .set-past { background-color: var(--score-set-past-bg); color: var(--score-set-past-text); }
         html.theme-championship .set-current { background-color: var(--score-set-current-bg); color: var(--score-set-current-text); }
         html.theme-championship .points-cell.team1 { background: linear-gradient(to bottom, var(--points-team1-top), var(--points-team1-bottom)); color: var(--points-text); }
-        html.theme-championship .points-cell.team2 { background: linear-gradient(to bottom, var(--points-team2-top), var(--points-team2-bottom)); color: var(--points-text); }
+        html.theme-championship .points-cell.team2 { background: linear-gradient(to bottom, var(--points-team1-top), var(--points-team1-bottom)); color: var(--points-text); }
         html.theme-championship .points-cell.ad-active { background: linear-gradient(to bottom, var(--points-ad-top), var(--points-ad-bottom)); color: var(--points-ad-text); }
         html.theme-championship .match-finished-board, html.theme-championship .statistics-overlay, html.theme-championship .set-result-overlay { background: var(--panel-bg); border-color: var(--panel-border); color: var(--panel-text); }
         html.theme-championship .mfb-header, html.theme-championship .mfb-winner, html.theme-championship .sr-set-label, html.theme-championship .sm-header, html.theme-championship .h-set-time, html.theme-championship .mfb-table td.mfb-set-win, html.theme-championship .mfb-table tr.mfb-winner-row td.mfb-team-name, html.theme-championship .sm-val.gold { color: var(--accent); }
@@ -3514,7 +3529,7 @@
         html.theme-blackgreen .set-past { background-color: var(--score-set-past-bg); color: var(--score-set-past-text); }
         html.theme-blackgreen .set-current { background-color: var(--score-set-current-bg); color: var(--score-set-current-text); }
         html.theme-blackgreen .points-cell.team1 { background: linear-gradient(to bottom, var(--points-team1-top), var(--points-team1-bottom)); color: var(--points-text); }
-        html.theme-blackgreen .points-cell.team2 { background: linear-gradient(to bottom, var(--points-team2-top), var(--points-team2-bottom)); color: var(--points-text); }
+        html.theme-blackgreen .points-cell.team2 { background: linear-gradient(to bottom, var(--points-team1-top), var(--points-team1-bottom)); color: var(--points-text); }
         html.theme-blackgreen .points-cell.ad-active { background: linear-gradient(to bottom, var(--points-ad-top), var(--points-ad-bottom)); color: var(--points-ad-text); }
         html.theme-blackgreen .match-finished-board, html.theme-blackgreen .statistics-overlay, html.theme-blackgreen .set-result-overlay { background: var(--panel-bg); border-color: var(--panel-border); color: var(--panel-text); }
         html.theme-blackgreen .mfb-header, html.theme-blackgreen .mfb-winner, html.theme-blackgreen .sr-set-label, html.theme-blackgreen .sm-header, html.theme-blackgreen .h-set-time, html.theme-blackgreen .mfb-table td.mfb-set-win, html.theme-blackgreen .mfb-table tr.mfb-winner-row td.mfb-team-name, html.theme-blackgreen .sm-val.gold { color: var(--accent); }
@@ -3526,7 +3541,7 @@
         html.theme-blackgold .set-past { background-color: var(--score-set-past-bg); color: var(--score-set-past-text); }
         html.theme-blackgold .set-current { background-color: var(--score-set-current-bg); color: var(--score-set-current-text); }
         html.theme-blackgold .points-cell.team1 { background: linear-gradient(to bottom, var(--points-team1-top), var(--points-team1-bottom)); color: var(--points-text); }
-        html.theme-blackgold .points-cell.team2 { background: linear-gradient(to bottom, var(--points-team2-top), var(--points-team2-bottom)); color: var(--points-text); }
+        html.theme-blackgold .points-cell.team2 { background: linear-gradient(to bottom, var(--points-team1-top), var(--points-team1-bottom)); color: var(--points-text); }
         html.theme-blackgold .points-cell.ad-active { background: linear-gradient(to bottom, var(--points-ad-top), var(--points-ad-bottom)); color: var(--points-ad-text); }
         html.theme-blackgold .match-finished-board, html.theme-blackgold .statistics-overlay, html.theme-blackgold .set-result-overlay { background: var(--panel-bg); border-color: var(--panel-border); color: var(--panel-text); }
         html.theme-blackgold .mfb-header, html.theme-blackgold .mfb-winner, html.theme-blackgold .sr-set-label, html.theme-blackgold .sm-header, html.theme-blackgold .h-set-time, html.theme-blackgold .mfb-table td.mfb-set-win, html.theme-blackgold .mfb-table tr.mfb-winner-row td.mfb-team-name, html.theme-blackgold .sm-val.gold { color: var(--accent); }
@@ -3538,7 +3553,7 @@
         html.theme-blackred .set-past { background-color: var(--score-set-past-bg); color: var(--score-set-past-text); }
         html.theme-blackred .set-current { background-color: var(--score-set-current-bg); color: var(--score-set-current-text); }
         html.theme-blackred .points-cell.team1 { background: linear-gradient(to bottom, var(--points-team1-top), var(--points-team1-bottom)); color: var(--points-text); }
-        html.theme-blackred .points-cell.team2 { background: linear-gradient(to bottom, var(--points-team2-top), var(--points-team2-bottom)); color: var(--points-text); }
+        html.theme-blackred .points-cell.team2 { background: linear-gradient(to bottom, var(--points-team1-top), var(--points-team1-bottom)); color: var(--points-text); }
         html.theme-blackred .points-cell.ad-active { background: linear-gradient(to bottom, var(--points-ad-top), var(--points-ad-bottom)); color: var(--points-ad-text); }
         html.theme-blackred .match-finished-board, html.theme-blackred .statistics-overlay, html.theme-blackred .set-result-overlay { background: var(--panel-bg); border-color: var(--panel-border); color: var(--panel-text); }
         html.theme-blackred .mfb-header, html.theme-blackred .mfb-winner, html.theme-blackred .sr-set-label, html.theme-blackred .sm-header, html.theme-blackred .h-set-time, html.theme-blackred .mfb-table td.mfb-set-win, html.theme-blackred .mfb-table tr.mfb-winner-row td.mfb-team-name, html.theme-blackred .sm-val.gold { color: var(--accent); }
@@ -3550,7 +3565,7 @@
         html.theme-blackorange .set-past { background-color: var(--score-set-past-bg); color: var(--score-set-past-text); }
         html.theme-blackorange .set-current { background-color: var(--score-set-current-bg); color: var(--score-set-current-text); }
         html.theme-blackorange .points-cell.team1 { background: linear-gradient(to bottom, var(--points-team1-top), var(--points-team1-bottom)); color: var(--points-text); }
-        html.theme-blackorange .points-cell.team2 { background: linear-gradient(to bottom, var(--points-team2-top), var(--points-team2-bottom)); color: var(--points-text); }
+        html.theme-blackorange .points-cell.team2 { background: linear-gradient(to bottom, var(--points-team1-top), var(--points-team1-bottom)); color: var(--points-text); }
         html.theme-blackorange .points-cell.ad-active { background: linear-gradient(to bottom, var(--points-ad-top), var(--points-ad-bottom)); color: var(--points-ad-text); }
         html.theme-blackorange .match-finished-board, html.theme-blackorange .statistics-overlay, html.theme-blackorange .set-result-overlay { background: var(--panel-bg); border-color: var(--panel-border); color: var(--panel-text); }
         html.theme-blackorange .mfb-header, html.theme-blackorange .mfb-winner, html.theme-blackorange .sr-set-label, html.theme-blackorange .sm-header, html.theme-blackorange .h-set-time, html.theme-blackorange .mfb-table td.mfb-set-win, html.theme-blackorange .mfb-table tr.mfb-winner-row td.mfb-team-name, html.theme-blackorange .sm-val.gold { color: var(--accent); }
@@ -3562,7 +3577,7 @@
         html.theme-nightblue .set-past { background-color: var(--score-set-past-bg); color: var(--score-set-past-text); }
         html.theme-nightblue .set-current { background-color: var(--score-set-current-bg); color: var(--score-set-current-text); }
         html.theme-nightblue .points-cell.team1 { background: linear-gradient(to bottom, var(--points-team1-top), var(--points-team1-bottom)); color: var(--points-text); }
-        html.theme-nightblue .points-cell.team2 { background: linear-gradient(to bottom, var(--points-team2-top), var(--points-team2-bottom)); color: var(--points-text); }
+        html.theme-nightblue .points-cell.team2 { background: linear-gradient(to bottom, var(--points-team1-top), var(--points-team1-bottom)); color: var(--points-text); }
         html.theme-nightblue .points-cell.ad-active { background: linear-gradient(to bottom, var(--points-ad-top), var(--points-ad-bottom)); color: var(--points-ad-text); }
         html.theme-nightblue .match-finished-board, html.theme-nightblue .statistics-overlay, html.theme-nightblue .set-result-overlay { background: var(--panel-bg); border-color: var(--panel-border); color: var(--panel-text); }
         html.theme-nightblue .mfb-header, html.theme-nightblue .mfb-winner, html.theme-nightblue .sr-set-label, html.theme-nightblue .sm-header, html.theme-nightblue .h-set-time, html.theme-nightblue .mfb-table td.mfb-set-win, html.theme-nightblue .mfb-table tr.mfb-winner-row td.mfb-team-name, html.theme-nightblue .sm-val.gold { color: var(--accent); }
@@ -3574,7 +3589,7 @@
         html.theme-neonpurple .set-past { background-color: var(--score-set-past-bg); color: var(--score-set-past-text); }
         html.theme-neonpurple .set-current { background-color: var(--score-set-current-bg); color: var(--score-set-current-text); }
         html.theme-neonpurple .points-cell.team1 { background: linear-gradient(to bottom, var(--points-team1-top), var(--points-team1-bottom)); color: var(--points-text); }
-        html.theme-neonpurple .points-cell.team2 { background: linear-gradient(to bottom, var(--points-team2-top), var(--points-team2-bottom)); color: var(--points-text); }
+        html.theme-neonpurple .points-cell.team2 { background: linear-gradient(to bottom, var(--points-team1-top), var(--points-team1-bottom)); color: var(--points-text); }
         html.theme-neonpurple .points-cell.ad-active { background: linear-gradient(to bottom, var(--points-ad-top), var(--points-ad-bottom)); color: var(--points-ad-text); }
         html.theme-neonpurple .match-finished-board, html.theme-neonpurple .statistics-overlay, html.theme-neonpurple .set-result-overlay { background: var(--panel-bg); border-color: var(--panel-border); color: var(--panel-text); }
         html.theme-neonpurple .mfb-header, html.theme-neonpurple .mfb-winner, html.theme-neonpurple .sr-set-label, html.theme-neonpurple .sm-header, html.theme-neonpurple .h-set-time, html.theme-neonpurple .mfb-table td.mfb-set-win, html.theme-neonpurple .mfb-table tr.mfb-winner-row td.mfb-team-name, html.theme-neonpurple .sm-val.gold { color: var(--accent); }
@@ -3586,7 +3601,7 @@
         html.theme-emerald .set-past { background-color: var(--score-set-past-bg); color: var(--score-set-past-text); }
         html.theme-emerald .set-current { background-color: var(--score-set-current-bg); color: var(--score-set-current-text); }
         html.theme-emerald .points-cell.team1 { background: linear-gradient(to bottom, var(--points-team1-top), var(--points-team1-bottom)); color: var(--points-text); }
-        html.theme-emerald .points-cell.team2 { background: linear-gradient(to bottom, var(--points-team2-top), var(--points-team2-bottom)); color: var(--points-text); }
+        html.theme-emerald .points-cell.team2 { background: linear-gradient(to bottom, var(--points-team1-top), var(--points-team1-bottom)); color: var(--points-text); }
         html.theme-emerald .points-cell.ad-active { background: linear-gradient(to bottom, var(--points-ad-top), var(--points-ad-bottom)); color: var(--points-ad-text); }
         html.theme-emerald .match-finished-board, html.theme-emerald .statistics-overlay, html.theme-emerald .set-result-overlay { background: var(--panel-bg); border-color: var(--panel-border); color: var(--panel-text); }
         html.theme-emerald .mfb-header, html.theme-emerald .mfb-winner, html.theme-emerald .sr-set-label, html.theme-emerald .sm-header, html.theme-emerald .h-set-time, html.theme-emerald .mfb-table td.mfb-set-win, html.theme-emerald .mfb-table tr.mfb-winner-row td.mfb-team-name, html.theme-emerald .sm-val.gold { color: var(--accent); }
@@ -3598,7 +3613,7 @@
         html.theme-cleanwhite .set-past { background-color: var(--score-set-past-bg); color: var(--score-set-past-text); }
         html.theme-cleanwhite .set-current { background-color: var(--score-set-current-bg); color: var(--score-set-current-text); }
         html.theme-cleanwhite .points-cell.team1 { background: linear-gradient(to bottom, var(--points-team1-top), var(--points-team1-bottom)); color: var(--points-text); }
-        html.theme-cleanwhite .points-cell.team2 { background: linear-gradient(to bottom, var(--points-team2-top), var(--points-team2-bottom)); color: var(--points-text); }
+        html.theme-cleanwhite .points-cell.team2 { background: linear-gradient(to bottom, var(--points-team1-top), var(--points-team1-bottom)); color: var(--points-text); }
         html.theme-cleanwhite .points-cell.ad-active { background: linear-gradient(to bottom, var(--points-ad-top), var(--points-ad-bottom)); color: var(--points-ad-text); }
         html.theme-cleanwhite .match-finished-board, html.theme-cleanwhite .statistics-overlay, html.theme-cleanwhite .set-result-overlay { background: var(--panel-bg); border-color: var(--panel-border); color: var(--panel-text); }
         html.theme-cleanwhite .mfb-header, html.theme-cleanwhite .mfb-winner, html.theme-cleanwhite .sr-set-label, html.theme-cleanwhite .sm-header, html.theme-cleanwhite .h-set-time, html.theme-cleanwhite .mfb-table td.mfb-set-win, html.theme-cleanwhite .mfb-table tr.mfb-winner-row td.mfb-team-name, html.theme-cleanwhite .sm-val.gold { color: var(--accent); }
@@ -3611,7 +3626,7 @@
         html.theme-mono .set-past { background-color: var(--score-set-past-bg); color: var(--score-set-past-text); }
         html.theme-mono .set-current { background-color: var(--score-set-current-bg); color: var(--score-set-current-text); }
         html.theme-mono .points-cell.team1 { background: linear-gradient(to bottom, var(--points-team1-top), var(--points-team1-bottom)); color: var(--points-text); }
-        html.theme-mono .points-cell.team2 { background: linear-gradient(to bottom, var(--points-team2-top), var(--points-team2-bottom)); color: var(--points-text); }
+        html.theme-mono .points-cell.team2 { background: linear-gradient(to bottom, var(--points-team1-top), var(--points-team1-bottom)); color: var(--points-text); }
         html.theme-mono .points-cell.ad-active { background: linear-gradient(to bottom, var(--points-ad-top), var(--points-ad-bottom)); color: var(--points-ad-text); }
         html.theme-mono .match-finished-board, html.theme-mono .statistics-overlay, html.theme-mono .set-result-overlay { background: var(--panel-bg); border-color: var(--panel-border); color: var(--panel-text); }
         html.theme-mono .mfb-header, html.theme-mono .mfb-winner, html.theme-mono .sr-set-label, html.theme-mono .sm-header, html.theme-mono .h-set-time, html.theme-mono .mfb-table td.mfb-set-win, html.theme-mono .mfb-table tr.mfb-winner-row td.mfb-team-name, html.theme-mono .sm-val.gold { color: var(--accent); }
@@ -3624,7 +3639,7 @@
         html.theme-stonesand .set-past { background-color: var(--score-set-past-bg); color: var(--score-set-past-text); }
         html.theme-stonesand .set-current { background-color: var(--score-set-current-bg); color: var(--score-set-current-text); }
         html.theme-stonesand .points-cell.team1 { background: linear-gradient(to bottom, var(--points-team1-top), var(--points-team1-bottom)); color: var(--points-text); }
-        html.theme-stonesand .points-cell.team2 { background: linear-gradient(to bottom, var(--points-team2-top), var(--points-team2-bottom)); color: var(--points-text); }
+        html.theme-stonesand .points-cell.team2 { background: linear-gradient(to bottom, var(--points-team1-top), var(--points-team1-bottom)); color: var(--points-text); }
         html.theme-stonesand .points-cell.ad-active { background: linear-gradient(to bottom, var(--points-ad-top), var(--points-ad-bottom)); color: var(--points-ad-text); }
         html.theme-stonesand .match-finished-board, html.theme-stonesand .statistics-overlay, html.theme-stonesand .set-result-overlay { background: var(--panel-bg); border-color: var(--panel-border); color: var(--panel-text); }
         html.theme-stonesand .mfb-header, html.theme-stonesand .mfb-winner, html.theme-stonesand .sr-set-label, html.theme-stonesand .sm-header, html.theme-stonesand .h-set-time, html.theme-stonesand .mfb-table td.mfb-set-win, html.theme-stonesand .mfb-table tr.mfb-winner-row td.mfb-team-name, html.theme-stonesand .sm-val.gold { color: var(--accent); }
@@ -3653,7 +3668,7 @@
         html.theme-skewlime .points-board { gap: 4px; }
         html.theme-skewlime .points-cell { margin-left: 6px; clip-path: polygon(var(--sk) 0, 100% 0, calc(100% - var(--sk)) 100%, 0 100%); border: none !important; }
         html.theme-skewlime .points-cell.team1 { background: linear-gradient(to bottom, var(--points-team1-top), var(--points-team1-bottom)); color: var(--points-text); }
-        html.theme-skewlime .points-cell.team2 { background: linear-gradient(to bottom, var(--points-team2-top), var(--points-team2-bottom)); color: var(--points-text); }
+        html.theme-skewlime .points-cell.team2 { background: linear-gradient(to bottom, var(--points-team1-top), var(--points-team1-bottom)); color: var(--points-text); }
         html.theme-skewlime .points-cell.ad-active { background: linear-gradient(to bottom, var(--points-ad-top), var(--points-ad-bottom)); color: var(--points-ad-text); }
         html.theme-skewlime .match-finished-board, html.theme-skewlime .statistics-overlay, html.theme-skewlime .set-result-overlay { background: var(--panel-bg); border-color: var(--panel-border); color: var(--panel-text); }
         html.theme-skewlime .mfb-header, html.theme-skewlime .mfb-winner, html.theme-skewlime .sr-set-label, html.theme-skewlime .sm-header, html.theme-skewlime .h-set-time, html.theme-skewlime .mfb-table td.mfb-set-win, html.theme-skewlime .mfb-table tr.mfb-winner-row td.mfb-team-name, html.theme-skewlime .sm-val.gold { color: var(--accent); }
@@ -9123,8 +9138,12 @@
                         }
                     }
 
-                    box1.style.display = 'flex'; box1.className = s < activeSet ? 'score-box set-past' : 'score-box set-current';
-                    box2.style.display = 'flex'; box2.className = s < activeSet ? 'score-box set-past' : 'score-box set-current';
+                    { const GP = window.__gmPrev = window.__gmPrev || {}, now = Date.now(), FU = window.__gmFl = window.__gmFl || {}; const k1 = s + 'a', k2 = s + 'b';
+                      if (GP[k1] !== undefined && g1 > GP[k1]) FU[k1] = now + 1800; if (GP[k2] !== undefined && g2 > GP[k2]) FU[k2] = now + 1800; GP[k1] = g1; GP[k2] = g2;
+                      box1.style.display = 'flex'; box1.className = (s < activeSet ? 'score-box set-past' : 'score-box set-current') + (g1 > g2 ? ' gm-lead' : '') + ((FU[k1] || 0) > now ? ' gm-flash' : '');
+                      box2.style.display = 'flex'; box2.className = (s < activeSet ? 'score-box set-past' : 'score-box set-current') + (g2 > g1 ? ' gm-lead' : '') + ((FU[k2] || 0) > now ? ' gm-flash' : '');
+                      const r1 = document.getElementById('row-team-1'), r2 = document.getElementById('row-team-2'); if (s === activeSet) { if (r1) r1.classList.toggle('gm-sweep', (FU[k1] || 0) > now); if (r2) r2.classList.toggle('gm-sweep', (FU[k2] || 0) > now); }
+                      document.body.classList.toggle('gm-hi', state.sbWinHi === true); document.body.classList.toggle('gf-on', state.sbGameFlash !== false); }
                     
                     if (state[`stb_s${s}`] || isCurSuperTB) { tbVal1 = undefined; tbVal2 = undefined; }
                     box1.innerHTML = (tbVal1 !== undefined && tbVal1 !== null && tbVal1 !== "") ? `${g1}<sup>${tbVal1}</sup>` : `${g1}`;
