@@ -7278,6 +7278,33 @@
         })();
 
 
+
+        // ===== СВОЇ КОЛЬОРИ ТАБЛА ПОВЕРХ ТЕМИ (padel/themeColors/<тема>) — зберігаються назавжди для кожної теми =====
+        (function () {
+            const R = document.documentElement; let sig = '';
+            const hx = c => { let h = String(c || '').replace('#', ''); if (h.length === 3) h = h.split('').map(x => x + x).join(''); return /^[0-9a-f]{6}$/i.test(h) ? parseInt(h, 16) : null; };
+            const rgba = (n, a) => 'rgba(' + ((n >> 16) & 255) + ',' + ((n >> 8) & 255) + ',' + (n & 255) + ',' + a + ')';
+            const shade = (n, k) => { const f = v => Math.max(0, Math.min(255, Math.round(v * (1 + k)))); return (f((n >> 16) & 255) << 16) | (f((n >> 8) & 255) << 8) | f(n & 255); };
+            const hex = n => '#' + ('000000' + n.toString(16)).slice(-6);
+            const ALL = ['--team-bg-top', '--team-bg-bottom', '--team-text', '--score-set-past-bg', '--score-set-past-text', '--score-set-current-bg', '--score-set-current-text', '--points-team1-top', '--points-team1-bottom', '--points-team2-top', '--points-team2-bottom', '--points-text', '--points-ad-top', '--points-ad-bottom', '--points-ad-text'];
+            window.__tcApply = function (id) {
+                if (id !== undefined) window.__tcCur = id; const d = ((window.__tcData || {})[window.__tcCur]) || {}, s = (window.__tcCur || '') + JSON.stringify(d); if (s === sig) return; sig = s;
+                ALL.forEach(p => R.style.removeProperty(p)); const set = (p, v) => { if (v) R.style.setProperty(p, v); };
+                const n = k => hx(d[k]);
+                if (n('teamBg') !== null) { const op = (d.teamBgOp === undefined ? 90 : +d.teamBgOp) / 100; set('--team-bg-top', rgba(n('teamBg'), op)); set('--team-bg-bottom', rgba(shade(n('teamBg'), -0.22), op)); }
+                if (n('setPastBg') !== null) set('--score-set-past-bg', hex(n('setPastBg')));
+                if (n('setCurBg') !== null) set('--score-set-current-bg', hex(n('setCurBg')));
+                if (n('ptsBg') !== null) { const t = hex(n('ptsBg')), b = hex(shade(n('ptsBg'), -0.22)); ['1', '2'].forEach(k => { set('--points-team' + k + '-top', t); set('--points-team' + k + '-bottom', b); }); }
+                if (n('adBg') !== null) { set('--points-ad-top', hex(n('adBg'))); set('--points-ad-bottom', hex(shade(n('adBg'), -0.18))); }
+                if (n('txtTeam') !== null) set('--team-text', hex(n('txtTeam')));
+                if (n('txtSetPast') !== null) set('--score-set-past-text', hex(n('txtSetPast')));
+                if (n('txtSetCur') !== null) set('--score-set-current-text', hex(n('txtSetCur')));
+                if (n('txtPts') !== null) set('--points-text', hex(n('txtPts')));
+                if (n('txtAd') !== null) set('--points-ad-text', hex(n('txtAd')));
+            };
+            onValue(ref(db, 'padel/themeColors'), s => { window.__tcData = s.val() || {}; try { window.__tcApply(); } catch (e) { } }, () => { });
+        })();
+
         // ===== ТАБЛО «ПЕРЕМОЖЦІ ЗБІРНОЇ» (padel/sqwin): імена або картки учасників збірної, поява по черзі =====
         const SWN = (function () {
             const wrap = document.getElementById('sw-wrap'), board = document.getElementById('sw-board'); if (!wrap || !board) return {};
@@ -8744,7 +8771,17 @@
         })();
 
         function __courtOnValue(cb) {
-            const wrap = snap => ({ val: () => { const m = __mergeSp(snap.val()); window.__schState = m; return window.__pvApply(SCH.gate(m)); } });
+            let __shLast = null, __shHeld = null, __shUntil = 0, __shSeen = 0;
+            const wrap = snap => ({ val: () => {
+                const m = __mergeSp(snap.val()); window.__schState = m; const out = window.__pvApply(SCH.gate(m)); if (!out || typeof out !== 'object') return out;
+                // вирішальний бал: спочатку назва удару (SMASH, Por Tres…), і лише потім змінюємо рахунок гейму
+                const sh = out.animationShot, now = Date.now(), ty = out.animation && out.animation.type;
+                if (__shHeld && now < __shUntil && sh && sh.ts === __shSeen) return __shHeld;
+                if (sh && __shLast && sh.ts !== __shSeen && (ty === 'game' || ty === 'set') && now - sh.ts < 6000 && !out.isMatchFinished) {
+                    const lab = out.showActionLabels !== false || out.showBoardPlate !== false || out.showBoardFlash === true, ball = out.showBallAnimations === true, D = lab ? 1900 : ball ? 1200 : 0;
+                    if (D > 0) { __shSeen = sh.ts; __shUntil = now + D; __shHeld = Object.assign({}, __shLast, { animation: { team: sh.team, type: sh.type, ts: sh.ts } }); setTimeout(() => { try { window.__rerender(); } catch (e) { } }, D + 30); return __shHeld; }
+                }
+                __shLast = out; __shHeld = null; return out; } });
             window.__rerender = () => { if (__lastSnap) cb(wrap(__lastSnap)); };
             onValue(ref(db, databasePath), (snap) => { __lastSnap = snap; cb(wrap(snap)); });
             onValue(ref(db, 'padel/sponsors'), (snap) => { __globalSp = snap.val(); if (__lastSnap) cb(wrap(__lastSnap)); });
@@ -8887,7 +8924,7 @@
                 document.documentElement.classList.toggle('theme-mono', (tvThemeOv(state) || state.boardTheme || 'graydark') === 'mono');
                 document.documentElement.classList.toggle('theme-stonesand', (tvThemeOv(state) || state.boardTheme || 'graydark') === 'stonesand');
                 document.documentElement.classList.toggle('theme-skewlime', (tvThemeOv(state) || state.boardTheme || 'graydark') === 'skewlime');
-                { const cur = tvThemeOv(state) || state.boardTheme || 'graydark'; ['blackgreen', 'blackgold', 'blackred', 'blackorange', 'nightblue', 'neonpurple', 'emerald', 'cleanwhite'].forEach(t => document.documentElement.classList.toggle('theme-' + t, cur === t)); }
+                { const cur = tvThemeOv(state) || state.boardTheme || 'graydark'; ['blackgreen', 'blackgold', 'blackred', 'blackorange', 'nightblue', 'neonpurple', 'emerald', 'cleanwhite'].forEach(t => document.documentElement.classList.toggle('theme-' + t, cur === t)); try { window.__tcApply(cur); } catch (e) { } }
                 isMatchFinishedCurrently = !!state.isMatchFinished;
 
                 // Відлік часу починається з першого очка або з натискання «зміна подаючого» (а не просто з відкриття оверлея)
