@@ -737,7 +737,7 @@
             <button class="modal-close-btn" onclick="closeModalSettings()">Закрити</button>
         </div>
         <div style="display:flex; flex-direction:column; gap:14px;">
-            <div class="card">
+            <div class="card" id="swipe-card">
                 <label style="display:flex; align-items:center; gap:10px; font-size:13px; font-weight:700; cursor:pointer;">
                     <input type="checkbox" id="swipe-toggle" style="width:22px; height:22px; flex:0 0 auto;">
                     <span style="flex:1;">👆 Свайп вліво / вправо між розділами<br><span style="font-size:10px; font-weight:400; color:#9aa;">Пульт · Налаштування · Tournament · Гравці · Профіль</span></span>
@@ -3690,7 +3690,7 @@ function __clearTournamentName() {
             const modal = document.getElementById('settings-modal'); if (!modal) return;
             const inner = Array.from(modal.children).find(el => !el.classList.contains('modal-header')); if (!inner) return;
             { const sp = document.getElementById('admin-tournament-panel'); if (sp && !isAdmin) sp.remove(); }
-            const cards = Array.from(inner.children).filter(el => el.classList && el.classList.contains('card'));
+            const cards = Array.from(inner.children).filter(el => el.classList && el.classList.contains('card') && el.id !== 'swipe-card');
             const titles = ['🎨 Тема кольорів табла', '👥 Назви команд', '🎯 Режими гри (Американо / Мексикано / Pro-Set)', '⚖️ Розіграш при 40:40', '📊 Статистика (ручна) в OBS', '🔳 QR-код', '🏷️ Лого спонсора (зліва від табло)', '📋 Інформаційна панель під табло', '🖼️ Логотипи спонсорів (карусель)', '📰 Бігучий рядок', '📢 Рекламний рядок', '📐 Масштаб і позиція табла', '📺 Повноекранна медіа-заставка', '📺 ТВ-табло (tv=1)', '💾 Збереження налаштувань'];
             let saved = {}; try { saved = JSON.parse(localStorage.getItem('smcolState') || '{}') || {}; } catch (e) {}
             const heads = [];
@@ -3707,8 +3707,9 @@ function __clearTournamentName() {
             tools.innerHTML = '<button type="button" data-a="open">▾ Розгорнути всі</button><button type="button" data-a="close">▴ Згорнути всі</button>';
             tools.onclick = (e) => { const a = e.target.getAttribute && e.target.getAttribute('data-a'); if (!a) return; cards.forEach((_, i) => apply(i, a === 'open')); persist(); };
             inner.insertBefore(tools, inner.firstChild);
+            { const sw = document.getElementById('swipe-card'), toEnd = () => { if (sw && inner.lastElementChild !== sw) inner.appendChild(sw); }; toEnd(); [1500, 4000, 9000].forEach(t => setTimeout(toEnd, t)); }   // «Свайп» — внизу, в самому кінці
             // «Назви команд», «Режими гри», «Розіграш при 40:40» — нагору списку
-            { let anchor = tools; [1, 2, 3].forEach(k => { if (!heads[k] || !cards[k]) return; anchor.after(heads[k]); heads[k].after(cards[k]); anchor = cards[k]; }); }
+            { const top = () => { let anchor = tools; [0, 1, 2, 3].forEach(k => { if (!heads[k] || !cards[k]) return; if (anchor.nextElementSibling !== heads[k] || heads[k].nextElementSibling !== cards[k]) { anchor.after(heads[k]); heads[k].after(cards[k]); } anchor = cards[k]; }); }; top(); [1200, 3000, 6000, 10000].forEach(t => setTimeout(top, t)); }
         })();
 
 
