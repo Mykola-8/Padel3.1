@@ -253,6 +253,12 @@
             <span style="white-space:nowrap;">⏱ <b id="sbseq-v">100</b>%</span><input type="range" id="sbseq-spd" min="50" max="250" step="10" value="100" style="width:80px;" oninput="setSbSeqSpd(this.value)">
         </div>
 
+        <div id="sbx-row" style="display:flex; gap:8px; align-items:center; flex-wrap:wrap; font-size:10px;">
+            <label style="white-space:nowrap; display:flex; align-items:center; gap:3px;" title="Білий напис ADVANTAGE / DEUCE / STAR POINT під рахунком"><input type="checkbox" id="sbadv-chk" onchange="setSbX('showAdvCallout', this.checked)">💬 Напис під рахунком</label>
+            <label style="white-space:nowrap; display:flex; align-items:center; gap:3px;" title="Класичний режим: на 40:40 показувати D1/D1, D5/D5…"><input type="checkbox" id="sbdn-chk" onchange="setSbX('classicDNum', this.checked)">D№ у класиці</label>
+            <span style="white-space:nowrap;" title="Прозорість плашки внизу зліва">◧ <b id="sbcs-v">100</b>%</span><input type="range" id="sbcs-op" min="20" max="100" step="5" value="100" style="width:90px;" oninput="setSbCsOp(this.value)">
+        </div>
+
         <!-- ===== БЛОКИ ADMIN ===== -->
         <div class="card" id="admin-camera-panel" style="display:none; border: 2px solid #7c3aed; background: #1a1525; flex-direction:column; gap:10px;">
             <div style="font-size:12px; font-weight:800; color:#a78bfa; text-transform:uppercase;">👑 ADMIN — Камери Prisma Live (ноутбук)</div>
@@ -1542,6 +1548,18 @@
         window.setSbGf = function(v) { state.sbGameFlash = !!v; set(matchRef, state); };
         window.setSbWin = function(v) { state.sbWinHi = !!v; set(matchRef, state); };
         window.setSbSeq = function(v) { state.sbSeq = v; set(matchRef, state); };
+        window.__ptsText = function(a, b) {
+            const st = state.deuceStyle || 'classic', n = state.deuceCounter || 0;
+            const golden = st === 'one-golden' || st === 'golden-2' || st === 'double';
+            const gd = st === 'one-golden' || (st === 'golden-2' && n >= 1) || (st === 'double' && n >= 2);
+            const mx = st === 'double' ? 2 : (st === 'golden-2' ? 1 : 0), rd = n + 1;
+            const ad = 'AD' + ((mx > 0 && rd <= mx) ? rd : '');
+            const sq = i => (pointSequence[i] !== undefined ? pointSequence[i] : (Number.isFinite(+i) ? +i : 0));
+            if (a === 3 && b === 3 && (golden || state.classicDNum !== false)) { const t = gd ? 'SP' : 'D' + rd; return [t, t, gd]; }
+            return [a === 4 ? ad : (b === 4 ? '-' : sq(a)), b === 4 ? ad : (a === 4 ? '-' : sq(b)), false];
+        };
+        window.setSbX = function(key, v) { state[key] = !!v; set(matchRef, state); };
+        window.setSbCsOp = function(v) { state.cornerSlideOp = parseInt(v) || 100; const e = document.getElementById('sbcs-v'); if (e) e.textContent = state.cornerSlideOp; clearTimeout(window.__sbcT); window.__sbcT = setTimeout(() => set(matchRef, state), 250); };
         window.setSbSeqSpd = function(v) { state.sbSeqSpd = parseInt(v) || 100; const e = document.getElementById('sbseq-v'); if (e) e.textContent = state.sbSeqSpd; clearTimeout(window.__sbsT); window.__sbsT = setTimeout(() => set(matchRef, state), 250); };
         window.toggleBoardFlash = function(checked) {
             state.showBoardFlash = checked;
@@ -3047,7 +3065,7 @@ function __clearTournamentName() {
             'qrCodeUrl', 'qrCodeDescription', 'qrLinks', 'qrScale', 'qrOffsetX', 'qrOffsetY',
             'adBarSlides', 'adBarEnabled', 'adBarTextColor', 'adBarRemoveBg', 'adBarOffsetY', 'adBarHeight', 'adBarGap', 'adBarBgColor', 'adBarBgAlpha', 'adBarAnimation', 'adBarAnimateBg', 'adBarDuration',
             'tickerEnabled', 'tickerTextColor', 'tickerSpeed', 'tickerOffsetY', 'tickerHeight', 'tickerFontScale', 'tickerDirection', 'tickerContentHTML', 'tickerBgColor', 'tickerBgAlpha',
-            'serverIconType', 'serverIconColor', 'showServerIndicator', 'showBoardPlate', 'showBoardFlash', 'showBallAnimations', 'showActionLabels', 'sbSeq', 'sbSeqSpd', 'sbWinHi', 'sbGameFlash',
+            'serverIconType', 'serverIconColor', 'showServerIndicator', 'showBoardPlate', 'showBoardFlash', 'showBallAnimations', 'showActionLabels', 'sbSeq', 'sbSeqSpd', 'sbWinHi', 'sbGameFlash', 'showAdvCallout', 'classicDNum', 'cornerSlideOp',
             'americanoLimit', 'americanoTotal', 'mexicanoLimit', 'proSetLimit', 'superTiebreakLimit', 'tickerWidth', 'adBarWidth'];
         function tsMsg(t, ok) { const el = document.getElementById('ts-status'); if (el) { el.innerText = t; el.style.color = ok === false ? '#f87171' : '#86efac'; } }
         const TS_EXTRA = [['crew', 'padel/crew', 'crewCfg'], ['spcard', 'padel/spcard', 'spcardCfg'], ['credits', 'padel/credits', 'creditsCfg'], ['rules', 'padel/rules', 'rulesCfg'], ['tname', 'padel/tname', 'tnCfg'], ['balls', 'padel/balls', 'ballsCfg'], ['dropball', 'padel/dropball', 'dbCfg'], ['arcards', 'padel/arcards', 'arCfg'], ['ytsub', 'padel/ytsub', 'ysCfg'], ['squad', 'padel/squad', 'sqCfg'], ['squad2', 'padel/squad2', 'sq2Cfg'], ['sqwin', 'padel/sqwin', null], ['rkm', 'padel/rkmove', 'rkmCfg'], ['sc', 'padel/scoretable', 'scCfg'], ['mt', 'padel/nextmatches', 'mtCfg'], ['mb', 'padel/miniboard', 'mbCfg'], ['stinger', 'padel/stinger', 'stCfg'], ['cb', 'padel/cornerBanner', 'cbCfg'], ['prate', 'padel/prate', null], ['winners', 'padel/winners', null], ['seq', 'padel/seq', null], ['tournTheme', 'padel/tournTheme', 'tournTheme'], ['autoSched', 'padel/autoSched', 'autoSchedCfg'], ['breakCfg', 'padel/breakCfg', 'brkCfg'], ['tv', 'padel/tv', 'tvCfg'], ['mascots', 'padel/mascots', null]];
@@ -9358,6 +9376,7 @@ const h2 = tab.querySelector('h2'); if (h2) { const sw = document.createElement(
 
             const boardFlashCheckbox = document.getElementById('board-flash-checkbox');
             if (boardFlashCheckbox) boardFlashCheckbox.checked = state.showBoardFlash === true;
+            { const a = document.getElementById('sbadv-chk'), d = document.getElementById('sbdn-chk'), r = document.getElementById('sbcs-op'); if (a) a.checked = state.showAdvCallout !== false; if (d) d.checked = state.classicDNum !== false; if (r && document.activeElement !== r) { r.value = state.cornerSlideOp || 100; document.getElementById('sbcs-v').textContent = state.cornerSlideOp || 100; } }
             { const wc = document.getElementById('sbwin-chk'); if (wc) wc.checked = state.sbWinHi === true; const gf = document.getElementById('sbgf-chk'); if (gf) gf.checked = state.sbGameFlash !== false; const s1 = document.getElementById('sbseq-sel'), s2 = document.getElementById('sbseq-spd'); if (s1 && document.activeElement !== s1) s1.value = state.sbSeq || 'pro'; if (s2 && document.activeElement !== s2) { s2.value = state.sbSeqSpd || 100; document.getElementById('sbseq-v').textContent = state.sbSeqSpd || 100; } }
 
             const actionLabelCheckbox = document.getElementById('action-label-checkbox');
@@ -9542,8 +9561,10 @@ const h2 = tab.querySelector('h2'); if (h2) { const sw = document.createElement(
                 document.getElementById('view-p1-pts').innerText = state.p1Index; document.getElementById('view-p2-pts').innerText = state.p2Index;
             } else {
                 const __ps = i => (pointSequence[i] !== undefined ? pointSequence[i] : (Number.isFinite(+i) ? +i : 0));
-                document.getElementById('view-p1-pts').innerText = state.p1Index === 4 ? "AD" : (state.p2Index === 4 ? "" : __ps(state.p1Index));
-                document.getElementById('view-p2-pts').innerText = state.p2Index === 4 ? "AD" : (state.p1Index === 4 ? "" : __ps(state.p2Index));
+                const __h = __ptsText(state.p1Index, state.p2Index);
+                const v1 = document.getElementById('view-p1-pts'), v2 = document.getElementById('view-p2-pts');
+                v1.innerText = __h[0]; v2.innerText = __h[1];
+                [v1, v2].forEach(e => { e.style.color = __h[2] ? '#ffd400' : ''; e.style.fontWeight = __h[2] ? '900' : ''; });
             }
 
             document.getElementById('pr-name1').innerText = state.p1name || "Команда A"; document.getElementById('pr-name2').innerText = state.p2name || "Команда B";
@@ -9578,11 +9599,9 @@ const h2 = tab.querySelector('h2'); if (h2) { const sw = document.createElement(
                 if (state.isAmericano || state.isMexicano || state.isTiebreak || state.isSuperTiebreak) {
                     ptsEl1.innerText = pP1; ptsEl2.innerText = pP2;
                 } else {
-                    const pAdRound = (state.deuceCounter || 0) + 1;
-                    const pAdMax = state.deuceStyle === 'double' ? 2 : (state.deuceStyle === 'golden-2' ? 1 : 0);
-                    const pAdText = "AD" + ((pAdMax > 0 && pAdRound <= pAdMax) ? pAdRound : "");
-                    ptsEl1.innerText = (pP1 === 4) ? pAdText : ((pP2 === 4) ? "" : pointSequence[pP1]);
-                    ptsEl2.innerText = (pP2 === 4) ? pAdText : ((pP1 === 4) ? "" : pointSequence[pP2]);
+                    const __h2 = __ptsText(pP1, pP2);
+                    ptsEl1.innerText = __h2[0]; ptsEl2.innerText = __h2[1];
+                    [ptsEl1, ptsEl2].forEach(e => { e.style.color = __h2[2] ? '#ffd400' : ''; });
                 }
             }
 
