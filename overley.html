@@ -598,6 +598,8 @@
             transition: opacity 0.3s ease, transform 0.3s ease, visibility 0.3s;
             z-index: 400;
         }
+        body.adv-off .advantage-callout { display: none !important; }
+        .corner-slide-wrapper { opacity: var(--cs-op, 1); }
         .advantage-callout.visible { opacity: 1; visibility: visible; transform: translateY(0); }
         .logo-panel.visible { transform: translateX(0); opacity: 1; }
         .logo-panel img { width: 100%; height: 100%; object-fit: cover; display: block; padding: 0; margin: 0; border: none; }
@@ -9169,11 +9171,13 @@
                         const adText = "AD" + ((adMax > 0 && adRound <= adMax) ? adRound : "");
 
                         // 40:40 → D1/D1, D2/D2…; золота (star) точка → SP/SP; той, хто програє перевагу, бачить «-» (без порожніх місць)
+                        document.body.classList.toggle('adv-off', state.showAdvCallout === false);
+                        document.documentElement.style.setProperty('--cs-op', String(Math.min(100, Math.max(20, +state.cornerSlideOp || 100)) / 100));
                         const dStyle0 = state.deuceStyle || 'classic', dN0 = state.deuceCounter || 0;
                         const golden0 = dStyle0 === 'one-golden' || dStyle0 === 'golden-2' || dStyle0 === 'double';
                         const goldenDeuce0 = dStyle0 === 'one-golden' || (dStyle0 === 'golden-2' && dN0 >= 1) || (dStyle0 === 'double' && dN0 >= 2);
                         let t1Txt = pointSequence[p1], t2Txt = pointSequence[p2];
-                        if (p1 === 3 && p2 === 3 && golden0) { t1Txt = t2Txt = goldenDeuce0 ? 'SP' : 'D' + (dN0 + 1); }
+                        if (p1 === 3 && p2 === 3 && (golden0 || state.classicDNum !== false)) { t1Txt = t2Txt = goldenDeuce0 ? 'SP' : 'D' + (dN0 + 1); }
                         pbT1.innerText = (p1 === 4) ? adText : ((p2 === 4) ? "-" : t1Txt);
                         pbT2.innerText = (p2 === 4) ? adText : ((p1 === 4) ? "-" : t2Txt);
                         pbT1.classList.toggle('ad-active', p1 === 4);
