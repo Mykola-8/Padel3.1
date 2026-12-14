@@ -3,6 +3,14 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <link rel="manifest" href="manifest.webmanifest">
+    <meta name="theme-color" content="#111418">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="Пульт">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <link rel="apple-touch-icon" href="icon-180.png">
+    <script>try { if ('serviceWorker' in navigator && location.protocol.indexOf('http') === 0) navigator.serviceWorker.register('sw.js').catch(function(){}); } catch (e) {}</script>
     <title>Padel Controller Pro</title>
     <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght=600;700;800&display=swap" rel="stylesheet">
     <style>
@@ -9621,7 +9629,13 @@ const h2 = tab.querySelector('h2'); if (h2) { const sw = document.createElement(
             document.getElementById('lock-status-badge').classList.toggle('visible', lockedOut);
         }
 
-        function saveToHistory(s) { stateHistory.push(JSON.parse(JSON.stringify(s))); if (stateHistory.length > 30) stateHistory.shift(); }
+        function saveToHistory(s) {
+            // спільна «ревізія» історії: годинник (Apps Script) і пульт рахують її однаково, тому «Назад» не плутає стани
+            const copy = JSON.parse(JSON.stringify(s)); delete copy.lastSnapshot;
+            stateHistory.push(copy); if (stateHistory.length > 30) stateHistory.shift();
+            const light = {}; for (const k in copy) { let h = false; try { h = JSON.stringify(copy[k]).length > 20000; } catch (e) {} if (!h) light[k] = copy[k]; }
+            s.lastSnapshot = light; s.histRev = (s.histRev || 0) + 1;
+        }
         window.scorePoint = function(team) {
             if (state.isMatchFinished) return;
             if (isControllerLocked()) return;
@@ -9818,7 +9832,18 @@ const h2 = tab.querySelector('h2'); if (h2) { const sw = document.createElement(
         }
 
         window.triggerServerDoubleFault = function() { if (state.isMatchFinished) return; saveToHistory(state); const s = state.currentServer || 1; if (s === 1) state.p1DoubleFaults = (state.p1DoubleFaults || 0) + 1; else state.p2DoubleFaults = (state.p2DoubleFaults || 0) + 1; state.animation = { team: s, type: 'double_fault', ts: Date.now() }; window.scorePointWithoutHistorySave(s === 1 ? 2 : 1); }
-        window.undoAction = function() { if (stateHistory.length > 0) { state = stateHistory.pop(); set(matchRef, state); } }
+        window.undoAction = function() {
+            const top = stateHistory[stateHistory.length - 1], rev = state.histRev || 0;
+            if (top && (top.histRev || 0) === rev - 1) {            // остання дія була з пульта — повертаємо повний стан як раніше
+                state = stateHistory.pop(); set(matchRef, state); return;
+            }
+            if (state.lastSnapshot) {                                // остання дія була з годинника/іншого пристрою — беремо спільний знімок
+                const snap = state.lastSnapshot, heavy = {};
+                for (const k in state) { if (k === 'lastSnapshot') continue; let h = false; try { h = JSON.stringify(state[k]).length > 20000; } catch (e) {} if (h) heavy[k] = state[k]; }
+                const ns = Object.assign({}, heavy, snap); delete ns.lastSnapshot;
+                stateHistory = []; state = ns; set(matchRef, state);
+            }
+        }
         window.toggleMainBoard = function() { saveToHistory(state); state.showMainBoard = !state.showMainBoard; set(matchRef, state); }
         window.toggleBreak = function() { saveToHistory(state); state.showBreak = !state.showBreak; if (state.showBreak) { if (!gamePauseT0) gamePauseT0 = Date.now(); } else if (gamePauseT0) { gamePauseMs += Date.now() - gamePauseT0; gamePauseT0 = 0; } set(matchRef, state); }
         window.updateBoardTheme = function(v) { state.boardTheme = v; set(matchRef, state); }
