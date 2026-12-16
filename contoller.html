@@ -1239,6 +1239,11 @@
                                 <button class="btn" style="flex:1; padding:10px; background:#4c1d95; font-weight:800;" onclick="plistGo(-1)">◀ Попереднє</button>
                                 <button class="btn" style="flex:1; padding:10px; background:#4c1d95; font-weight:800;" onclick="plistGo(1)">Наступне ▶</button>
                             </div>
+                            <label style="display:flex; align-items:center; gap:6px; font-size:12px; color:#e0b878; font-weight:700;"><input type="checkbox" id="plist-all" onchange="plistAll(this.checked)"> 🌐 Перемикати на ВСІХ кортах разом</label>
+                            <div style="display:flex; gap:6px;">
+                                <button class="btn" style="flex:1; padding:10px; background:#7c3aed; color:#fff; font-weight:800;" onclick="broadcastPromoToAllCourts(true)">🌐 Показати на ВСІХ</button>
+                                <button class="btn" style="flex:1; padding:10px; background:#444; color:#fff; font-weight:800;" onclick="broadcastPromoToAllCourts(false)">Вимкнути на ВСІХ</button>
+                            </div>
                             <label style="display:flex; align-items:center; gap:6px; font-size:11px; color:#ccc;">⏱ Автозміна кожні <input type="number" id="plist-auto" min="0" max="600" value="0" style="width:60px; padding:4px;" onchange="plistAuto(this.value)"> с (0 = вимк., працює, поки пульт відкритий)</label>
                         </div>
                         <div class="switch-row">
@@ -2196,11 +2201,18 @@
         }
         window.setPromoFit = function(k, v, lbl, unit) { state[k] = v; if (lbl) { const e = document.getElementById(lbl); if (e) e.textContent = v + (unit || ''); } clearTimeout(window.__pfT); window.__pfT = setTimeout(() => set(matchRef, state), 120); };
         window.plistArr = function() { return Array.isArray(state.promoList) ? state.promoList : (state.promoList && typeof state.promoList === 'object' ? Object.values(state.promoList) : []); };
+        window.promoSyncAll = function(extra) {
+            if (!state.promoAllCourts) return;
+            const f = { promoUrl: state.promoUrl || '', promoSrc: state.promoSrc || '', promoTypeIsVideo: !!state.promoTypeIsVideo, promoTypeIsText: !!state.promoTypeIsText, promoIdx: state.promoIdx || 0, promoIgIdx: state.promoIgIdx || 1, promoList: plistArr(), promoAuto: state.promoAuto || 0, showFullscreenPromo: !!state.showFullscreenPromo };
+            Object.assign(f, extra || {});
+            for (let i = 1; i <= 10; i++) { try { update(ref(db, 'padel/courts/court_' + i), f); } catch (e) {} }
+        };
+        window.plistAll = function(c) { state.promoAllCourts = !!c; set(matchRef, state); if (c) promoSyncAll(); };
         window.plistSelect = function(i) {
             const a = plistArr(); if (!a.length) return; i = ((i % a.length) + a.length) % a.length; const u = String(a[i] || '');
             state.promoIdx = i; state.promoUrl = u; state.promoSrc = ''; state.promoTypeIsText = false; state.promoIgIdx = 1;
             state.promoTypeIsVideo = /\.(mp4|webm|mov|avi)/i.test(u);
-            set(matchRef, state);
+            set(matchRef, state); promoSyncAll();
         };
         window.plistAdd = function() { const i = document.getElementById('plist-new'), u = (i.value || '').trim(); if (!u) return; const a = plistArr().slice(); a.push(u); state.promoList = a; i.value = ''; if (a.length === 1 || !state.promoUrl) { plistSelect(a.length - 1); } else set(matchRef, state); };
         window.plistDel = function(k) { const a = plistArr().slice(); a.splice(k, 1); state.promoList = a; if (state.promoIdx >= a.length) state.promoIdx = Math.max(0, a.length - 1); set(matchRef, state); };
@@ -2230,6 +2242,7 @@
                     const t = document.createElement('div'); t.style.cssText = 'flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; cursor:pointer; color:#eee;'; t.textContent = (k + 1) + '. ' + (/^data:image/.test(u) || /firebasestorage|\/media\//.test(u) ? '🖼 фото' : u); t.onclick = () => plistSelect(k);
                     const d = document.createElement('button'); d.className = 'btn btn-red'; d.style.cssText = 'padding:2px 8px;'; d.textContent = '✕'; d.onclick = () => plistDel(k); r.appendChild(t); r.appendChild(d); box.appendChild(r); });
             }
+            const pa = document.getElementById('plist-all'); if (pa) pa.checked = !!state.promoAllCourts;
             const au = document.getElementById('plist-auto'); if (au && document.activeElement !== au) au.value = state.promoAuto || 0;
             const ig = document.getElementById('plist-ig-v'); if (ig) ig.textContent = state.promoIgIdx || 1;
         };
@@ -2393,6 +2406,7 @@
                 promoTransparentBg: !!state.promoTransparentBg,
                 promoLines: state.promoLines || [], promoLogo: state.promoLogo || '', promoLogoPos: state.promoLogoPos || 'top', promoLogoSize: state.promoLogoSize || 300, promoBgOpacity: state.promoBgOpacity == null ? null : state.promoBgOpacity,
                 promoKey: state.promoKey || null, promoOnce: state.promoOnce !== false, promoDur: state.promoDur || 0,
+                promoList: plistArr(), promoIdx: state.promoIdx || 0, promoAuto: state.promoAuto || 0, promoIgIdx: state.promoIgIdx || 1,
                 promoFit: state.promoFit || '', promoMS: state.promoMS === undefined ? 100 : state.promoMS, promoMW: state.promoMW === undefined ? 100 : state.promoMW, promoMH: state.promoMH === undefined ? 100 : state.promoMH, promoMX: state.promoMX || 0, promoMY: state.promoMY || 0
             };
 
@@ -8285,8 +8299,13 @@ rng('radius', 'Скруглення кутів', 0, 60, 1) +
                 return l;
             }
             const paths = c => ['padel/watch/court_' + c, 'padel/courts/_watch_' + c];
+            // годинник «живий», лише якщо Apps Script недавно (≤3 хв) бачив його запит; без годинника нічого не пишемо
+            let seenA = 0, seenB = 0;
+            const watchLive = () => Date.now() - Math.max(seenA, seenB) < 180000;
+            try { onValue(ref(db, 'padel/watch/_seen'), sn => { seenA = +sn.val() || 0; }, () => {}); onValue(ref(db, 'padel/courts/_watch_seen'), sn => { seenB = +sn.val() || 0; }, () => {}); } catch (e) {}
             function write(force) {
                 try {
+                    if (!watchLive()) return;
                     if (!state || typeof state !== 'object') return;
                     const l = lite(state), sig = JSON.stringify(l) + '|' + courtId;
                     if (!force && sig === last) return; last = sig; l._t = Date.now();
