@@ -1223,6 +1223,8 @@
                                 <button class="btn" style="padding:6px 8px; font-size:11px; background:#4c1d95;" onclick="promoFitPreset('ig')" title="Вертикальне відео (Instagram / Reels): вузька колонка по центру">📱 Вертикальне</button>
                                 <button class="btn btn-gray" style="padding:6px 8px; font-size:11px;" onclick="promoFitPreset('reset')">↺</button>
                             </div>
+                            <button type="button" id="pfit-pv" class="btn" style="background:#7c3aed; color:#fff; font-weight:800; padding:10px;" onclick="promoFitPreview()">👁 ПЕРЕГЛЯД</button>
+                            <label style="display:flex; flex-direction:column; gap:2px; font-size:11px; color:#ccc;">🔍 Масштаб (усе разом): <b id="pfit-s-v" style="color:#e0b878;">100%</b><input type="range" id="pfit-s" min="10" max="300" step="1" value="100" oninput="setPromoFit('promoMS', parseFloat(this.value), 'pfit-s-v', '%')"></label>
                             <label style="display:flex; flex-direction:column; gap:2px; font-size:11px; color:#ccc;">↔ Ширина: <b id="pfit-w-v" style="color:#e0b878;">100%</b><input type="range" id="pfit-w" min="10" max="200" step="1" value="100" oninput="setPromoFit('promoMW', parseFloat(this.value), 'pfit-w-v', '%')"></label>
                             <label style="display:flex; flex-direction:column; gap:2px; font-size:11px; color:#ccc;">↕ Висота: <b id="pfit-h-v" style="color:#e0b878;">100%</b><input type="range" id="pfit-h" min="10" max="200" step="1" value="100" oninput="setPromoFit('promoMH', parseFloat(this.value), 'pfit-h-v', '%')"></label>
                             <label style="display:flex; flex-direction:column; gap:2px; font-size:11px; color:#ccc;">⇄ Позиція по горизонталі: <b id="pfit-x-v" style="color:#e0b878;">0%</b><input type="range" id="pfit-x" min="-100" max="100" step="0.5" value="0" oninput="setPromoFit('promoMX', parseFloat(this.value), 'pfit-x-v', '%')"></label>
@@ -2182,9 +2184,10 @@
             return { dataUrl: await readAsUrl(blob), bytes: blob.size, dur: dur };
         }
         window.setPromoFit = function(k, v, lbl, unit) { state[k] = v; if (lbl) { const e = document.getElementById(lbl); if (e) e.textContent = v + (unit || ''); } clearTimeout(window.__pfT); window.__pfT = setTimeout(() => set(matchRef, state), 120); };
+        window.promoFitPreview = function() { const b = document.getElementById('pvb-promo'); if (b) b.click(); else alert('Кнопка перегляду ще не з\'явилась — зачекай секунду.'); setTimeout(() => { const p = document.getElementById('pfit-pv'), q = document.getElementById('pvb-promo'); if (p && q) { p.innerText = q.innerText; p.style.outline = q.style.outline; } }, 50); };
         window.promoFitPreset = function(t) {
-            if (t === 'ig') { state.promoFit = 'contain'; state.promoMW = 38; state.promoMH = 100; state.promoMX = 0; state.promoMY = 0; }
-            else { state.promoFit = ''; state.promoMW = 100; state.promoMH = 100; state.promoMX = 0; state.promoMY = 0; }
+            if (t === 'ig') { state.promoFit = 'contain'; state.promoMS = 100; state.promoMW = 38; state.promoMH = 100; state.promoMX = 0; state.promoMY = 0; }
+            else { state.promoFit = ''; state.promoMS = 100; state.promoMW = 100; state.promoMH = 100; state.promoMX = 0; state.promoMY = 0; }
             set(matchRef, state);
         };
         window.promoOnceSet = function(c) { state.promoOnce = !!c; set(matchRef, state); };
@@ -2341,7 +2344,7 @@
                 promoTransparentBg: !!state.promoTransparentBg,
                 promoLines: state.promoLines || [], promoLogo: state.promoLogo || '', promoLogoPos: state.promoLogoPos || 'top', promoLogoSize: state.promoLogoSize || 300, promoBgOpacity: state.promoBgOpacity == null ? null : state.promoBgOpacity,
                 promoKey: state.promoKey || null, promoOnce: state.promoOnce !== false, promoDur: state.promoDur || 0,
-                promoFit: state.promoFit || '', promoMW: state.promoMW === undefined ? 100 : state.promoMW, promoMH: state.promoMH === undefined ? 100 : state.promoMH, promoMX: state.promoMX || 0, promoMY: state.promoMY || 0
+                promoFit: state.promoFit || '', promoMS: state.promoMS === undefined ? 100 : state.promoMS, promoMW: state.promoMW === undefined ? 100 : state.promoMW, promoMH: state.promoMH === undefined ? 100 : state.promoMH, promoMX: state.promoMX || 0, promoMY: state.promoMY || 0
             };
 
             const writes = [];
@@ -9580,7 +9583,7 @@ const h2 = tab.querySelector('h2'); if (h2) { const sw = document.createElement(
                   if (g('promo-once-checkbox')) g('promo-once-checkbox').checked = state.promoOnce !== false;
                   { const sv = (id, lb, val) => { const e = g(id); if (e && document.activeElement !== e) { e.value = val; const l = g(lb); if (l) l.textContent = val + '%'; } };
                     const pf = g('pfit-fit'); if (pf && document.activeElement !== pf) pf.value = state.promoFit || '';
-                    sv('pfit-w', 'pfit-w-v', state.promoMW === undefined ? 100 : state.promoMW); sv('pfit-h', 'pfit-h-v', state.promoMH === undefined ? 100 : state.promoMH); sv('pfit-x', 'pfit-x-v', state.promoMX || 0); sv('pfit-y', 'pfit-y-v', state.promoMY || 0); }
+                    sv('pfit-s', 'pfit-s-v', state.promoMS === undefined ? 100 : state.promoMS); sv('pfit-w', 'pfit-w-v', state.promoMW === undefined ? 100 : state.promoMW); sv('pfit-h', 'pfit-h-v', state.promoMH === undefined ? 100 : state.promoMH); sv('pfit-x', 'pfit-x-v', state.promoMX || 0); sv('pfit-y', 'pfit-y-v', state.promoMY || 0); }
                   if (g('promo-key-on')) { g('promo-key-on').checked = !!pk.on; g('promo-key-mode').value = pk.mode; g('promo-key-color').value = pk.color; g('promo-key-color').style.display = pk.mode === 'custom' ? '' : 'none';
                     if (document.activeElement !== g('promo-key-tol')) g('promo-key-tol').value = pk.tol; if (document.activeElement !== g('promo-key-soft')) g('promo-key-soft').value = pk.soft; g('promo-key-tol-v').innerText = pk.tol; g('promo-key-soft-v').innerText = pk.soft; } }
                 if (document.activeElement !== document.getElementById('promo-text-input')) document.getElementById('promo-text-input').value = state.promoText || "";
