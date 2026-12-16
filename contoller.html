@@ -910,6 +910,18 @@
                     <span style="font-size:11px; color:#ccc;">Позиція по вертикалі: <b id="qr-offsety-value" style="color:#e0b878;">0px</b></span>
                     <input type="range" id="qr-offsety-slider" min="-800" max="800" step="5" value="0" oninput="updateQrOffsetY(this.value)">
                 </label>
+                <div id="qrx-box" style="display:flex; flex-direction:column; gap:6px; margin-top:8px; padding:8px; border:1px solid #333; border-radius:8px; background:#161616;">
+                    <div style="font-size:11px; font-weight:800; color:#e0b878;">🖼 Фото біля QR і підпис</div>
+                    <div style="display:flex; gap:6px; align-items:center;">
+                        <select id="qrx-pos" style="flex:1; padding:5px; border-radius:6px; background:#222; color:#fff; border:1px solid #444;" onchange="setQrX('qrPhotoPos', this.value)"><option value="top">Фото над QR</option><option value="bottom">Фото під QR (під підписом)</option><option value="off">Фото вимкнено</option></select>
+                        <label class="btn btn-gray" style="margin:0; padding:6px 10px; font-size:11px; cursor:pointer;">📁 Фото<input type="file" id="qrx-file" accept="image/*" style="display:none" onchange="qrPhotoFile(this)"></label>
+                        <button class="btn btn-red" style="padding:6px 10px; font-size:11px;" onclick="qrPhotoClear()">✕</button>
+                    </div>
+                    <label style="display:flex; flex-direction:column; gap:2px; font-size:11px; color:#ccc;">Ширина фото: <b id="qrx-w-v" style="color:#e0b878;">130px</b><input type="range" id="qrx-w" min="30" max="400" step="5" value="130" oninput="setQrX('qrPhotoW', parseInt(this.value), 'qrx-w-v', 'px')"></label>
+                    <label style="display:flex; flex-direction:column; gap:2px; font-size:11px; color:#ccc;">Розмір тексту підпису: <b id="qrx-ts-v" style="color:#e0b878;">100%</b><input type="range" id="qrx-ts" min="50" max="400" step="5" value="100" oninput="setQrX('qrTxScale', parseInt(this.value), 'qrx-ts-v', '%')"></label>
+                    <div style="display:flex; gap:6px; align-items:center; font-size:11px; color:#ccc;">Фон підпису <input type="color" id="qrx-bg" value="#000000" oninput="setQrX('qrTxBg', this.value)"> Текст <input type="color" id="qrx-fg" value="#ffffff" oninput="setQrX('qrTxColor', this.value)"></div>
+                    <label style="display:flex; flex-direction:column; gap:2px; font-size:11px; color:#ccc;">Прозорість фону підпису: <b id="qrx-bo-v" style="color:#e0b878;">0%</b><input type="range" id="qrx-bo" min="0" max="100" step="5" value="0" oninput="setQrX('qrTxBgOp', parseInt(this.value), 'qrx-bo-v', '%')"></label>
+                </div>
 
             </div>
 
@@ -3070,7 +3082,7 @@ function __clearTournamentName() {
             'statsBgOpacity', 'statsBoardScale', 'statsTextScale', 'showStatsBetweenGames',
             'logoUrl', 'logoSrc', 'customLogoText', 'showLogo', 'showStatsLeftLogo', 'statsLeftLogoUrl', 'statsLeftLogoSrc',
             'sponsorLogoScale', 'sponsorLogoPosX', 'sponsorLogoPosY', 'sponsorInfoShow', 'sponsorInfoPos', 'sponsorLogoSize', 'sponsorInfoWidth', 'sponsorInfoFont', 'sponsorInfoBg', 'sponsorInfoColor', 'sponsorInfoBgOpacity', 'sponsorInfoFontFamily', 'showBoardPromoPanel', 'boardPromoLines', 'promoPosX', 'promoPosY',
-            'qrCodeUrl', 'qrCodeDescription', 'qrLinks', 'qrScale', 'qrOffsetX', 'qrOffsetY',
+            'qrCodeUrl', 'qrCodeDescription', 'qrLinks', 'qrScale', 'qrOffsetX', 'qrOffsetY', 'qrPhoto', 'qrPhotoPos', 'qrPhotoW', 'qrTxScale', 'qrTxBg', 'qrTxColor', 'qrTxBgOp',
             'adBarSlides', 'adBarEnabled', 'adBarTextColor', 'adBarRemoveBg', 'adBarOffsetY', 'adBarHeight', 'adBarGap', 'adBarBgColor', 'adBarBgAlpha', 'adBarAnimation', 'adBarAnimateBg', 'adBarDuration',
             'tickerEnabled', 'tickerTextColor', 'tickerSpeed', 'tickerOffsetY', 'tickerHeight', 'tickerFontScale', 'tickerDirection', 'tickerContentHTML', 'tickerBgColor', 'tickerBgAlpha',
             'serverIconType', 'serverIconColor', 'showServerIndicator', 'showBoardPlate', 'showBoardFlash', 'showBallAnimations', 'showActionLabels', 'sbSeq', 'sbSeqSpd', 'sbWinHi', 'sbGameFlash', 'showAdvCallout', 'classicDNum', 'cornerSlideOp',
@@ -9510,6 +9522,10 @@ const h2 = tab.querySelector('h2'); if (h2) { const sw = document.createElement(
                 statsScaleSlider.value = ssv;
                 document.getElementById('stats-scale-value').innerText = ssv + '%';
             }
+            { const g = id => document.getElementById(id), sv = (id, lb, val, u) => { const e = g(id); if (e && document.activeElement !== e) { e.value = val; const l = g(lb); if (l) l.textContent = val + u; } };
+              const p = g('qrx-pos'); if (p && document.activeElement !== p) p.value = state.qrPhotoPos || 'top';
+              sv('qrx-w', 'qrx-w-v', state.qrPhotoW || 130, 'px'); sv('qrx-ts', 'qrx-ts-v', state.qrTxScale || 100, '%'); sv('qrx-bo', 'qrx-bo-v', state.qrTxBgOp === undefined ? 0 : state.qrTxBgOp, '%');
+              const b = g('qrx-bg'), f = g('qrx-fg'); if (b && document.activeElement !== b) b.value = state.qrTxBg || '#000000'; if (f && document.activeElement !== f) f.value = state.qrTxColor || '#ffffff'; }
             const qrScaleSlider = document.getElementById('qr-scale-slider');
             const qrScaleLbl = document.getElementById('qr-scale-value');
             if (qrScaleSlider && document.activeElement !== qrScaleSlider) {
@@ -10045,6 +10061,20 @@ const h2 = tab.querySelector('h2'); if (h2) { const sw = document.createElement(
             set(matchRef, state);
         };
 
+        window.setQrX = function(k, v, lblId, unit) { state[k] = v; if (lblId) { const e = document.getElementById(lblId); if (e) e.textContent = v + (unit || ''); } if (k === 'qrTxBg' && (state.qrTxBgOp === undefined || +state.qrTxBgOp === 0)) { state.qrTxBgOp = 80; } clearTimeout(window.__qrxT); window.__qrxT = setTimeout(() => set(matchRef, state), 200); };
+        window.qrPhotoClear = function() { state.qrPhoto = ''; set(matchRef, state); };
+        window.qrPhotoFile = function(inp) {
+            const f = inp.files && inp.files[0]; if (!f) return;
+            const rd = new FileReader();
+            rd.onload = () => { const im = new Image(); im.onload = () => {
+                const m = 500, k = Math.min(1, m / Math.max(im.width, im.height)), cv = document.createElement('canvas'); cv.width = Math.round(im.width * k); cv.height = Math.round(im.height * k);
+                cv.getContext('2d').drawImage(im, 0, 0, cv.width, cv.height);
+                state.qrPhoto = /png|webp|gif|svg/i.test(f.type) ? cv.toDataURL('image/png') : cv.toDataURL('image/jpeg', 0.85);
+                if (!state.qrPhotoPos || state.qrPhotoPos === 'off') state.qrPhotoPos = 'top';
+                set(matchRef, state); inp.value = '';
+            }; im.src = rd.result; };
+            rd.readAsDataURL(f);
+        };
         window.updateQrScale = function(v) {
             state.qrScale = parseInt(v) || 100;
             const lbl = document.getElementById('qr-scale-value');
