@@ -3674,11 +3674,20 @@ function __clearTournamentName() {
             if (MS.indexOf(parseInt(courtId)) >= 0) { icEnsure().show = !!v; icRefreshUI(); }
         };
         const IC_THEMES = { classic: { a: '#0c1a3d', b: '#14295a', c: '#ffd84a', t: '#ffffff' }, neon: { a: '#12062b', b: '#2a0a5e', c: '#00e5ff', t: '#ffffff' }, gold: { a: '#0a0a0a', b: '#2a2008', c: '#d4af37', t: '#f5d77a' }, court: { a: '#0a3d8f', b: '#1262c9', c: '#ffffff', t: '#ffffff' }, sunset: { a: '#2b0a3d', b: '#ff5e62', c: '#ffd27a', t: '#ffffff' }, ice: { a: '#e9f6ff', b: '#7cc0ff', c: '#0b2a55', t: '#0b2a55' }, carbon: { a: '#141414', b: '#262626', c: '#e10600', t: '#ffffff' }, stadium: { a: '#05070f', b: '#0e1a3a', c: '#ffe9a8', t: '#ffffff' }, aurora: { a: '#031a2b', b: '#0b3b4a', c: '#5cffb0', t: '#ffffff' } };
+        const IC_PAIRS = [['topText', 'fsTxtA'], ['city', 'fsTxtB'], ['line3', 'fsTitle'], ['line4', 'fsDate'], ['textColor', 'fsTitleColor'], ['bgColor', 'fsColA'], ['bgColor2', 'fsColB'], ['topTextColor', 'fsTxtAColor']];
+        const IC_A2F = { fade: 'fadeUp', slideUp: 'fadeUp', zoom: 'zoom', slideLeft: 'slide', slideRight: 'slide', slideDown: 'slide' }, IC_F2A = { fadeUp: 'slideUp', slide: 'slideLeft', zoom: 'zoom', letters: 'fade' };
+        function icMirror(c, k) {   // «картка» і «повний екран» мають спільні тексти, кольори й анімацію появи
+            IC_PAIRS.forEach(p => { if (k === p[0]) c[p[1]] = c[p[0]]; else if (k === p[1]) c[p[0]] = c[p[1]]; });
+            if (k === 'anim') { const m = IC_A2F[c.anim]; if (m && IC_F2A[c.fsAnim] !== c.anim) c.fsAnim = m; }
+            if (k === 'fsAnim') { const m = IC_F2A[c.fsAnim]; if (m && IC_A2F[c.anim] !== c.fsAnim) c.anim = m; }
+        }
+        window.icSyncNow = function() { const c = icEnsure(), full = c.layout === 'full'; IC_PAIRS.forEach(p => { if (full) c[p[0]] = c[p[1]]; else c[p[1]] = c[p[0]]; }); const k = full ? 'fsAnim' : 'anim'; icMirror(c, k); icRefreshUI(); icSave(true); };
         window.icInput = function(el) {
             const k = el.getAttribute('data-path'), c = icEnsure();
-            if (k === 'fsTheme') { c.fsTheme = el.value; const t = IC_THEMES[el.value]; if (t) { c.fsColA = t.a; c.fsColB = t.b; c.fsColC = t.c; c.fsTitleColor = t.t; c.fsDateColor = t.t; c.shineColor = t.c; c.fsTxtAColor = t.t; c.fsTxtBColor = t.t; } icRefreshUI(); icSave(true); return; }
+            if (k === 'fsTheme') { c.fsTheme = el.value; const t = IC_THEMES[el.value]; if (t) { c.fsColA = t.a; c.fsColB = t.b; c.fsColC = t.c; c.fsTitleColor = t.t; c.fsDateColor = t.t; c.shineColor = t.c; c.fsTxtAColor = t.t; c.fsTxtBColor = t.t; ['fsColA', 'fsColB', 'fsTitleColor', 'fsTxtAColor'].forEach(q => icMirror(c, q)); } icRefreshUI(); icSave(true); return; }
             if (el.type === 'range') { c[k] = parseInt(el.value); const l = document.getElementById('ic-val-' + k); if (l) l.innerText = (k === 'animDur') ? (c[k] / 10).toFixed(1) + ' с' : c[k]; }
             else c[k] = el.value;
+            icMirror(c, k);
             icSave(false);
         };
         window.icToggle = function() { const c = icEnsure(); c.show = !c.show; icRefreshUI(); set(matchRef, state); };
@@ -3715,6 +3724,7 @@ function __clearTournamentName() {
             const txt = (p, ph) => `<input type="text" data-ic data-path="${p}" placeholder="${ph}" ${IN} oninput="icInput(this)">`;
             host.innerHTML = `
                 <div style="font-size:11px; font-weight:700;">🎬 Вступне табло (титульна картка)</div>
+                <div style="font-size:10px; color:#e0b878;">🔗 Тексти, кольори та анімація появи спільні для «Картки» і «Повного екрана»: змінюєш в одному — оновлюється й інше. Тема та фонова анімація (нижче в блоці повного екрана) діють в обох.</div>
                 <div style="font-size:10px; color:#9bd;">🌐 Логотип і тексти — спільні для ВСІХ кортів. Показ, масштаб, шрифт, кольори й анімація — окремо для кожного корту.</div>
                 <div id="ic-own-status" style="font-size:10px; color:#9bd;"></div>
                 <button class="btn" id="ic-btn-show" onclick="icToggle()">🎬 ПОКАЗАТИ</button>
@@ -3723,6 +3733,7 @@ function __clearTournamentName() {
                     <button class="btn btn-gray" style="flex:1; padding:7px !important; font-size:11px !important;" onclick="icShowAll(false)">🛑 СХОВАТИ НА ВСІХ</button>
                 </div>
                 <button class="btn btn-gray" id="ic-btn-reset" style="padding:6px !important; font-size:11px !important; display:none;" onclick="icResetToMaster()">↺ Повернути до налаштувань корту №1</button>
+                <button class="btn btn-gray" style="padding:6px !important; font-size:11px !important;" onclick="icSyncNow()" title="Копіює тексти, кольори й анімацію з активного вигляду в інший">🔄 Вирівняти картку і повний екран (скопіювати з активного)</button>
                 ${sel('layout', '🖥 Вигляд табла', [['card', 'Картка (як було)'], ['full', 'Повний екран: лого зверху + лого спонсора + назва | рік']])}
                 <div style="border:1px solid #c69f66; border-radius:6px; padding:6px; display:flex; flex-direction:column; gap:6px;">
                     <div style="font-size:11px; font-weight:800; color:#e0b878;">🖥 Повноекранний вигляд — працює, коли вибрано «Повний екран»</div>
