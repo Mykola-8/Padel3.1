@@ -8963,6 +8963,19 @@
                 const promoYt = document.getElementById('promo-yt');
                 if (!(promoShow && !promoDone && (ytM || igM) && !state.promoTypeIsText) && promoYt && promoYt.getAttribute('data-k')) { promoYt.classList.remove('active'); promoYt.setAttribute('data-k', ''); promoYt.src = 'about:blank'; }
                 if (promoShow && !promoDone) {
+                    try {   // розмір / позиція / вписування медіа заставки (повзунки на пульті)
+                        const nz = (v, d) => (v === undefined || v === null || v === '' || isNaN(+v)) ? d : +v;
+                        const sx = Math.min(200, Math.max(10, nz(state.promoMW, 100))), sy = Math.min(200, Math.max(10, nz(state.promoMH, 100)));
+                        const mx = Math.min(100, Math.max(-100, nz(state.promoMX, 0))), my = Math.min(100, Math.max(-100, nz(state.promoMY, 0)));
+                        const fit = ['contain', 'cover', 'fill'].indexOf(state.promoFit) >= 0 ? state.promoFit : '';
+                        ['promo-img', 'promo-video', 'promo-yt', 'promo-key-canvas'].forEach(id => {
+                            const e = document.getElementById(id); if (!e || e.classList.contains('keyed-src')) return;
+                            const custom = sx !== 100 || sy !== 100 || mx !== 0 || my !== 0;
+                            e.style.width = custom ? sx + '%' : ''; e.style.height = custom ? sy + '%' : '';
+                            e.style.left = custom ? ((100 - sx) / 2 + mx) + '%' : ''; e.style.top = custom ? ((100 - sy) / 2 + my) + '%' : '';
+                            e.style.objectFit = fit;
+                        });
+                    } catch (e) {}
                     promoOverlay.classList.toggle('transparent-bg-mode', !!state.promoTransparentBg); if (!state.promoTypeIsText) promoOverlay.style.backgroundColor = '';
                     if (!state.promoTypeIsText && (ytM || igM)) {
                         promoTextEl.classList.remove('active'); promoImg.classList.remove('active'); promoVideo.classList.remove('active', 'keyed-src'); promoVideo.pause(); lastPromoSource = ''; lastPromoIsVideoFlag = null; promoKeyStop(); document.getElementById('promo-key-canvas').classList.remove('active'); promoOverlay.classList.remove('keyed-mode');
