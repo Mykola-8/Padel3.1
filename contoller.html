@@ -7781,6 +7781,18 @@ function dbParseRounds(text) {
             }
             setInterval(() => { try { inject(); } catch (e) {} }, 1500);
             setInterval(() => { Object.keys(pvOn).forEach(k => { if (pvOn[k]) send(k); }); }, 1500);
+            // --- Instagram-карусель: дотик по лівій / правій половині міні-екрана перемикає слайд і на оверлеї ---
+            (function igTap() {
+                const mk = (side) => { const z = document.createElement('div'); z.style.cssText = 'position:absolute; top:0; bottom:44px; width:50%; z-index:4; display:none; align-items:center; ' + (side < 0 ? 'left:0; justify-content:flex-start; padding-left:10px;' : 'right:0; justify-content:flex-end; padding-right:10px;') + ' cursor:pointer; -webkit-tap-highlight-color:transparent;';
+                    const ar = document.createElement('div'); ar.style.cssText = 'background:rgba(0,0,0,.55); color:#fff; font:800 20px/1 sans-serif; border-radius:50%; width:34px; height:34px; display:flex; align-items:center; justify-content:center; pointer-events:none;'; ar.textContent = side < 0 ? '‹' : '›'; z.appendChild(ar);
+                    z.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); if (window.plistIg) window.plistIg(side); }); stage.appendChild(z); return z; };
+                const L = mk(-1), R = mk(1);
+                const cnt = document.createElement('div'); cnt.style.cssText = 'position:absolute; left:50%; bottom:50px; transform:translateX(-50%); z-index:5; display:none; background:rgba(0,0,0,.6); color:#fff; font:700 11px sans-serif; padding:3px 9px; border-radius:10px; pointer-events:none;'; stage.appendChild(cnt);
+                setInterval(() => { try {
+                    const u = String((state && (state.promoUrl || state.promoSrc)) || ''), on = /instagram\.com\/(?:[\w.]+\/)?(p|reels?|tv)\//i.test(u) && !!(state.showFullscreenPromo || pvOn.promo) && !(state.promoTypeIsText);
+                    L.style.display = R.style.display = on ? 'flex' : 'none'; cnt.style.display = on ? 'block' : 'none'; if (on) cnt.textContent = 'слайд ' + (parseInt(state.promoIgIdx) || 1);
+                } catch (e) {} }, 400);
+            })();
         })();
 
         // ===== (диктор видалено; прихований якір для наступних карток) =====
