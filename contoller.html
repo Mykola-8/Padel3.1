@@ -1216,6 +1216,18 @@
                             <span style="font-size:11px; color:#ddd; font-weight:700;">🎞 Відео: показати один раз і вимкнути</span>
                             <input type="checkbox" id="promo-once-checkbox" style="width:18px; height:18px;" onchange="promoOnceSet(this.checked)">
                         </div>
+                        <div id="pfit-box" style="display:flex; flex-direction:column; gap:5px; border-bottom:1px solid #4b3a86; padding-bottom:8px;">
+                            <div style="font-size:11px; color:#ddd; font-weight:700;">📐 Розмір і позиція медіа (фото / відео / YouTube / Instagram)</div>
+                            <div style="display:flex; gap:6px;">
+                                <select id="pfit-fit" style="flex:1; padding:5px; border-radius:6px; background:#222; color:#fff; border:1px solid #444;" onchange="setPromoFit('promoFit', this.value)"><option value="">Як є (на весь екран)</option><option value="contain">Вписати (без обрізання)</option><option value="cover">Заповнити (обрізати)</option><option value="fill">Розтягнути / стиснути</option></select>
+                                <button class="btn" style="padding:6px 8px; font-size:11px; background:#4c1d95;" onclick="promoFitPreset('ig')" title="Вертикальне відео (Instagram / Reels): вузька колонка по центру">📱 Вертикальне</button>
+                                <button class="btn btn-gray" style="padding:6px 8px; font-size:11px;" onclick="promoFitPreset('reset')">↺</button>
+                            </div>
+                            <label style="display:flex; flex-direction:column; gap:2px; font-size:11px; color:#ccc;">↔ Ширина: <b id="pfit-w-v" style="color:#e0b878;">100%</b><input type="range" id="pfit-w" min="10" max="200" step="1" value="100" oninput="setPromoFit('promoMW', parseFloat(this.value), 'pfit-w-v', '%')"></label>
+                            <label style="display:flex; flex-direction:column; gap:2px; font-size:11px; color:#ccc;">↕ Висота: <b id="pfit-h-v" style="color:#e0b878;">100%</b><input type="range" id="pfit-h" min="10" max="200" step="1" value="100" oninput="setPromoFit('promoMH', parseFloat(this.value), 'pfit-h-v', '%')"></label>
+                            <label style="display:flex; flex-direction:column; gap:2px; font-size:11px; color:#ccc;">⇄ Позиція по горизонталі: <b id="pfit-x-v" style="color:#e0b878;">0%</b><input type="range" id="pfit-x" min="-100" max="100" step="0.5" value="0" oninput="setPromoFit('promoMX', parseFloat(this.value), 'pfit-x-v', '%')"></label>
+                            <label style="display:flex; flex-direction:column; gap:2px; font-size:11px; color:#ccc;">⇅ Позиція по вертикалі: <b id="pfit-y-v" style="color:#e0b878;">0%</b><input type="range" id="pfit-y" min="-100" max="100" step="0.5" value="0" oninput="setPromoFit('promoMY', parseFloat(this.value), 'pfit-y-v', '%')"></label>
+                        </div>
                         <div class="switch-row">
                             <span style="font-size:11px; color:#ddd; font-weight:700;">🟩 Прибрати фон відео (хромакей)</span>
                             <input type="checkbox" id="promo-key-on" style="width:18px; height:18px;" onchange="promoKeySet('on', this.checked)">
@@ -2169,6 +2181,12 @@
             if (small && blob.size >= file.size) return { dataUrl: await readAsUrl(file), bytes: file.size, dur: dur };   // і так малий — лишаємо оригінал
             return { dataUrl: await readAsUrl(blob), bytes: blob.size, dur: dur };
         }
+        window.setPromoFit = function(k, v, lbl, unit) { state[k] = v; if (lbl) { const e = document.getElementById(lbl); if (e) e.textContent = v + (unit || ''); } clearTimeout(window.__pfT); window.__pfT = setTimeout(() => set(matchRef, state), 120); };
+        window.promoFitPreset = function(t) {
+            if (t === 'ig') { state.promoFit = 'contain'; state.promoMW = 38; state.promoMH = 100; state.promoMX = 0; state.promoMY = 0; }
+            else { state.promoFit = ''; state.promoMW = 100; state.promoMH = 100; state.promoMX = 0; state.promoMY = 0; }
+            set(matchRef, state);
+        };
         window.promoOnceSet = function(c) { state.promoOnce = !!c; set(matchRef, state); };
         window.promoKeySet = function(k, v) {
             const pk = state.promoKey = Object.assign({ on: false, mode: 'auto', color: '#00ff00', tol: 70, soft: 40 }, state.promoKey || {}); pk[k] = v;
@@ -2322,7 +2340,8 @@
                 promoTextColor: state.promoTextColor || "#ffffff", promoTextSize: state.promoTextSize || 60,
                 promoTransparentBg: !!state.promoTransparentBg,
                 promoLines: state.promoLines || [], promoLogo: state.promoLogo || '', promoLogoPos: state.promoLogoPos || 'top', promoLogoSize: state.promoLogoSize || 300, promoBgOpacity: state.promoBgOpacity == null ? null : state.promoBgOpacity,
-                promoKey: state.promoKey || null, promoOnce: state.promoOnce !== false, promoDur: state.promoDur || 0
+                promoKey: state.promoKey || null, promoOnce: state.promoOnce !== false, promoDur: state.promoDur || 0,
+                promoFit: state.promoFit || '', promoMW: state.promoMW === undefined ? 100 : state.promoMW, promoMH: state.promoMH === undefined ? 100 : state.promoMH, promoMX: state.promoMX || 0, promoMY: state.promoMY || 0
             };
 
             const writes = [];
@@ -9559,6 +9578,9 @@ const h2 = tab.querySelector('h2'); if (h2) { const sw = document.createElement(
                 document.getElementById('promo-transparent-bg-checkbox').checked = !!state.promoTransparentBg;
                 { const pk = Object.assign({ on: false, mode: 'auto', color: '#00ff00', tol: 70, soft: 40 }, state.promoKey || {}), g = id => document.getElementById(id);
                   if (g('promo-once-checkbox')) g('promo-once-checkbox').checked = state.promoOnce !== false;
+                  { const sv = (id, lb, val) => { const e = g(id); if (e && document.activeElement !== e) { e.value = val; const l = g(lb); if (l) l.textContent = val + '%'; } };
+                    const pf = g('pfit-fit'); if (pf && document.activeElement !== pf) pf.value = state.promoFit || '';
+                    sv('pfit-w', 'pfit-w-v', state.promoMW === undefined ? 100 : state.promoMW); sv('pfit-h', 'pfit-h-v', state.promoMH === undefined ? 100 : state.promoMH); sv('pfit-x', 'pfit-x-v', state.promoMX || 0); sv('pfit-y', 'pfit-y-v', state.promoMY || 0); }
                   if (g('promo-key-on')) { g('promo-key-on').checked = !!pk.on; g('promo-key-mode').value = pk.mode; g('promo-key-color').value = pk.color; g('promo-key-color').style.display = pk.mode === 'custom' ? '' : 'none';
                     if (document.activeElement !== g('promo-key-tol')) g('promo-key-tol').value = pk.tol; if (document.activeElement !== g('promo-key-soft')) g('promo-key-soft').value = pk.soft; g('promo-key-tol-v').innerText = pk.tol; g('promo-key-soft-v').innerText = pk.soft; } }
                 if (document.activeElement !== document.getElementById('promo-text-input')) document.getElementById('promo-text-input').value = state.promoText || "";
