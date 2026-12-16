@@ -6289,7 +6289,7 @@
                     const dur = Math.max(0.05, Math.min(3, num(c.animDur, 6) / 10));
                     board.style.setProperty('--pb-d', dur + 's'); board.setAttribute('data-anim', g(c.anim, 'fade'));
                     const L = Math.max(0, Math.min(90, num(c.cropL, 0))) / 100, R = Math.max(0, Math.min(90 - L * 100, num(c.cropR, 0))) / 100, T = Math.max(0, Math.min(90, num(c.cropT, 0))) / 100, B = Math.max(0, Math.min(90 - T * 100, num(c.cropB, 0))) / 100;
-                    const k = Math.max(0.1, num(c.scale, 100) / 100), pad = Math.max(0, num(c.pad, 20));
+                    const k = Math.max(0.05, num(c.scale, 100) / 100 * num(c.gScale, 100) / 100), pad = Math.max(0, num(c.pad, 20));
                     board.style.left = Math.max(0, Math.min(100, num(c.x, 50))) + '%'; board.style.top = Math.max(0, Math.min(100, num(c.y, 50))) + '%';
                     board.style.setProperty('--pb-s', k);
                     board.style.background = rgba(g(c.bg, '#0c1a3d'), Math.max(0, Math.min(1, num(c.bgOpacity, 100) / 100)));
@@ -6312,6 +6312,9 @@
                     };
                     img.onload = layout; if (img.complete) layout();
                 }
+                { let dm = document.getElementById('pb-dim');   // фон на весь екран за фото-табло (0–100%, за замовчуванням 50%)
+                  if (!dm) { dm = document.createElement('div'); dm.id = 'pb-dim'; dm.style.cssText = 'position:fixed; inset:0; z-index:9299; pointer-events:none; opacity:0; transition:opacity .6s ease;'; document.body.appendChild(dm); }
+                  dm.style.background = g(G.dimColor, '#000000'); dm.style.opacity = vis ? String(Math.max(0, Math.min(100, num(G.dim, 50))) / 100) : '0'; }
                 if (vis) { clearTimeout(hideT); hideT = null; if (!board.classList.contains('vis')) { board.classList.add('vis'); void board.offsetWidth; } if (!board.classList.contains('on')) requestAnimationFrame(() => board.classList.add('on')); }
                 else if (board.classList.contains('on')) { board.classList.remove('on'); lastSig = ''; clearTimeout(hideT); hideT = setTimeout(() => board.classList.remove('vis'), (parseFloat(board.style.getPropertyValue('--pb-d')) || 0.6) * 1000 + 100); }
             }
