@@ -8959,6 +8959,7 @@
 
                 const ytM = String((state.promoUrl || state.promoSrc || '')).match(/(?:youtu\.be\/|youtube(?:-nocookie)?\.com\/(?:watch\?(?:.*&)?v=|embed\/|shorts\/|live\/|v\/))([A-Za-z0-9_-]{11})/);
                 const igM = String((state.promoUrl || state.promoSrc || '')).match(/instagram\.com\/(?:[\w.]+\/)?(p|reels?|tv)\/([A-Za-z0-9_-]+)/i);
+                { const pk = String(state.promoUrl || '') + '|' + (state.promoIgIdx || 1); if (window.__promoU !== pk) { window.__promoU = pk; promoDone = false; } }
                 const promoPv = !!(window.__pvOn && window.__pvOn.promo), promoShow = !!state.showFullscreenPromo || promoPv;
                 const promoYt = document.getElementById('promo-yt');
                 if (!(promoShow && !promoDone && (ytM || igM) && !state.promoTypeIsText) && promoYt && promoYt.getAttribute('data-k')) { promoYt.classList.remove('active'); promoYt.setAttribute('data-k', ''); promoYt.src = 'about:blank'; }
@@ -8980,8 +8981,8 @@
                     if (!state.promoTypeIsText && (ytM || igM)) {
                         promoTextEl.classList.remove('active'); promoImg.classList.remove('active'); promoVideo.classList.remove('active', 'keyed-src'); promoVideo.pause(); lastPromoSource = ''; lastPromoIsVideoFlag = null; promoKeyStop(); document.getElementById('promo-key-canvas').classList.remove('active'); promoOverlay.classList.remove('keyed-mode');
                         if (!ytM && igM) {   // Instagram: офіційне вбудовування публікації/рілса (потрібне публічне посилання на /p/, /reel/ або /tv/)
-                            const ik = 'ig|' + igM[2];
-                            if (promoYt.getAttribute('data-k') !== ik) { promoYt.setAttribute('data-k', ik); promoYt.src = 'https://www.instagram.com/' + (igM[1].toLowerCase() === 'p' ? 'p' : (igM[1].toLowerCase() === 'tv' ? 'tv' : 'reel')) + '/' + igM[2] + '/embed/?autoplay=1'; }
+                            const igi = Math.max(1, parseInt(state.promoIgIdx) || 1), ik = 'ig|' + igM[2] + '|' + igi;
+                            if (promoYt.getAttribute('data-k') !== ik) { promoYt.setAttribute('data-k', ik); promoYt.src = 'https://www.instagram.com/' + (igM[1].toLowerCase() === 'p' ? 'p' : (igM[1].toLowerCase() === 'tv' ? 'tv' : 'reel')) + '/' + igM[2] + '/embed/?autoplay=1' + (igi > 1 ? '&img_index=' + igi : ''); }
                         } else {
                         const snd = !!state.promoSound && !promoPv, once = state.promoOnce !== false, kk = [ytM[1], snd ? 1 : 0, once ? 1 : 0].join('|');
                         if (promoYt.getAttribute('data-k') !== kk) { promoYt.setAttribute('data-k', kk); window.__ytCtl.start(promoYt, ytM[1], snd, once); }
