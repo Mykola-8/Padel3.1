@@ -1230,6 +1230,17 @@
                             <label style="display:flex; flex-direction:column; gap:2px; font-size:11px; color:#ccc;">⇄ Позиція по горизонталі: <b id="pfit-x-v" style="color:#e0b878;">0%</b><input type="range" id="pfit-x" min="-100" max="100" step="0.5" value="0" oninput="setPromoFit('promoMX', parseFloat(this.value), 'pfit-x-v', '%')"></label>
                             <label style="display:flex; flex-direction:column; gap:2px; font-size:11px; color:#ccc;">⇅ Позиція по вертикалі: <b id="pfit-y-v" style="color:#e0b878;">0%</b><input type="range" id="pfit-y" min="-100" max="100" step="0.5" value="0" oninput="setPromoFit('promoMY', parseFloat(this.value), 'pfit-y-v', '%')"></label>
                         </div>
+                        <div id="plist-box" style="display:flex; flex-direction:column; gap:5px; border-bottom:1px solid #4b3a86; padding-bottom:8px;">
+                            <div style="font-size:11px; color:#ddd; font-weight:700;">🗂 Список посилань заставки (перемикання з пульта)</div>
+                            <div style="display:flex; gap:6px;"><input type="text" id="plist-new" placeholder="Додати: Instagram / YouTube / .mp4 / фото" style="flex:1; min-width:0;"><button class="btn btn-green" style="padding:6px 12px; font-weight:800;" onclick="plistAdd()">＋</button></div>
+                            <div id="plist-rows" style="display:flex; flex-direction:column; gap:4px; max-height:180px; overflow-y:auto;"></div>
+                            <div style="display:flex; gap:6px; align-items:center;">
+                                <button class="btn" style="flex:1; padding:10px; background:#4c1d95; font-weight:800;" onclick="plistGo(-1)">◀ Попереднє</button>
+                                <button class="btn" style="flex:1; padding:10px; background:#4c1d95; font-weight:800;" onclick="plistGo(1)">Наступне ▶</button>
+                            </div>
+                            <label style="display:flex; align-items:center; gap:6px; font-size:11px; color:#ccc;">⏱ Автозміна кожні <input type="number" id="plist-auto" min="0" max="600" value="0" style="width:60px; padding:4px;" onchange="plistAuto(this.value)"> с (0 = вимк., працює, поки пульт відкритий)</label>
+                            <div style="display:flex; gap:6px; align-items:center; font-size:11px; color:#ccc;">📷 Слайд каруселі Instagram (експеримент): <button class="btn btn-gray" style="padding:4px 10px;" onclick="plistIg(-1)">−</button><b id="plist-ig-v" style="color:#e0b878; min-width:18px; text-align:center;">1</b><button class="btn btn-gray" style="padding:4px 10px;" onclick="plistIg(1)">+</button></div>
+                        </div>
                         <div class="switch-row">
                             <span style="font-size:11px; color:#ddd; font-weight:700;">🟩 Прибрати фон відео (хромакей)</span>
                             <input type="checkbox" id="promo-key-on" style="width:18px; height:18px;" onchange="promoKeySet('on', this.checked)">
@@ -2184,6 +2195,30 @@
             return { dataUrl: await readAsUrl(blob), bytes: blob.size, dur: dur };
         }
         window.setPromoFit = function(k, v, lbl, unit) { state[k] = v; if (lbl) { const e = document.getElementById(lbl); if (e) e.textContent = v + (unit || ''); } clearTimeout(window.__pfT); window.__pfT = setTimeout(() => set(matchRef, state), 120); };
+        window.plistArr = function() { return Array.isArray(state.promoList) ? state.promoList : (state.promoList && typeof state.promoList === 'object' ? Object.values(state.promoList) : []); };
+        window.plistSelect = function(i) {
+            const a = plistArr(); if (!a.length) return; i = ((i % a.length) + a.length) % a.length; const u = String(a[i] || '');
+            state.promoIdx = i; state.promoUrl = u; state.promoSrc = ''; state.promoTypeIsText = false; state.promoIgIdx = 1;
+            state.promoTypeIsVideo = /\.(mp4|webm|mov|avi)/i.test(u);
+            set(matchRef, state);
+        };
+        window.plistAdd = function() { const i = document.getElementById('plist-new'), u = (i.value || '').trim(); if (!u) return; const a = plistArr().slice(); a.push(u); state.promoList = a; i.value = ''; if (a.length === 1 || !state.promoUrl) { plistSelect(a.length - 1); } else set(matchRef, state); };
+        window.plistDel = function(k) { const a = plistArr().slice(); a.splice(k, 1); state.promoList = a; if (state.promoIdx >= a.length) state.promoIdx = Math.max(0, a.length - 1); set(matchRef, state); };
+        window.plistGo = function(d) { const a = plistArr(); if (!a.length) return; plistSelect((state.promoIdx === undefined ? -1 : state.promoIdx) + d); };
+        window.plistIg = function(d) { state.promoIgIdx = Math.max(1, Math.min(20, (parseInt(state.promoIgIdx) || 1) + d)); const e = document.getElementById('plist-ig-v'); if (e) e.textContent = state.promoIgIdx; set(matchRef, state); };
+        window.plistAuto = function(v) { state.promoAuto = Math.max(0, Math.min(600, parseInt(v) || 0)); set(matchRef, state); };
+        setInterval(() => { try { const n = (state && state.promoAuto) || 0, a = plistArr(); if (n > 0 && a.length > 1 && state.showFullscreenPromo) { window.__plT = (window.__plT || 0) + 1; if (window.__plT >= n) { window.__plT = 0; plistGo(1); } } else window.__plT = 0; } catch (e) {} }, 1000);
+        window.plistRender = function() {
+            const box = document.getElementById('plist-rows'); if (!box) return; const a = plistArr(), sig = JSON.stringify([a, state.promoIdx]);
+            if (box.dataset.sig !== sig) {
+                box.dataset.sig = sig; box.innerHTML = '';
+                a.forEach((u, k) => { const r = document.createElement('div'); r.style.cssText = 'display:flex; gap:4px; align-items:center; padding:4px 6px; border-radius:6px; background:' + (k === state.promoIdx ? '#4c1d95' : '#222') + '; font-size:11px;';
+                    const t = document.createElement('div'); t.style.cssText = 'flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; cursor:pointer; color:#eee;'; t.textContent = (k + 1) + '. ' + u; t.onclick = () => plistSelect(k);
+                    const d = document.createElement('button'); d.className = 'btn btn-red'; d.style.cssText = 'padding:2px 8px;'; d.textContent = '✕'; d.onclick = () => plistDel(k); r.appendChild(t); r.appendChild(d); box.appendChild(r); });
+            }
+            const au = document.getElementById('plist-auto'); if (au && document.activeElement !== au) au.value = state.promoAuto || 0;
+            const ig = document.getElementById('plist-ig-v'); if (ig) ig.textContent = state.promoIgIdx || 1;
+        };
         window.promoFitPreview = function() { const b = document.getElementById('pvb-promo'); if (b) b.click(); else alert('Кнопка перегляду ще не з\'явилась — зачекай секунду.'); setTimeout(() => { const p = document.getElementById('pfit-pv'), q = document.getElementById('pvb-promo'); if (p && q) { p.innerText = q.innerText; p.style.outline = q.style.outline; } }, 50); };
         window.promoFitPreset = function(t) {
             if (t === 'ig') { state.promoFit = 'contain'; state.promoMS = 100; state.promoMW = 38; state.promoMH = 100; state.promoMX = 0; state.promoMY = 0; }
@@ -9581,6 +9616,7 @@ const h2 = tab.querySelector('h2'); if (h2) { const sw = document.createElement(
                 document.getElementById('promo-transparent-bg-checkbox').checked = !!state.promoTransparentBg;
                 { const pk = Object.assign({ on: false, mode: 'auto', color: '#00ff00', tol: 70, soft: 40 }, state.promoKey || {}), g = id => document.getElementById(id);
                   if (g('promo-once-checkbox')) g('promo-once-checkbox').checked = state.promoOnce !== false;
+                  try { window.plistRender(); } catch (e) {}
                   { const sv = (id, lb, val) => { const e = g(id); if (e && document.activeElement !== e) { e.value = val; const l = g(lb); if (l) l.textContent = val + '%'; } };
                     const pf = g('pfit-fit'); if (pf && document.activeElement !== pf) pf.value = state.promoFit || '';
                     sv('pfit-s', 'pfit-s-v', state.promoMS === undefined ? 100 : state.promoMS); sv('pfit-w', 'pfit-w-v', state.promoMW === undefined ? 100 : state.promoMW); sv('pfit-h', 'pfit-h-v', state.promoMH === undefined ? 100 : state.promoMH); sv('pfit-x', 'pfit-x-v', state.promoMX || 0); sv('pfit-y', 'pfit-y-v', state.promoMY || 0); }
