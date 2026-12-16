@@ -692,6 +692,9 @@
         .ic-wrap[data-lay=full] .ic-panel::after { content: ''; position: absolute; inset: 0; z-index: 0; pointer-events: none; background: linear-gradient(118deg, transparent 63%, rgba(255,255,255,.045) 63%, rgba(255,255,255,.045) 80%, transparent 80%), linear-gradient(118deg, transparent 80%, rgba(255,255,255,.03) 80%); opacity: var(--ic-op, 1); }
 
         /* --- Вступне табло (повний екран): ТЕМИ ФОНУ, додаткові тексти, анімації літер і фону --- */
+        .ic-wrap[data-lay=card] .ic-panel { isolation: isolate; }
+        .ic-body { position: relative; isolation: isolate; }
+        .ic-fs.ic-fsbg { position: absolute; inset: 0; z-index: -1; pointer-events: none; overflow: hidden; border-radius: inherit; display: block; }
         .ic-fs .fs-bg { position: absolute; inset: 0; overflow: hidden; background: linear-gradient(135deg, var(--fs-a, #0c1a3d), var(--fs-b, #14295a)); }
         .ic-fs .fs-bg s { position: absolute; inset: 0; display: block; text-decoration: none; }
         .ic-wrap[data-fs-theme=classic] .fs-bg { background: none; }
@@ -4502,7 +4505,7 @@
             s.transform = 'translate(-50%, -50%) scale(' + k + ')';
             icCd = { ts: parseInt(cfg.cdTs) || 0, label: g(cfg.cdLabel, ''), end: g(cfg.cdEnd, ''), show: !!cfg.cdShow };
             s.setProperty('--ic-cd', g(cfg.cdColor, '#ffffff')); s.setProperty('--ic-cd-s', (parseInt(g(cfg.cdSize, 34)) || 34) + 'px'); s.setProperty('--ic-sl', (parseInt(g(cfg.sideLogoSize, 90)) || 90) + 'px');
-            const key = JSON.stringify([FULL, cfg.fsBgAnim, cfg.fsLoop, cfg.fsTxtA, cfg.fsTxtAColor, cfg.fsTxtASize, cfg.fsTxtASpace, cfg.fsTxtB, cfg.fsTxtBColor, cfg.fsTxtBSize, cfg.fsTxtBSpace, cfg.fsTitleColor, cfg.fsDateColor, cfg.fsShineOn, cfg.fsAnim, cfg.fsLogo, cfg.fsBrand, cfg.fsTitle, cfg.fsDate, cfg.topText, cfg.logo, cfg.city, cfg.line3, cfg.line4, cfg.line4Size, cfg.footText, cfg.logoSize, cfg.logoL, cfg.logoR, icCd.show && icCd.ts ? 1 : 0, icCd.label]);
+            const key = JSON.stringify([FULL, cfg.fsBgAnim, cfg.fsLoop, cfg.fsTxtA, cfg.fsTxtAColor, cfg.fsTxtASize, cfg.fsTxtASpace, cfg.fsTxtB, cfg.fsTxtBColor, cfg.fsTxtBSize, cfg.fsTxtBSpace, cfg.fsTitleColor, cfg.fsDateColor, cfg.fsShineOn, cfg.fsAnim, cfg.fsLogo, cfg.fsBrand, cfg.fsTitle, cfg.fsDate, cfg.topText, cfg.logo, cfg.city, cfg.line3, cfg.line4, cfg.line4Size, cfg.footText, cfg.logoSize, cfg.logoL, cfg.logoR, cfg.fsTheme, cfg.fsBgAnim, icCd.show && icCd.ts ? 1 : 0, icCd.label]);
             if (key !== icKeyCache || !panel.firstChild) {
                 icKeyCache = key;
                 const ls = Math.max(20, Math.min(200, parseInt(g(cfg.logoSize, 100)) || 100)) / 100;
@@ -4524,7 +4527,10 @@
                     if (icCd.show && icCd.ts) f += '<div class="ic-cd" id="ic-cd"><span class="ic-cd-l">' + esc(icCd.label) + '</span><span class="ic-cd-t" id="ic-cd-t"></span></div>';
                     panel.innerHTML = f + '</div></div>';
                 } else {
-                let h = '<div class="ic-top">' + esc(cfg.topText) + '</div><div class="ic-body">';
+                let h = '';
+                { const BGA2 = g(cfg.fsBgAnim, 'none'), FT2 = g(cfg.fsTheme, 'classic');   // тема й фонові анімації — ті самі, що у повноекранного вигляду
+                  if (FT2 !== 'classic' || BGA2 !== 'none') { h += '<div class="ic-fs ic-fsbg"><div class="fs-bg"><s class="l1"></s><s class="l2"></s>'; if (BGA2 === 'particles') for (let q = 0; q < 16; q++) h += '<i style="--x:' + Math.round((q * 6.3 + (q % 3) * 2.1) % 100) + '%;--s:' + (6 + (q * 7) % 14) + 'px;--d:' + (9 + (q * 5) % 9) + 's;--dl:-' + ((q * 3) % 11) + 's"></i>'; h += '</div></div>'; } }
+                { const bgl = h; h = ''; h += '<div class="ic-top">' + esc(cfg.topText) + '</div><div class="ic-body">' + bgl; }
                 if (logo) h += '<img class="ic-logo" style="max-width:' + Math.round(1000 * ls) + 'px; max-height:' + Math.round(330 * ls) + 'px;" src="' + esc(logo) + '">';
                 else if (cfg.line3) h += '<div class="ic-bigtext ic-shine" style="font-size:' + Math.round(120 * ls) + 'px;">' + esc(cfg.line3) + '</div>';
                 const l4 = String(cfg.line4 || '').trim();
