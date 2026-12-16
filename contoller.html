@@ -1233,13 +1233,13 @@
                         <div id="plist-box" style="display:flex; flex-direction:column; gap:5px; border-bottom:1px solid #4b3a86; padding-bottom:8px;">
                             <div style="font-size:11px; color:#ddd; font-weight:700;">🗂 Список посилань заставки (перемикання з пульта)</div>
                             <div style="display:flex; gap:6px;"><input type="text" id="plist-new" placeholder="Додати: Instagram / YouTube / .mp4 / фото" style="flex:1; min-width:0;"><button class="btn btn-green" style="padding:6px 12px; font-weight:800;" onclick="plistAdd()">＋</button></div>
+                            <label class="btn btn-gray" style="margin:0; padding:8px; font-size:11px; cursor:pointer; text-align:center;">📁 Додати фото зі слайдами (можна кілька) <span id="plist-up-st" style="color:#e0b878;"></span><input type="file" id="plist-file" accept="image/*" multiple style="display:none" onchange="plistFiles(this)"></label>
                             <div id="plist-rows" style="display:flex; flex-direction:column; gap:4px; max-height:180px; overflow-y:auto;"></div>
                             <div style="display:flex; gap:6px; align-items:center;">
                                 <button class="btn" style="flex:1; padding:10px; background:#4c1d95; font-weight:800;" onclick="plistGo(-1)">◀ Попереднє</button>
                                 <button class="btn" style="flex:1; padding:10px; background:#4c1d95; font-weight:800;" onclick="plistGo(1)">Наступне ▶</button>
                             </div>
                             <label style="display:flex; align-items:center; gap:6px; font-size:11px; color:#ccc;">⏱ Автозміна кожні <input type="number" id="plist-auto" min="0" max="600" value="0" style="width:60px; padding:4px;" onchange="plistAuto(this.value)"> с (0 = вимк., працює, поки пульт відкритий)</label>
-                            <div style="display:flex; gap:6px; align-items:center; font-size:11px; color:#ccc;">📷 Слайд каруселі Instagram (експеримент): <button class="btn btn-gray" style="padding:4px 10px;" onclick="plistIg(-1)">−</button><b id="plist-ig-v" style="color:#e0b878; min-width:18px; text-align:center;">1</b><button class="btn btn-gray" style="padding:4px 10px;" onclick="plistIg(1)">+</button></div>
                         </div>
                         <div class="switch-row">
                             <span style="font-size:11px; color:#ddd; font-weight:700;">🟩 Прибрати фон відео (хромакей)</span>
@@ -2205,6 +2205,20 @@
         window.plistAdd = function() { const i = document.getElementById('plist-new'), u = (i.value || '').trim(); if (!u) return; const a = plistArr().slice(); a.push(u); state.promoList = a; i.value = ''; if (a.length === 1 || !state.promoUrl) { plistSelect(a.length - 1); } else set(matchRef, state); };
         window.plistDel = function(k) { const a = plistArr().slice(); a.splice(k, 1); state.promoList = a; if (state.promoIdx >= a.length) state.promoIdx = Math.max(0, a.length - 1); set(matchRef, state); };
         window.plistGo = function(d) { const a = plistArr(); if (!a.length) return; plistSelect((state.promoIdx === undefined ? -1 : state.promoIdx) + d); };
+        window.plistFiles = async function(inp) {
+            const fs = Array.from(inp.files || []), st = document.getElementById('plist-up-st'); if (!fs.length) return;
+            const a = plistArr().slice(), had = a.length; let n = 0;
+            for (const f of fs) {
+                n++; if (st) st.textContent = '⏳ ' + n + '/' + fs.length;
+                try {
+                    const du = await new Promise((res, rej) => tvResize(f, 1600, 1600, 'image/jpeg', res));
+                    let u = du; try { u = await window.__imgUp(du); } catch (e) {}
+                    a.push(u); state.promoList = a.slice(); set(matchRef, state);
+                } catch (e) { console.error(e); }
+            }
+            if (st) st.textContent = '✅'; setTimeout(() => { if (st) st.textContent = ''; }, 2500); inp.value = '';
+            if (!had && a.length) plistSelect(0);
+        };
         window.plistIg = function(d) { state.promoIgIdx = Math.max(1, Math.min(20, (parseInt(state.promoIgIdx) || 1) + d)); const e = document.getElementById('plist-ig-v'); if (e) e.textContent = state.promoIgIdx; set(matchRef, state); };
         window.plistAuto = function(v) { state.promoAuto = Math.max(0, Math.min(600, parseInt(v) || 0)); set(matchRef, state); };
         setInterval(() => { try { const n = (state && state.promoAuto) || 0, a = plistArr(); if (n > 0 && a.length > 1 && state.showFullscreenPromo) { window.__plT = (window.__plT || 0) + 1; if (window.__plT >= n) { window.__plT = 0; plistGo(1); } } else window.__plT = 0; } catch (e) {} }, 1000);
@@ -2213,7 +2227,7 @@
             if (box.dataset.sig !== sig) {
                 box.dataset.sig = sig; box.innerHTML = '';
                 a.forEach((u, k) => { const r = document.createElement('div'); r.style.cssText = 'display:flex; gap:4px; align-items:center; padding:4px 6px; border-radius:6px; background:' + (k === state.promoIdx ? '#4c1d95' : '#222') + '; font-size:11px;';
-                    const t = document.createElement('div'); t.style.cssText = 'flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; cursor:pointer; color:#eee;'; t.textContent = (k + 1) + '. ' + u; t.onclick = () => plistSelect(k);
+                    const t = document.createElement('div'); t.style.cssText = 'flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; cursor:pointer; color:#eee;'; t.textContent = (k + 1) + '. ' + (/^data:image/.test(u) || /firebasestorage|\/media\//.test(u) ? '🖼 фото' : u); t.onclick = () => plistSelect(k);
                     const d = document.createElement('button'); d.className = 'btn btn-red'; d.style.cssText = 'padding:2px 8px;'; d.textContent = '✕'; d.onclick = () => plistDel(k); r.appendChild(t); r.appendChild(d); box.appendChild(r); });
             }
             const au = document.getElementById('plist-auto'); if (au && document.activeElement !== au) au.value = state.promoAuto || 0;
@@ -7781,18 +7795,6 @@ function dbParseRounds(text) {
             }
             setInterval(() => { try { inject(); } catch (e) {} }, 1500);
             setInterval(() => { Object.keys(pvOn).forEach(k => { if (pvOn[k]) send(k); }); }, 1500);
-            // --- Instagram-карусель: дотик по лівій / правій половині міні-екрана перемикає слайд і на оверлеї ---
-            (function igTap() {
-                const mk = (side) => { const z = document.createElement('div'); z.style.cssText = 'position:absolute; top:0; bottom:44px; width:50%; z-index:4; display:none; align-items:center; ' + (side < 0 ? 'left:0; justify-content:flex-start; padding-left:10px;' : 'right:0; justify-content:flex-end; padding-right:10px;') + ' cursor:pointer; -webkit-tap-highlight-color:transparent;';
-                    const ar = document.createElement('div'); ar.style.cssText = 'background:rgba(0,0,0,.55); color:#fff; font:800 20px/1 sans-serif; border-radius:50%; width:34px; height:34px; display:flex; align-items:center; justify-content:center; pointer-events:none;'; ar.textContent = side < 0 ? '‹' : '›'; z.appendChild(ar);
-                    z.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); if (window.plistIg) window.plistIg(side); }); stage.appendChild(z); return z; };
-                const L = mk(-1), R = mk(1);
-                const cnt = document.createElement('div'); cnt.style.cssText = 'position:absolute; left:50%; bottom:50px; transform:translateX(-50%); z-index:5; display:none; background:rgba(0,0,0,.6); color:#fff; font:700 11px sans-serif; padding:3px 9px; border-radius:10px; pointer-events:none;'; stage.appendChild(cnt);
-                setInterval(() => { try {
-                    const u = String((state && (state.promoUrl || state.promoSrc)) || ''), on = /instagram\.com\/(?:[\w.]+\/)?(p|reels?|tv)\//i.test(u) && !!(state.showFullscreenPromo || pvOn.promo) && !(state.promoTypeIsText);
-                    L.style.display = R.style.display = on ? 'flex' : 'none'; cnt.style.display = on ? 'block' : 'none'; if (on) cnt.textContent = 'слайд ' + (parseInt(state.promoIgIdx) || 1);
-                } catch (e) {} }, 400);
-            })();
         })();
 
         // ===== (диктор видалено; прихований якір для наступних карток) =====
