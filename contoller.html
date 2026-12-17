@@ -7879,6 +7879,82 @@ function dbParseRounds(text) {
             setTimeout(() => { loaded = true; }, 3000);
         })();
 
+        // ===== ІНТРО-ВІДЕО (intro.html): налаштування з редактора + показ на оверлеї (padel/introvid, padel/introvid_cfg) =====
+        (function ivInit() {
+            const tab = document.getElementById('tab-tournament'); if (!tab) return;
+            const LS = 'padel.iv.v1';
+            let d = { court: 'all', scene: 0, delay: 0, autoHide: true, hold: 3 };
+            try { Object.assign(d, JSON.parse(localStorage.getItem(LS) || '{}')); } catch (e) { }
+            let names = [], info = '';
+            const inp = 'width:100%; padding:6px; border-radius:6px; border:1px solid #444; background:#222; color:#fff; box-sizing:border-box;';
+            const lab = t => '<span style="font-size:11px; color:#ccc;">' + t + '</span>';
+            const card = document.createElement('div'); card.id = 'iv-card'; card.className = 'card'; card.style.cssText = 'display:none; flex-direction:column; gap:8px;';
+            const head = document.createElement('button'); head.type = 'button'; head.id = 'iv-head'; head.className = 'tcol-head'; head.innerHTML = '<span>🎞 Intro (вступне відео intro.html)</span><span class="tcol-arrow">▸</span>';
+            head.onclick = () => { const o = card.style.display === 'none'; card.style.display = o ? 'flex' : 'none'; head.classList.toggle('open', o); };
+            card.innerHTML =
+                '<div style="font-size:10px; color:#9bd; line-height:1.4;">1) У редакторі <b>intro.html</b> налаштуйте сцени → «⬇ Зберегти налаштування (JSON)». 2) Завантажте цей JSON тут. 3) «▶ ПОКАЗАТИ» — оверлей на весь екран програє інтро. Файл <b>intro.html</b> має лежати поруч з overley.html.</div>' +
+                '<a href="intro.html" target="_blank" class="btn btn-gray" style="text-align:center; text-decoration:none; padding:8px;">✏️ Відкрити редактор інтро</a>' +
+                '<div class="row">' + lab('📂 Налаштування інтро (JSON з редактора):') + '<input type="file" id="iv-file" accept=".json,application/json" style="font-size:11px; color:#ccc; width:100%;"></div>' +
+                '<div id="iv-info" style="font-size:11px; color:#aaa;">Налаштування ще не завантажені</div>' +
+                '<div class="row">' + lab('Показувати на кортах:') + '<select id="iv-court" style="' + inp + '"><option value="all">Усі корти</option>' + [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(n => '<option value="' + n + '">Корт ' + n + '</option>').join('') + '</select></div>' +
+                '<div class="row">' + lab('Почати зі сцени:') + '<select id="iv-scene" style="' + inp + '"><option value="0">1</option></select></div>' +
+                '<div class="row">' + lab('Затримка перед стартом, с:') + '<input type="number" id="iv-delay" min="0" max="60" step="0.5" style="' + inp + '"></div>' +
+                '<div class="row">' + lab('Сховати оверлей інтро автоматично після завершення:') + '<input type="checkbox" id="iv-auto" style="width:20px; height:20px;"></div>' +
+                '<div class="row">' + lab('…через (с) після останнього кадру:') + '<input type="number" id="iv-hold" min="0" max="120" step="0.5" style="' + inp + '"></div>' +
+                '<div style="display:flex; gap:8px;"><button class="btn btn-green" style="flex:1; padding:12px; font-weight:800;" id="iv-play">▶ ПОКАЗАТИ / СПОЧАТКУ</button><button class="btn btn-red" style="flex:1; padding:12px; font-weight:800;" id="iv-stop">⏹ СХОВАТИ</button></div>' +
+                '<div style="display:flex; gap:8px;"><button class="btn btn-gray" style="flex:1; padding:8px;" id="iv-prev">⏮ Сцена</button><button class="btn btn-gray" style="flex:1; padding:8px;" id="iv-pause">⏸ Пауза</button><button class="btn btn-gray" style="flex:1; padding:8px;" id="iv-resume">▶ Далі</button><button class="btn btn-gray" style="flex:1; padding:8px;" id="iv-next">Сцена ⏭</button></div>' +
+                '<div id="iv-st" style="font-size:11px; color:#9bd;"></div>';
+            tab.appendChild(head); tab.appendChild(card);
+            // розміщення: після блоку «🎬 Вступне табло», інакше в кінець вкладки
+            { let tries = 0; const mv = setInterval(() => { const ic = Array.from(tab.children).find(e => e.classList && e.classList.contains('tcol-head') && /^\s*🎬 Вступне табло/.test(e.textContent)); if (ic && ic.nextElementSibling) { const c = ic.nextElementSibling; if (head.previousElementSibling !== c) { c.after(head); head.after(card); } clearInterval(mv); } else if (++tries > 24) clearInterval(mv); }, 250); }
+            const $ = id => document.getElementById(id);
+            const st = (t, ok) => { const e = $('iv-st'); if (e) { e.textContent = t; e.style.color = ok === false ? '#f66' : '#7c7'; } };
+            const persist = () => { try { localStorage.setItem(LS, JSON.stringify(d)); } catch (e) { } };
+            function fillScenes() { const s = $('iv-scene'); if (!s) return; s.innerHTML = (names.length ? names : ['1']).map((n, i) => '<option value="' + i + '">' + (i + 1) + '. ' + String(n).replace(/[<>&]/g, '') + '</option>').join(''); s.value = String(Math.min(d.scene, Math.max(0, names.length - 1))); }
+            function sync() { $('iv-court').value = String(d.court); $('iv-delay').value = d.delay; $('iv-auto').checked = !!d.autoHide; $('iv-hold').value = d.hold; fillScenes(); $('iv-info').textContent = info || 'Налаштування ще не завантажені'; }
+            sync();
+            $('iv-court').onchange = e => { d.court = e.target.value; persist(); };
+            $('iv-scene').onchange = e => { d.scene = parseInt(e.target.value) || 0; persist(); };
+            $('iv-delay').onchange = e => { d.delay = Math.max(0, parseFloat(e.target.value) || 0); persist(); };
+            $('iv-auto').onchange = e => { d.autoHide = e.target.checked; persist(); };
+            $('iv-hold').onchange = e => { d.hold = Math.max(0, parseFloat(e.target.value) || 0); persist(); };
+            function sendCmd(act) {
+                const data = { act, seq: Date.now(), court: d.court, scene: d.scene, delay: d.delay, autoHide: !!d.autoHide, hold: d.hold };
+                const fb = () => set(ref(db, 'padel/courts/_introvid'), data).then(() => st('Надіслано ✅ (' + act + ')'), e2 => st((e2 && e2.message) || 'помилка', false));
+                try { set(ref(db, 'padel/introvid'), data).then(() => st('Надіслано ✅ (' + act + ')'), fb); } catch (e) { fb(); }
+            }
+            $('iv-play').onclick = () => sendCmd('play');
+            $('iv-stop').onclick = () => sendCmd('stop');
+            $('iv-pause').onclick = () => sendCmd('pause');
+            $('iv-resume').onclick = () => sendCmd('resume');
+            $('iv-next').onclick = () => sendCmd('next');
+            $('iv-prev').onclick = () => sendCmd('prev');
+            // ---- завантаження JSON: картинки стискаємо, щоб влізти в базу ----
+            const shrink = (src, mx, q) => new Promise(res => { const im = new Image(); im.onload = () => { try { const k = Math.min(1, mx / Math.max(im.naturalWidth, im.naturalHeight)); const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(im.naturalWidth * k)); c.height = Math.max(1, Math.round(im.naturalHeight * k)); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); const o = c.toDataURL('image/webp', q); res(o && o.length < src.length ? o : src); } catch (e) { res(src); } }; im.onerror = () => res(src); im.src = src; });
+            async function packCfg(o, mx, q) { const cache = new Map(); const jobs = []; (function w(x) { if (Array.isArray(x)) x.forEach((v, i) => { if (typeof v === 'string') { if (/^data:image\/(?!svg)/.test(v)) jobs.push(v); } else w(v); }); else if (x && typeof x === 'object') for (const k in x) { const v = x[k]; if (typeof v === 'string') { if (/^data:image\/(?!svg)/.test(v)) jobs.push(v); } else w(v); } })(o); for (const j of new Set(jobs)) cache.set(j, await shrink(j, mx, q)); (function w(x) { if (Array.isArray(x)) x.forEach((v, i) => { if (typeof v === 'string') { if (cache.has(v)) x[i] = cache.get(v); } else w(v); }); else if (x && typeof x === 'object') for (const k in x) { const v = x[k]; if (typeof v === 'string') { if (cache.has(v)) x[k] = cache.get(v); } else w(v); } })(o); return JSON.stringify(o); }
+            $('iv-file').onchange = async e => {
+                const f = e.target.files && e.target.files[0]; if (!f) return;
+                try {
+                    st('Обробка файлу…');
+                    const o = JSON.parse(await f.text()); if (!o || !o.g || !Array.isArray(o.scenes) || !o.scenes.length) throw new Error('це не файл налаштувань intro.html');
+                    let str = await packCfg(o, 1600, 0.82);
+                    if (str.length > 8e6) { const o2 = JSON.parse(str); str = await packCfg(o2, 1100, 0.65); }
+                    if (str.length > 9.5e6) throw new Error('файл завеликий (' + (str.length / 1e6).toFixed(1) + ' МБ) — зменште кількість/розмір фото');
+                    const data = { json: str, ts: Date.now(), name: f.name, scenes: o.scenes.map(s => s.name || '') };
+                    const ok = () => { st('Налаштування збережено ✅ (' + (str.length / 1e6).toFixed(2) + ' МБ)'); };
+                    const fb = () => set(ref(db, 'padel/courts/_introvid_cfg'), data).then(ok, e2 => st((e2 && e2.message) || 'помилка запису', false));
+                    const meta = { ts: data.ts, name: data.name, scenes: data.scenes, size: str.length };
+                    const mw = () => { try { set(ref(db, 'padel/introvid_meta'), meta).catch(() => set(ref(db, 'padel/courts/_introvid_meta'), meta).catch(() => { })); } catch (e3) { } };
+                    try { set(ref(db, 'padel/introvid_cfg'), data).then(() => { mw(); ok(); }, () => fb().then(mw)); } catch (e2) { fb().then(mw); }
+                } catch (err) { st('⚠️ ' + (err && err.message || err), false); }
+                e.target.value = '';
+            };
+            let g1 = null, g2 = null;
+            const adopt = () => { const v = (g1 && g2) ? (g1.ts >= g2.ts ? g1 : g2) : (g1 || g2); if (!v) return; names = Array.isArray(v.scenes) ? v.scenes : []; info = '✅ Завантажено: ' + (v.name || 'інтро') + ' · сцен: ' + names.length + ' · ' + (v.size ? (v.size / 1e6).toFixed(2) : '?') + ' МБ'; sync(); };
+            onValue(ref(db, 'padel/introvid_meta'), s => { const v = s.val(); g1 = v && v.ts ? v : null; adopt(); }, () => { });
+            onValue(ref(db, 'padel/courts/_introvid_meta'), s => { const v = s.val(); g2 = v && v.ts ? v : null; adopt(); }, () => { });
+        })();
+
         // ===== ФОТО-ТАБЛО: до 12 скрінів/фото таблиць (padel/photoboard) =====
         (function pbInit() {
             const anchor = document.getElementById('gt-card'); if (!anchor) return;
