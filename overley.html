@@ -7058,7 +7058,7 @@
                 const P = pages(), team = P.team, dl = P.dl; if (page >= P.pg.length) page = 0; let list = (P.pg[page] || []).slice(); const up = cfg.upper !== false, nm = x => esc(up ? x.toUpperCase() : x);
                 const early = page === 0 && phase < 2 && seqOn(); // перша сторінка до перестановки: порядок за початковими значеннями
                 if (early) list.sort((a, b) => team ? (dl ? (b.avg0 - a.avg0 || a.o - b.o) : a.o - b.o) : (b.r - a.r || a.i - b.i));
-                const colsN = num(cfg.cols, 0) || (list.length > (team ? 6 : 8) ? 2 : 1); board.style.setProperty('--pr-cols', Math.min(3, colsN));
+                const colsN = num(cfg.cols, 0) || (team ? (list.length > 6 ? 2 : 1) : 1); board.style.setProperty('--pr-cols', Math.min(3, colsN));
                 const base = page * P.per, top3 = cfg.topColors !== false, ph = early ? phase : 2;
                 const showAvg = team && cfg.showAvg !== false && (dl || ph >= 1), chips = dl && ph >= 1, mvOn = dl && ph >= 2, inc = ph === 1 && page === 0;
                 const val = (x) => ph === 0 ? x.r : (ph === 1 && dl ? x.r : x.f), tw = x => (ph === 1 && dl) ? ' data-from="' + x.r + '" data-to="' + x.f + '"' : '';
@@ -7108,18 +7108,28 @@
                 requestAnimationFrame(step);
             }
             // плавне переміщення рядків/команд на нові місця (FLIP)
+            let __ri = 0;
             function reorder() {
-                const old = {}; const k = board.getBoundingClientRect().width / (board.offsetWidth || 1) || 1;
+                __ri = 0; const old = {}; const k = board.getBoundingClientRect().width / (board.offsetWidth || 1) || 1;
                 board.querySelectorAll('[data-k]').forEach(e => { const r = e.getBoundingClientRect(); old[e.dataset.k] = { x: r.left, y: r.top }; });
                 tweenId++; phase = 2; content(true);
                 if (!board.animate) return;
-                board.querySelectorAll('[data-k]').forEach(e => { const o = old[e.dataset.k], r = e.getBoundingClientRect(); if (!o) return; const dx = (o.x - r.left) / k, dy = (o.y - r.top) / k; if (Math.abs(dx) + Math.abs(dy) < 1) return; e.style.zIndex = '2'; e.animate([{ transform: 'translate(' + dx + 'px,' + dy + 'px)' }, { transform: 'none' }], { duration: Math.max(300, num(cfg.moveSec, 1.1) * 1000), easing: 'cubic-bezier(.4,0,.2,1)', fill: 'both' }); });
+                board.querySelectorAll('[data-k]').forEach(e => { const o = old[e.dataset.k], r = e.getBoundingClientRect(); if (!o) return; const dx = (o.x - r.left) / k, dy = (o.y - r.top) / k; if (Math.abs(dx) + Math.abs(dy) < 1) return; e.style.zIndex = '2'; const D = Math.max(300, num(cfg.moveSec, 1.1) * 1000), FX = g(cfg.sortFx, 'slide'), T0 = 'translate(' + dx + 'px,' + dy + 'px)', rnd = () => (Math.random() - 0.5), idx = ++__ri;
+                    let kf, op = { duration: D, easing: 'cubic-bezier(.4,0,.2,1)', fill: 'both' };
+                    if (FX === 'bounce') { kf = [{ transform: T0 }, { transform: 'translate(0,0)', offset: 0.7 }, { transform: 'translate(0,-' + Math.min(26, Math.abs(dy) * 0.1 + 8) + 'px)', offset: 0.85 }, { transform: 'none' }]; op.easing = 'cubic-bezier(.5,0,.3,1)'; }
+                    else if (FX === 'shuffle') { kf = [{ transform: T0 }, { transform: 'translate(' + (dx * 0.5 + rnd() * 420) + 'px,' + (dy * 0.5 + rnd() * 260) + 'px) rotate(' + (rnd() * 18) + 'deg) scale(.92)', offset: 0.45, opacity: 0.85 }, { transform: 'translate(' + (rnd() * 120) + 'px,' + (rnd() * 70) + 'px) rotate(' + (rnd() * 6) + 'deg)', offset: 0.75 }, { transform: 'none', opacity: 1 }]; op.duration = D * 1.25; }
+                    else if (FX === 'flip') { kf = [{ transform: 'perspective(900px) ' + T0 + ' rotateX(0deg)' }, { transform: 'perspective(900px) translate(' + dx * 0.4 + 'px,' + dy * 0.4 + 'px) rotateX(90deg)', offset: 0.4, opacity: 0.2 }, { transform: 'perspective(900px) translate(' + dx * 0.1 + 'px,' + dy * 0.1 + 'px) rotateX(-40deg)', offset: 0.65, opacity: 0.8 }, { transform: 'none', opacity: 1 }]; }
+                    else if (FX === 'wave') { kf = [{ transform: T0 }, { transform: 'none' }]; op.delay = Math.min(900, idx * 90); op.easing = 'cubic-bezier(.3,.9,.3,1.2)'; }
+                    else if (FX === 'zoom') { kf = [{ transform: T0 + ' scale(1)' }, { transform: 'translate(' + dx * 0.5 + 'px,' + dy * 0.5 + 'px) scale(1.14)', offset: 0.5, filter: 'brightness(1.3)' }, { transform: 'none', filter: 'none' }]; }
+                    else if (FX === 'fade') { kf = [{ transform: 'none', opacity: 1 }, { transform: 'none', opacity: 0, offset: 0.4 }, { transform: 'none', opacity: 0, offset: 0.5 }, { transform: 'none', opacity: 1 }]; op.easing = 'ease-in-out'; }
+                    else kf = [{ transform: T0 }, { transform: 'none' }];
+                    e.animate(kf, op); });
             }
             function clear() { clearTimeout(endT); clearInterval(pgT); clearTimeout(seqT1); clearTimeout(seqT2); clearTimeout(modeT); anT.forEach(clearTimeout); anT = []; pairAnim = null; try { cleanAsm(); } catch (e) { } }
             const visibleNow = () => { const ct = g(cfg.court, 'all'); return !!cfg.show && __ctOk(ct, courtNum); };
             function run(quiet) {
                 clearTimeout(seqT1); clearTimeout(seqT2); clearInterval(pgT); tweenId++; page = 0; phase = seqOn() ? 0 : 2; vars(); content(!!quiet);
-                if (seqOn()) { seqT1 = setTimeout(() => { phase = 1; content(true); if (dlOn()) tween(Math.max(0.4, num(cfg.tweenSec, 1.4))); if (sortOn()) seqT2 = setTimeout(reorder, Math.max(0.3, num(cfg.sortDelay, 1.4)) * 1000 + (dlOn() ? num(cfg.tweenSec, 1.4) * 1000 : 0)); else seqT2 = setTimeout(() => { phase = 2; }, 100); }, Math.max(0.5, quiet ? num(cfg.pairHold, 5) : num(cfg.avgDelay, 2)) * 1000); }
+                if (seqOn()) { seqT1 = setTimeout(() => { phase = 1; content(true); if (dlOn()) tween(Math.max(0.4, num(cfg.tweenSec, 1.4))); if (sortOn()) { let flyMs = 0; try { if (teamsMode() && cfg.showAvg !== false && cfg.avgFly !== false && !dlOn()) { const nT = (pages().pg[0] || []).length; flyMs = (Math.max(0, nT - 1) * Math.max(0, num(cfg.avgFlyGap, 0.35)) + Math.max(0.3, num(cfg.avgFlySec, 0.8))) * 1000; } } catch (e) { } seqT2 = setTimeout(reorder, Math.max(0.3, num(cfg.sortDelay, 1.5)) * 1000 + flyMs + (dlOn() ? num(cfg.tweenSec, 1.4) * 1000 : 0)); } else seqT2 = setTimeout(() => { phase = 2; }, 100); }, Math.max(0.5, quiet ? num(cfg.pairHold, 5) : num(cfg.avgDelay, 2)) * 1000); }
                 const P = pages(); if (P.pg.length > 1) pgT = setInterval(() => { page = (page + 1) % pages().pg.length; if (page > 0 || phase >= 1) phase = 2; content(false); }, Math.max(2, num(cfg.pageSec, 7)) * 1000);
             }
             // послідовний показ: спочатку кожен гравець окремо → через N с → пари як у PADO (→ за бажанням по колу)
@@ -7157,7 +7167,26 @@
                     src.style.visibility = 'hidden'; const gap = parseFloat(getComputedStyle(src.parentNode).rowGap) || 0;
                     src.animate([{ maxHeight: sh + 'px', marginBottom: '0px', paddingTop: getComputedStyle(src).paddingTop, paddingBottom: getComputedStyle(src).paddingBottom }, { maxHeight: '0px', marginBottom: (-gap) + 'px', paddingTop: '0px', paddingBottom: '0px' }], { duration: 520, delay: 150, easing: 'cubic-bezier(.5,0,.2,1)', fill: 'forwards' });
                     const shelf = g(cfg.brickFx, 'shelf') === 'shelf', trc = tEl.getBoundingClientRect();
-                    const kf = shelf ? [
+                    const FXB = g(cfg.brickFx, 'shelf'), kf = FXB === 'drop' ? [
+                        { transform: T(dx, dy - 460, kd * 1.15, 0, 120), opacity: 0, offset: 0 },
+                        { transform: T(dx, dy - 460, kd * 1.15, 0, 120), opacity: 1, offset: 0.12, easing: 'cubic-bezier(.5,0,1,.6)' },
+                        { transform: T(dx, dy, kd, 0, 0), opacity: 1, offset: 0.62 },
+                        { transform: T(dx, dy - 38, kd, 0, 0), opacity: 1, offset: 0.76, easing: 'ease-in' },
+                        { transform: T(dx, dy, kd, 0, 0), opacity: 1, offset: 0.88 },
+                        { transform: T(dx, dy, kd, 0, 0), opacity: 0, offset: 1 }] : FXB === 'spin' ? [
+                        { transform: T(sx, sy, ks, 0, 0), opacity: 1, offset: 0 },
+                        { transform: T(mx, my, (ks + kd) / 2 * 1.2, 360, 140), opacity: 1, offset: 0.5 },
+                        { transform: T(dx, dy, kd, 720, 0), opacity: 1, offset: 0.88 },
+                        { transform: T(dx, dy, kd, 720, 0), opacity: 0, offset: 1 }] : FXB === 'magnet' ? [
+                        { transform: T(sx, sy, ks, 0, 0), opacity: 1, offset: 0, easing: 'cubic-bezier(.7,0,.9,.4)' },
+                        { transform: T(dx - 14, dy, kd, 0, 0), opacity: 1, offset: 0.72, easing: 'cubic-bezier(.2,.9,.3,1.4)' },
+                        { transform: T(dx, dy, kd, 0, 0), opacity: 1, offset: 0.9 },
+                        { transform: T(dx, dy, kd, 0, 0), opacity: 0, offset: 1 }] : FXB === 'zoom' ? [
+                        { transform: T(sx, sy, ks, 0, 0), opacity: 1, offset: 0 },
+                        { transform: T(sx - (sw * ks) * 0.15, sy - sh * ks * 0.4, ks * 1.5, 0, 200), opacity: 1, offset: 0.3 },
+                        { transform: T(dx - dr.width * 0.15, dy - dr.height * 0.4, kd * 1.5, 0, 200), opacity: 1, offset: 0.68, easing: 'cubic-bezier(.4,0,.2,1)' },
+                        { transform: T(dx, dy, kd, 0, 0), opacity: 1, offset: 0.9 },
+                        { transform: T(dx, dy, kd, 0, 0), opacity: 0, offset: 1 }] : shelf ? [
                         { transform: T(sx, sy, ks, 0, 0), opacity: 1, offset: 0, easing: 'cubic-bezier(.4,.1,.2,1)' },
                         { transform: T(Math.min(sx, trc.left - dr.width - 24), dy, kd, -18, 60), opacity: 1, offset: 0.42, easing: 'cubic-bezier(.25,.7,.2,1)' },
                         { transform: T(dx + 7, dy, kd, 0, 0), opacity: 1, offset: 0.8, easing: 'ease-out' },
