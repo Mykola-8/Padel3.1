@@ -6328,6 +6328,55 @@
             return {};
         })();
 
+        // ===== ІНТРО-ВІДЕО (intro.html у iframe, керується з пульта: padel/introvid + padel/introvid_cfg) =====
+        (function ivInit() {
+            const courtNum = parseInt(courtId) || 1;
+            let wrap = null, fr = null, frReady = false, cfgStr = '', cfgTs = 0, c1 = null, c2 = null, k1 = null, k2 = null, lastSeq = null, hideT = null, startT = null, autoT = null, opts = { autoHide: true, hold: 3 };
+            function ensure() {
+                if (wrap) return;
+                wrap = document.createElement('div'); wrap.id = 'iv-wrap'; wrap.style.cssText = 'position:fixed; inset:0; z-index:9900; background:#000; opacity:0; visibility:hidden; pointer-events:none; transition:opacity .5s ease;';
+                fr = document.createElement('iframe'); fr.id = 'iv-frame'; fr.setAttribute('allowtransparency', 'true'); fr.style.cssText = 'position:absolute; inset:0; width:100%; height:100%; border:0; background:#000;';
+                fr.src = 'intro.html?embed=1'; wrap.appendChild(fr); document.body.appendChild(wrap);
+            }
+            const post = m => { try { m.__intro = 1; fr && fr.contentWindow && fr.contentWindow.postMessage(m, '*'); } catch (e) { } };
+            function pushCfg() { if (frReady && cfgStr) post({ type: 'cfg', cfg: cfgStr }); }
+            function show() { ensure(); clearTimeout(hideT); wrap.style.visibility = 'visible'; void wrap.offsetWidth; wrap.style.opacity = '1'; }
+            function hide() { clearTimeout(startT); clearTimeout(autoT); if (!wrap) return; wrap.style.opacity = '0'; clearTimeout(hideT); hideT = setTimeout(() => { wrap.style.visibility = 'hidden'; post({ type: 'stop' }); }, 600); }
+            window.addEventListener('message', e => {
+                const m = e.data; if (!m || m.__intro !== 1 || !fr || e.source !== fr.contentWindow) return;
+                if (m.type === 'ready') { frReady = true; pushCfg(); }
+                else if (m.type === 'ended') { clearTimeout(autoT); if (opts.autoHide) autoT = setTimeout(hide, Math.max(0, +opts.hold || 0) * 1000); }
+            });
+            function cfgAdopt() {
+                const v = (c1 && c2) ? (c1.ts >= c2.ts ? c1 : c2) : (c1 || c2); if (!v || !v.json || v.ts === cfgTs) return;
+                cfgTs = v.ts; cfgStr = v.json; pushCfg();
+            }
+            const mine = c => { const t = String(c.court == null ? 'all' : c.court); return t === 'all' || parseInt(t) === courtNum; };
+            function run(c) {
+                if (!c || !c.seq) return;
+                if (lastSeq === null) { lastSeq = c.seq; return; }   // перший знімок після завантаження сторінки — не відтворюємо
+                if (c.seq <= lastSeq) return; lastSeq = c.seq;
+                if (!mine(c)) return;
+                opts = { autoHide: c.autoHide !== false, hold: c.hold };
+                if (c.act === 'play') {
+                    if (!cfgStr) { console.warn('intro: налаштування не завантажені'); return; }
+                    ensure(); clearTimeout(startT); clearTimeout(autoT);
+                    const go = () => { show(); post({ type: 'play', scene: c.scene || 0 }); };
+                    const dl = Math.max(0, +c.delay || 0) * 1000;
+                    const kick = () => { if (!frReady) { setTimeout(kick, 200); return; } pushCfg(); startT = setTimeout(go, dl); };
+                    kick();
+                }
+                else if (c.act === 'stop') hide();
+                else if (c.act === 'pause' || c.act === 'resume' || c.act === 'next' || c.act === 'prev') post({ type: c.act });
+            }
+            const pick = () => { const a = k1, b = k2; const v = (a && b) ? ((a.seq || 0) >= (b.seq || 0) ? a : b) : (a || b); if (v) run(v); else if (lastSeq === null) lastSeq = 0; };
+            onValue(ref(db, 'padel/introvid_cfg'), s => { const v = s.val(); c1 = v && v.json ? v : null; cfgAdopt(); }, () => { });
+            onValue(ref(db, 'padel/courts/_introvid_cfg'), s => { const v = s.val(); c2 = v && v.json ? v : null; cfgAdopt(); }, () => { });
+            onValue(ref(db, 'padel/introvid'), s => { k1 = s.val(); pick(); }, () => { });
+            onValue(ref(db, 'padel/courts/_introvid'), s => { k2 = s.val(); pick(); }, () => { });
+            window.__ivCtl = { show, hide };
+        })();
+
         // ===== 3D-ЕФЕКТ «У ПОВІТРІ» ДЛЯ ТАБЛО (padel/float3d) =====
         (function () {
             let gcfg = null, ccfg = null, mcfg = null, mj = '', last = '';
