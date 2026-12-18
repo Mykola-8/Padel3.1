@@ -7894,8 +7894,9 @@ function dbParseRounds(text) {
             const head = document.createElement('button'); head.type = 'button'; head.id = 'iv-head'; head.className = 'tcol-head'; head.innerHTML = '<span>🎞 Intro (вступне відео intro.html)</span><span class="tcol-arrow">▸</span>';
             head.onclick = () => { const o = card.style.display === 'none'; card.style.display = o ? 'flex' : 'none'; head.classList.toggle('open', o); };
             card.innerHTML =
-                '<div style="font-size:10px; color:#9bd; line-height:1.4;">1) «✏️ Редагувати інтро» — сцени, тексти, цифри, фото, анімації. 2) У редакторі «💾 Зберегти на оверлей». 3) «▶ ПОКАЗАТИ» — оверлей на весь екран програє інтро. Окремі файли на GitHub не потрібні.</div>' +
-                '<button class="btn btn-gold" id="iv-edit" style="padding:12px; font-weight:800; background:#c9a82a; color:#111;">✏️ Редагувати інтро</button>' +
+                '<div style="font-size:10px; color:#9bd; line-height:1.4;">Налаштовуйте сцени нижче — зміни зберігаються автоматично. «▶ Показати цю сцену на оверлеї» — швидка перевірка. «▶ ПОКАЗАТИ» — оверлей програє все інтро на весь екран.</div>' +
+                '<div id="iv-ed" style="display:flex; flex-direction:column; gap:8px;"></div>' +
+                '<button class="btn btn-gray" id="iv-edit" style="padding:9px;">🖥 Повний редактор з прев’ю (великий екран)</button>' +
                 '<div class="row">' + lab('📂 Або завантажити готовий JSON (резервна копія):') + '<input type="file" id="iv-file" accept=".json,application/json" style="font-size:11px; color:#ccc; width:100%;"></div>' +
                 '<div id="iv-info" style="font-size:11px; color:#aaa;">Налаштування ще не завантажені</div>' +
                 '<div class="row">' + lab('Показувати на кортах:') + '<select id="iv-court" style="' + inp + '"><option value="all">Усі корти</option>' + [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(n => '<option value="' + n + '">Корт ' + n + '</option>').join('') + '</select></div>' +
@@ -7939,13 +7940,13 @@ function dbParseRounds(text) {
                 try { st('Обробка файлу…'); await publish(JSON.parse(await f.text()), f.name); } catch (err) { st('⚠️ ' + (err && err.message || err), false); }
                 e.target.value = '';
             };
-            async function publish(o, name) {
+            async function publish(o, name, noPack) {
                 {
                     if (!o || !o.g || !Array.isArray(o.scenes) || !o.scenes.length) throw new Error('це не файл налаштувань intro');
-                    let str = await packCfg(o, 1600, 0.82);
+                    let str = noPack ? JSON.stringify(o) : await packCfg(o, 1600, 0.82);
                     if (str.length > 8e6) { const o2 = JSON.parse(str); str = await packCfg(o2, 1100, 0.65); }
                     if (str.length > 9.5e6) throw new Error('файл завеликий (' + (str.length / 1e6).toFixed(1) + ' МБ) — зменште кількість/розмір фото');
-                    const data = { json: str, ts: Date.now(), name: name, scenes: o.scenes.map(s => s.name || '') };
+                    lastTs = Date.now(); const data = { json: str, ts: lastTs, name: name, scenes: o.scenes.map(s => s.name || '') };
                     const ok = () => { st('Налаштування збережено ✅ (' + (str.length / 1e6).toFixed(2) + ' МБ)'); };
                     const fb = () => set(ref(db, 'padel/courts/_introvid_cfg'), data).then(ok, e2 => st((e2 && e2.message) || 'помилка запису', false));
                     const meta = { ts: data.ts, name: data.name, scenes: data.scenes, size: str.length };
@@ -7955,7 +7956,7 @@ function dbParseRounds(text) {
             }
             // ---- редактор усередині пульта (iframe srcdoc) ----
             let modal = null, ifr = null;
-            const closeEd = () => { if (modal) { modal.remove(); modal = null; ifr = null; } };
+            const closeEd = () => { if (modal) { modal.remove(); modal = null; ifr = null; if (cfg) loadInline(true); } };
             async function loadCfg() { for (const p of ['padel/introvid_cfg', 'padel/courts/_introvid_cfg']) { try { const sn = await __fbGet(ref(db, p)); const v = sn.val(); if (v && v.json) return v; } catch (e) { } } return null; }
             function openEd() {
                 if (modal) return;
@@ -7972,6 +7973,136 @@ function dbParseRounds(text) {
                     catch (err) { st('⚠️ ' + (err && err.message || err), false); ifr && ifr.contentWindow.postMessage({ __intro: 1, type: 'saved', ok: false, err: String(err && err.message || err) }, '*'); }
                 }
             });
+            // ---- налаштування сцен прямо в пульті ----
+            const clone = o => JSON.parse(JSON.stringify(o));
+            const escH = x => String(x == null ? '' : x).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const A0=()=>({item:'slideUp',title:'slideRight',out:'fade',dur:0.7,stagger:0.12,delay:0.2,ease:'out',outDur:0.6,reverse:false});
+const TPL={
+  counters:()=>({value:'10',label:'КЛУБІВ',sub:''}),
+  grid:()=>({img:'',label:'Команда'}),
+  cards:()=>({img:'',title:'Заголовок',sub:'Підпис'}),
+  list:()=>({n:'1',text:'Текст',right:''}),
+  panels:()=>({img:'',head:'Заголовок',body:'• пункт перший\n• пункт другий'}),
+  map:()=>({text:'Місто',sub:'Назва клубу'})
+};
+const TYPE_NAMES={title:'Заставка',counters:'Цифри',grid:'Сітка логотипів/фото',cards:'Текст + картки з фото',list:'Список-плашки',panels:'Текстові панелі',map:'Фото в кільці + список'};
+function newScene(type){
+  const base={type,name:TYPE_NAMES[type],duration:5,title:'Заголовок',titleSize:112,showHeader:true,bgImg:'',anim:A0()};
+  if(type==='title')Object.assign(base,{kicker:'ПРЕДСТАВЛЯЄМО',title:'PADEL LEAGUE',sub:'Сезон 2026',titleSize:190,showHeader:false});
+  if(type==='counters')Object.assign(base,{kicker:'ПРЕДСТАВЛЯЄМО',showHeader:false,counter:'roll',note:'',items:[{value:'10',label:'КЛУБІВ',sub:''},{value:'5',label:'ОБЛАСТЕЙ',sub:''},{value:'10',label:'КОРТІВ',sub:''}]});
+  if(type==='grid')Object.assign(base,{title:'10 КОМАНД',cols:5,items:Array.from({length:10},(_,i)=>({img:'',label:'Команда '+(i+1)}))});
+  if(type==='cards')Object.assign(base,{title:'ФОРМАТ ЛІГИ',text:'Опис формату змагань у кілька рядків.',items:[{img:'',title:'Чоловіки',sub:'(3 пари)'},{img:'',title:'Жінки',sub:'(1 пара)'}]});
+  if(type==='list')Object.assign(base,{title:'ФОРМАТ ЛІГИ',items:[{n:'1',text:'Дивізіон 1 : Жінки',right:''},{n:'2',text:'Дивізіон 2 : Чоловіки',right:''},{n:'3',text:'Дивізіон 3 : Чоловіки',right:''},{n:'4',text:'Дивізіон 4 : Чоловіки',right:''}]});
+  if(type==='panels')Object.assign(base,{title:'СИСТЕМА ТА РЕГЛАМЕНТ',titleSize:84,bodySize:34,items:[{img:'',head:'1. Визначення переможця',body:'• Перемога у зустрічі — мінімум 2 з 3 партій\n• Інше правило'},{img:'',head:'2. Очки',body:'• Перемога — 3 очки\n• Поразка — 0 очок'}]});
+  if(type==='map')Object.assign(base,{title:'ГЕОГРАФІЯ',img:'',items:[{text:'Київ',sub:'Padel Club'},{text:'Львів',sub:'Padel Arena'},{text:'Одеса',sub:'Sea Padel'}]});
+  return base;
+}
+const DEFAULT=()=>{
+  const s=[];
+  let x=newScene('counters');x.name='Вступ: цифри';x.duration=5.5;s.push(x);
+  x=newScene('map');x.name='Географія';x.duration=5;s.push(x);
+  x=newScene('grid');x.name='Команди';x.duration=5.5;s.push(x);
+  x=newScene('cards');x.name='Формат: картки';x.duration=5;s.push(x);
+  x=newScene('list');x.name='Формат: дивізіони';x.title='ДИВІЗІОНИ';x.duration=5;s.push(x);
+  x=newScene('counters');x.name='Формат: тижні';x.kicker='';x.showHeader=true;x.title='ФОРМАТ ЛІГИ';x.duration=5;x.items=[{value:'12',label:'ТИЖНІВ',sub:'регулярний сезон'},{value:'2',label:'ТИЖНІ',sub:'плей-оф'},{value:'1',label:'ТИЖДЕНЬ',sub:'фінал'}];s.push(x);
+  x=newScene('panels');x.name='Склад та рахунок';x.title='СКЛАД ТА РАХУНОК';x.titleSize=84;x.items=[{img:'',head:'Чоловіки',body:'• Мін. 6 / макс. 10 гравців\n• Макс. 3 іноземці'},{img:'',head:'Жінки',body:'• Мін. 2 / макс. 5 гравчинь\n• Макс. 2 іноземки'}];s.push(x);
+  x=newScene('panels');x.name='Турнірна таблиця';x.title='ТУРНІРНА ТАБЛИЦЯ';x.titleSize=84;s.push(x);
+  x=newScene('title');x.name='Фінал: початок';x.kicker='ДО ЗУСТРІЧІ НА КОРТІ';x.title='ПОЧИНАЄМО!';x.sub='';x.duration=4;s.push(x);
+  return {
+    g:{league:'PADEL\nLEAGUE 2026',logo:'',bg1:'#b39a2e',bg2:'#6f5e10',accent:'#f2d65a',fg:'#ffffff',card:'#f4f1e8',red:'#e0143c',font:"'Montserrat',sans-serif",
+       bgImg:'',bgOpacity:0.35,kenburns:true,footer:true,sponsorsWhite:true,progress:true,endMode:'hold',
+       sponsors:[{img:'',text:'SPONSOR 1'},{img:'',text:'SPONSOR 2'},{img:'',text:'SPONSOR 3'},{img:'',text:'SPONSOR 4'}]},
+    scenes:s};
+};
+const ANIM_IN=[['none','Без анімації'],['fade','Плавна поява'],['slideUp','Знизу вгору'],['slideDown','Зверху вниз'],['slideLeft','Справа наліво'],['slideRight','Зліва направо'],['zoomIn','Збільшення'],['flipX','Переворот по X'],['flipY','Переворот по Y'],['blurIn','З розфокусу'],['rotateIn','З поворотом'],['drop','Падіння'],['wipe','Шторка'],['glow','Спалах']];
+const ANIM_OUT=[['none','Без анімації'],['fade','Згасання'],['slideUp','Вгору'],['slideDown','Вниз'],['slideLeft','Вліво'],['slideRight','Вправо'],['zoomOut','Зменшення'],['zoomIn','Збільшення'],['blurOut','Розфокус'],['wipe','Шторка']];
+const EASES=[['out','Плавне гальмування'],['inout','Плавний старт/кінець'],['back','З відскоком'],['snap','Різкий старт'],['linear','Лінійно']];
+const FONTS=[["'Montserrat',sans-serif",'Montserrat'],["'Oswald',sans-serif",'Oswald'],["'Bebas Neue',sans-serif",'Bebas Neue'],["'Roboto Condensed',sans-serif",'Roboto Condensed'],["'Inter',sans-serif",'Inter']];
+            let cfg = null, saveT = 0, lastOwn = 0, openSc = new Set([0]), loadedOnce = false;
+            const gp = p => p.split('.').reduce((o, k) => o == null ? o : o[k], cfg);
+            const sp = (p, v) => { const ks = p.split('.'), l = ks.pop(); ks.reduce((o, k) => o[k], cfg)[l] = v; };
+            const fT = (l, p, ta, rows) => '<div class="row">' + lab(l) + (ta ? '<textarea data-p="' + p + '" rows="' + (rows || 3) + '" style="' + inp + ' resize:vertical;">' + escH(gp(p)) + '</textarea>' : '<input type="text" data-p="' + p + '" value="' + escH(gp(p)) + '" style="' + inp + '">') + '</div>';
+            const fN = (l, p, mn, mx, stp) => '<div class="row">' + lab(l) + '<input type="number" data-t="n" data-p="' + p + '" value="' + escH(gp(p)) + '" min="' + mn + '" max="' + mx + '" step="' + (stp || 1) + '" style="' + inp + '"></div>';
+            const fS = (l, p, o) => '<div class="row">' + lab(l) + '<select data-p="' + p + '" style="' + inp + '">' + o.map(x => '<option value="' + escH(x[0]) + '"' + (String(gp(p)) === String(x[0]) ? ' selected' : '') + '>' + escH(x[1]) + '</option>').join('') + '</select></div>';
+            const fC = (l, p) => '<div class="row">' + lab(l) + '<input type="color" data-p="' + p + '" value="' + escH(gp(p) || '#000000') + '"></div>';
+            const fK = (l, p) => '<div class="row">' + lab(l) + '<input type="checkbox" data-p="' + p + '"' + (gp(p) ? ' checked' : '') + ' style="width:20px; height:20px;"></div>';
+            const fI = (l, p) => { const v = gp(p) || ''; return '<div class="row">' + lab(l) + '<div style="display:flex; gap:6px; align-items:center;"><div style="width:44px; height:44px; flex:none; border-radius:6px; border:1px solid #444; background:#111 center/contain no-repeat' + (v ? ' url(&quot;' + escH(v) + '&quot;)' : '') + ';"></div><input type="file" accept="image/*" data-f="' + p + '" style="font-size:11px; color:#ccc; flex:1; min-width:0;"><button type="button" class="btn btn-gray" data-a="clr" data-p="' + p + '" style="width:auto; padding:5px 10px !important;">✖</button></div></div>'; };
+            const mini = 'width:auto; padding:4px 9px !important; font-size:12px !important;';
+            function lst(path, fields, label) {
+                const arr = gp(path) || [];
+                return arr.map((it, i) => '<div style="border:1px solid #333; border-radius:8px; padding:8px; display:flex; flex-direction:column; gap:6px; background:#1b1b1b;"><div style="display:flex; gap:5px; align-items:center;"><b style="font-size:12px; color:#ddd; flex:1;">' + label + ' ' + (i + 1) + '</b><button type="button" class="btn btn-gray" data-a="up" data-p="' + path + '" data-i="' + i + '" style="' + mini + '">▲</button><button type="button" class="btn btn-gray" data-a="dn" data-p="' + path + '" data-i="' + i + '" style="' + mini + '">▼</button><button type="button" class="btn btn-red" data-a="del" data-p="' + path + '" data-i="' + i + '" style="' + mini + '">✕</button></div>' + fields(path + '.' + i) + '</div>').join('') + '<button type="button" class="btn btn-gray" data-a="add" data-p="' + path + '" style="padding:7px;">＋ Додати</button>';
+            }
+            function sceneBody(sc, b) {
+                let h = fT('Назва сцени (у списку)', b + '.name') + fN('Тривалість сцени, с', b + '.duration', 1, 60, 0.5);
+                const T = sc.type, sz = fN('Розмір заголовка, px', b + '.titleSize', 30, 400, 2);
+                if (T === 'title') h += fT('Верхній рядок', b + '.kicker') + fT('Головний текст', b + '.title', true, 2) + fN('Розмір тексту, px', b + '.titleSize', 40, 400, 5) + fT('Підзаголовок', b + '.sub', true, 2);
+                if (T === 'counters') { h += fT('Верхній рядок (напр. ПРЕДСТАВЛЯЄМО)', b + '.kicker') + fK('Показувати шапку з логотипом і заголовком', b + '.showHeader'); if (sc.showHeader) h += fT('Заголовок шапки', b + '.title') + sz; h += fS('Анімація цифр', b + '.counter', [['roll', 'Прокрутка барабана'], ['static', 'Одразу число']]) + lst(b + '.items', p => fT('Значення', p + '.value') + fT('Підпис', p + '.label') + fT('Додатковий рядок', p + '.sub', true, 2), 'Табло') + fT('Примітка внизу', b + '.note', true, 2); }
+                if (T === 'grid') h += fT('Заголовок', b + '.title') + sz + fN('Колонок у сітці', b + '.cols', 1, 10) + lst(b + '.items', p => fI('Фото / логотип', p + '.img') + fT('Підпис', p + '.label'), 'Елемент');
+                if (T === 'cards') h += fT('Заголовок', b + '.title') + sz + fT('Текст зліва', b + '.text', true, 5) + lst(b + '.items', p => fI('Фото', p + '.img') + fT('Назва', p + '.title') + fT('Підпис', p + '.sub', true, 2), 'Картка');
+                if (T === 'list') h += fT('Заголовок', b + '.title') + sz + lst(b + '.items', p => fT('Номер', p + '.n') + fT('Текст', p + '.text') + fT('Правий текст', p + '.right'), 'Плашка');
+                if (T === 'panels') h += fT('Заголовок', b + '.title', true, 2) + sz + fN('Розмір тексту панелей, px', b + '.bodySize', 14, 80) + lst(b + '.items', p => fI('Фото (необов’язково)', p + '.img') + fT('Заголовок панелі', p + '.head') + fT('Текст', p + '.body', true, 6), 'Панель');
+                if (T === 'map') h += fT('Заголовок', b + '.title') + sz + fI('Фото / карта в кільці', b + '.img') + lst(b + '.items', p => fT('Назва', p + '.text') + fT('Підпис', p + '.sub'), 'Точка');
+                h += fI('Власне фонове фото сцени (необов’язково)', b + '.bgImg');
+                const a = b + '.anim';
+                h += '<div style="font-size:11px; font-weight:700; color:#e0b878;">🎬 Анімація сцени</div>' + fS('Поява елементів', a + '.item', ANIM_IN) + fS('Поява заголовка', a + '.title', ANIM_IN) + fS('Зникнення сцени', a + '.out', ANIM_OUT) + fN('Тривалість появи, с', a + '.dur', 0.05, 5, 0.05) + fN('Затримка між елементами, с', a + '.stagger', 0, 2, 0.02) + fN('Початкова затримка, с', a + '.delay', 0, 5, 0.05) + fN('Тривалість зникнення, с', a + '.outDur', 0, 3, 0.05) + fS('Крива руху', a + '.ease', EASES) + fK('Елементи в зворотному порядку', a + '.reverse') +
+                    '<button type="button" class="btn btn-gray" data-a="animAll" data-i="' + b.split('.')[1] + '" style="padding:6px; font-size:11px;">Застосувати ці анімації до всіх сцен</button>';
+                return h;
+            }
+            function render() {
+                const box = $('iv-ed'); if (!box) return;
+                if (!cfg) { box.innerHTML = '<div style="font-size:11px; color:#aaa;">Завантаження…</div>'; return; }
+                const g = 'g';
+                let h = '<div style="font-size:12px; font-weight:800; color:#e0b878;">🎞 Сцени інтро (зміни зберігаються автоматично)</div>';
+                h += cfg.scenes.map((sc, i) => '<details data-si="' + i + '"' + (openSc.has(i) ? ' open' : '') + ' style="border:1px solid #3a3a3a; border-radius:8px; background:#202020;"><summary style="padding:9px 10px; cursor:pointer; font-weight:700; color:#f2d65a; font-size:13px;">' + (i + 1) + '. ' + escH(sc.name) + ' · ' + sc.duration + 'с <span style="color:#888; font-weight:400;">(' + escH(TYPE_NAMES[sc.type] || sc.type) + ')</span></summary><div style="padding:8px; display:flex; flex-direction:column; gap:8px;">' +
+                    '<div style="display:flex; gap:5px; flex-wrap:wrap;"><button type="button" class="btn btn-green" data-a="pv" data-i="' + i + '" style="' + mini + '">▶ Показати цю сцену на оверлеї</button><button type="button" class="btn btn-gray" data-a="sup" data-i="' + i + '" style="' + mini + '">▲</button><button type="button" class="btn btn-gray" data-a="sdn" data-i="' + i + '" style="' + mini + '">▼</button><button type="button" class="btn btn-gray" data-a="sdup" data-i="' + i + '" style="' + mini + '" title="Дублювати">⧉</button><button type="button" class="btn btn-red" data-a="sdel" data-i="' + i + '" style="' + mini + '">✕</button></div>' + sceneBody(sc, 'scenes.' + i) + '</div></details>').join('');
+                h += '<div style="display:flex; gap:6px;"><select id="iv-ntype" style="' + inp + '">' + Object.entries(TYPE_NAMES).map(([k, v]) => '<option value="' + k + '">' + v + '</option>').join('') + '</select><button type="button" class="btn btn-gray" data-a="sadd" style="width:auto; white-space:nowrap; padding:6px 12px !important;">＋ Нова сцена</button></div>';
+                h += '<details style="border:1px solid #3a3a3a; border-radius:8px; background:#202020;"><summary style="padding:9px 10px; cursor:pointer; font-weight:700; color:#f2d65a; font-size:13px;">🎨 Загальне оформлення</summary><div style="padding:8px; display:flex; flex-direction:column; gap:8px;">' +
+                    fT('Назва ліги / турніру (шапка)', 'g.league', true, 2) + fI('Логотип у шапці', 'g.logo') + fC('Фон: світлий', 'g.bg1') + fC('Фон: темний', 'g.bg2') + fC('Акцент', 'g.accent') + fC('Колір тексту', 'g.fg') + fC('Колір табло', 'g.card') + fC('Колір смужки часу', 'g.red') + fS('Шрифт', 'g.font', FONTS) + fI('Фонове фото (для всіх сцен)', 'g.bgImg') + fN('Прозорість фото, 0–1', 'g.bgOpacity', 0, 1, 0.05) + fK('Повільний рух фонового фото', 'g.kenburns') + fK('Нижня смуга спонсорів', 'g.footer') + fK('Логотипи спонсорів білі', 'g.sponsorsWhite') + fK('Смужка прогресу внизу', 'g.progress') + lst('g.sponsors', p => fI('Логотип', p + '.img') + fT('Або текст', p + '.text'), 'Спонсор') + fS('Після закінчення', 'g.endMode', [['hold', 'Залишити останній кадр'], ['loop', 'Повторювати по колу'], ['clear', 'Прибрати все']]) + '</div></details>';
+                const keep = box.scrollTop; box.innerHTML = h; box.scrollTop = keep;
+                $('iv-ed').querySelectorAll('details[data-si]').forEach(d2 => d2.addEventListener('toggle', () => { const i = +d2.dataset.si; d2.open ? openSc.add(i) : openSc.delete(i); }));
+            }
+            function queueSave() { st('Зміни… (збережу автоматично)'); clearTimeout(saveT); saveT = setTimeout(flush, 1500); }
+            function flush() { clearTimeout(saveT); saveT = 0; if (!cfg) return Promise.resolve(); return publish(cfg, 'пульт', true).then(() => { lastOwn = lastTs; }).catch(e => st('⚠️ ' + (e && e.message || e), false)); }
+            let lastTs = 0;
+            async function loadInline(force) {
+                if (cfg && !force) return;
+                const v = await loadCfg();
+                try { cfg = v ? JSON.parse(v.json) : DEFAULT(); } catch (e) { cfg = DEFAULT(); }
+                if (v) lastOwn = v.ts; render();
+            }
+            const edBox = $('iv-ed');
+            edBox.addEventListener('input', e => {
+                const t = e.target; if (t.dataset.f) return; const p = t.dataset.p; if (!p || !cfg) return;
+                let v = t.type === 'checkbox' ? t.checked : t.value; if (t.dataset.t === 'n') { v = parseFloat(v); if (isNaN(v)) return; }
+                sp(p, v); queueSave();
+                if (/showHeader$/.test(p)) render();
+            });
+            edBox.addEventListener('change', async e => {
+                const t = e.target; if (t.dataset.f && t.files && t.files[0]) {
+                    const rd = new FileReader(); rd.onload = async () => { const o = await shrink(rd.result, 1280, 0.8); sp(t.dataset.f, o); render(); queueSave(); }; rd.readAsDataURL(t.files[0]); return;
+                }
+                if (t.tagName === 'SELECT' || t.type === 'color') { if (t.dataset.p) { /* вже оброблено input */ } }
+            });
+            edBox.addEventListener('click', e => {
+                const b = e.target.closest('[data-a]'); if (!b || !cfg) return; e.preventDefault();
+                const a = b.dataset.a, i = +b.dataset.i, p = b.dataset.p;
+                const arr = () => gp(p);
+                const done = () => { render(); queueSave(); };
+                if (a === 'clr') { sp(p, ''); done(); }
+                else if (a === 'add') { const sc = cfg.scenes[+p.split('.')[1]]; arr().push(p === 'g.sponsors' ? { img: '', text: 'SPONSOR' } : TPL[sc.type]()); done(); }
+                else if (a === 'del') { arr().splice(i, 1); done(); }
+                else if (a === 'up' && i > 0) { const x = arr();[x[i - 1], x[i]] = [x[i], x[i - 1]]; done(); }
+                else if (a === 'dn' && i < arr().length - 1) { const x = arr();[x[i + 1], x[i]] = [x[i], x[i + 1]]; done(); }
+                else if (a === 'sup' && i > 0) { [cfg.scenes[i - 1], cfg.scenes[i]] = [cfg.scenes[i], cfg.scenes[i - 1]]; openSc = new Set([i - 1]); done(); }
+                else if (a === 'sdn' && i < cfg.scenes.length - 1) { [cfg.scenes[i + 1], cfg.scenes[i]] = [cfg.scenes[i], cfg.scenes[i + 1]]; openSc = new Set([i + 1]); done(); }
+                else if (a === 'sdup') { const c = clone(cfg.scenes[i]); c.name += ' (копія)'; cfg.scenes.splice(i + 1, 0, c); openSc = new Set([i + 1]); done(); }
+                else if (a === 'sdel') { if (cfg.scenes.length > 1 && confirm('Видалити сцену?')) { cfg.scenes.splice(i, 1); openSc = new Set(); done(); } }
+                else if (a === 'sadd') { cfg.scenes.push(newScene($('iv-ntype').value)); openSc = new Set([cfg.scenes.length - 1]); done(); }
+                else if (a === 'animAll') { const an = clone(cfg.scenes[i].anim); cfg.scenes.forEach(s => s.anim = clone(an)); queueSave(); b.textContent = '✓ Застосовано'; }
+                else if (a === 'pv') { d.scene = i; persist(); const s0 = $('iv-scene'); fillScenes(); flush().then(() => setTimeout(() => sendCmd('play'), 600)); }
+            });
+            let firstOpen = true;
+            head.addEventListener('click', () => { if (firstOpen && card.style.display !== 'none') { firstOpen = false; loadInline(); } });
             $('iv-edit').onclick = openEd;
             let g1 = null, g2 = null;
             const adopt = () => { const v = (g1 && g2) ? (g1.ts >= g2.ts ? g1 : g2) : (g1 || g2); if (!v) return; names = Array.isArray(v.scenes) ? v.scenes : []; info = '✅ Завантажено: ' + (v.name || 'інтро') + ' · сцен: ' + names.length + ' · ' + (v.size ? (v.size / 1e6).toFixed(2) : '?') + ' МБ'; sync(); };
