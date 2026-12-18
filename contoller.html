@@ -8110,7 +8110,7 @@ function dbParseRounds(text) {
         // ===== ФОТО-ТАБЛО: до 12 скрінів/фото таблиць (padel/photoboard) =====
         (function pbInit() {
             const anchor = document.getElementById('gt-card'); if (!anchor) return;
-            const DEF = { gScale: 100, dim: 50, dimColor: '#000000', enabled: false, court: 'all', mode: 'seq', sel: 1, showSec: 8, pauseSec: 1, loop: true, startTs: 0, tc: '#ffffff', cc: '#ffffff', tsize: 44, csize: 28, bg: '#0c1a3d', bgOpacity: 100, border: '#ffffff', bw: 0, radius: 16, pad: 20, gap: 14, shadow: 1, width: 1100, anim: 'fade', animDur: 6 };
+            const DEF = { gScale: 100, dim: 50, dimColor: '#000000', enabled: false, court: 'all', mode: 'seq', sel: 1, showSec: 8, pauseSec: 1, loop: true, startTs: 0, tc: '#ffffff', cc: '#ffffff', tsize: 44, csize: 28, bg: '#0c1a3d', bgOpacity: 100, border: '#ffffff', bw: 0, radius: 16, pad: 20, gap: 14, shadow: 1, width: 1100, anim: 'fade', animDur: 6, view: 'single', rotSec: 1.4, ringSpread: 100, sideDim: 60 };
             const SDEF = { inc: true, title: '', caption: '', cropT: 0, cropR: 0, cropB: 0, cropL: 0, bright: 100, contrast: 100, sat: 100, sharp: 0, scale: 100, x: 50, y: 50 };
             const SKEYS = Object.keys(SDEF);
             let d = Object.assign({}, DEF), slides = [], imgs = [], timer, loaded = false, prim = false, dirty = 0;
@@ -8143,6 +8143,10 @@ function dbParseRounds(text) {
                 '<div style="display:flex; gap:8px;"><button class="btn btn-green" style="flex:1; padding:12px; font-weight:800;" id="pbb-on">✅ ПОКАЗАТИ</button><button class="btn btn-red" style="flex:1; padding:12px; font-weight:800;" id="pbb-off">⏹ СХОВАТИ</button></div><div id="pbb-st" style="font-size:11px;"></div>' +
                 '<div class="row">' + lab('Показувати на кортах:') + '<select data-k="court"><option value="all">Усі корти</option>' + [1,2,3,4,5,6,7,8,9,10].map(n => '<option value="' + n + '">Корт ' + n + '</option>').join('') + '</select></div>' +
                 '<div class="row">' + lab('Режим показу:') + '<select data-k="mode"><option value="seq">Послідовно (усі завантажені фото по черзі)</option><option value="one">Одне фото (вибране нижче)</option></select></div>' +
+                '<div style="font-size:11px; font-weight:700; color:#e0b878;">🎡 Вигляд показу (Анімація)</div>' +
+                '<div class="row">' + lab('Вигляд:') + '<select data-k="view"><option value="single">▫ Одне фото (як раніше, анімація нижче)</option><option value="ring">🎡 Коло 3D: центральне фото, інші готуються зліва й справа</option><option value="drum">🎞 Барабан: фото прокручуються зверху вниз</option></select></div>' +
+                '<div style="font-size:10px; color:#9bd;">Коло / Барабан працюють у режимі «Послідовно» (усі увімкнені фото). Час одного фото = «Показ одного фото», пауза не використовується.</div>' +
+                rng('rotSec', '↻ Швидкість зміщення (тривалість повороту), с', 0.3, 4, 0.1) + rng('ringSpread', '↔ Відстань між фото (радіус), %', 50, 250, 5) + rng('sideDim', '🌗 Яскравість бічних фото, %', 10, 100, 1) +
                 '<div class="row">' + lab('Яке фото показувати (режим «Одне фото»):') + '<select data-k="sel">' + [1,2,3,4,5,6,7,8,9,10,11,12].map(n => '<option value="' + n + '">Фото ' + n + '</option>').join('') + '</select></div>' +
                 rng('showSec', '⏱ Показ одного фото, секунд', 1, 120, 1) + rng('pauseSec', '⏸ Пауза між фото, секунд (0 = без паузи)', 0, 60, 1) +
                 '<div class="row">' + lab('Повторювати по колу:') + '<input type="checkbox" data-k="loop" style="width:20px; height:20px;"></div>' +
