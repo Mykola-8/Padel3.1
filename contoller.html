@@ -8000,7 +8000,8 @@ window.LIVE = LIVE;
                 } catch (e) { console.warn('depth ai', e); }
                 if (!url) { try { const im = await load(src); url = LIVE.pseudoDepth(im).toDataURL('image/jpeg', 0.85); } catch (e) { console.warn('depth fallback', e); } }
                 if (!url) continue;
-                const key = LIVE.hash(src);
+                let ksrc = src; if (/^data:image\//.test(src) && src.length > 12000 && window.__imgUp) { try { ksrc = await window.__imgUp(src); } catch (e) { } }
+                const key = LIVE.hash(ksrc);
                 try { await set(ref(db, 'padel/depth/' + key), url); } catch (e) { try { await set(ref(db, 'padel/courts/_depth/' + key), url); } catch (e2) { onP('⚠️ Не вдалось записати: ' + ((e2 && e2.message) || '')); } }
             }
             onP('✅ Готово: ' + n + ' фото' + (ai ? ' (ШІ: ' + ai + ')' : ' (спрощена глибина — ШІ-модель не завантажилась)')); return { n, ai: ai > 0 };
@@ -8059,9 +8060,16 @@ window.LIVE = LIVE;
             // ---- завантаження JSON: картинки стискаємо, щоб влізти в базу ----
             const shrink = (src, mx, q) => new Promise(res => { const im = new Image(); im.onload = () => { try { const k = Math.min(1, mx / Math.max(im.naturalWidth, im.naturalHeight)); const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(im.naturalWidth * k)); c.height = Math.max(1, Math.round(im.naturalHeight * k)); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); const o = c.toDataURL('image/webp', q); res(o && o.length < src.length ? o : src); } catch (e) { res(src); } }; im.onerror = () => res(src); im.src = src; });
             async function packCfg(o, mx, q) { const cache = new Map(); const jobs = []; (function w(x) { if (Array.isArray(x)) x.forEach((v, i) => { if (typeof v === 'string') { if (/^data:image\/(?!svg)/.test(v)) jobs.push(v); } else w(v); }); else if (x && typeof x === 'object') for (const k in x) { const v = x[k]; if (typeof v === 'string') { if (/^data:image\/(?!svg)/.test(v)) jobs.push(v); } else w(v); } })(o); for (const j of new Set(jobs)) cache.set(j, await shrink(j, mx, q)); (function w(x) { if (Array.isArray(x)) x.forEach((v, i) => { if (typeof v === 'string') { if (cache.has(v)) x[i] = cache.get(v); } else w(v); }); else if (x && typeof x === 'object') for (const k in x) { const v = x[k]; if (typeof v === 'string') { if (cache.has(v)) x[k] = cache.get(v); } else w(v); } })(o); return JSON.stringify(o); }
+            const bigImg = v => v.length > 12000 && /^data:image\/(?!svg)/.test(v);
+            async function toStorage(o) {
+                const list = []; (function w(x) { if (Array.isArray(x)) x.forEach((v, i) => { if (typeof v === 'string') { if (bigImg(v)) list.push([x, i]); } else w(v); }); else if (x && typeof x === 'object') for (const k in x) { const v = x[k]; if (typeof v === 'string') { if (bigImg(v)) list.push([x, k]); } else w(v); } })(o);
+                if (!list.length) return 0; st('Завантажую фото у Storage… (' + list.length + ')');
+                const memo = new Map(); for (const [c, k] of list) { const v = c[k]; if (!memo.has(v)) memo.set(v, await window.__imgUp(v)); c[k] = memo.get(v); } return list.length;
+            }
             async function publish(o, name, noPack) {
                 {
                     if (!o || !o.g || !Array.isArray(o.scenes) || !o.scenes.length) throw new Error('це не файл налаштувань intro');
+                    await toStorage(o);
                     let str = noPack ? JSON.stringify(o) : await packCfg(o, 1600, 0.82);
                     if (str.length > 8e6) { const o2 = JSON.parse(str); str = await packCfg(o2, 1100, 0.65); }
                     if (str.length > 9.5e6) throw new Error('файл завеликий (' + (str.length / 1e6).toFixed(1) + ' МБ) — зменште кількість/розмір фото');
@@ -8177,7 +8185,7 @@ window.LIVE = LIVE;
                 if (cfg && !force) return;
                 const v = await loadCfg();
                 try { cfg = norm(v ? JSON.parse(v.json) : DEFAULT()); } catch (e) { cfg = norm(DEFAULT()); }
-                if (v) lastOwn = v.ts; render();
+                if (v) lastOwn = v.ts; render(); if (v && /"data:image\//.test(v.json)) setTimeout(flush, 800);
             }
             const edBox = $('iv-ed');
             edBox.addEventListener('input', e => {
@@ -8206,7 +8214,7 @@ window.LIVE = LIVE;
                 else if (a === 'sdn' && i < cfg.scenes.length - 1) { [cfg.scenes[i + 1], cfg.scenes[i]] = [cfg.scenes[i], cfg.scenes[i + 1]]; openSc = new Set([i + 1]); done(); }
                 else if (a === 'sdup') { const c = clone(cfg.scenes[i]); c.name += ' (копія)'; cfg.scenes.splice(i + 1, 0, c); openSc = new Set([i + 1]); done(); }
                 else if (a === 'sdel') { if (cfg.scenes.length > 1 && confirm('Видалити сцену?')) { cfg.scenes.splice(i, 1); openSc = new Set(); done(); } }
-                else if (a === 'depth') { const srcs = []; (function w(x) { if (Array.isArray(x)) x.forEach(w); else if (x && typeof x === 'object') for (const k in x) { const v = x[k]; if (typeof v === 'string') { if (k === 'img' && /^data:image\/(?!svg)/.test(v)) srcs.push(v); } else w(v); } })(cfg.scenes); b.disabled = true; window.__depthGen(srcs, t => { b.textContent = '🧠 ' + t; }).finally(() => { b.disabled = false; }); }
+                else if (a === 'depth') { const srcs = []; (function w(x) { if (Array.isArray(x)) x.forEach(w); else if (x && typeof x === 'object') for (const k in x) { const v = x[k]; if (typeof v === 'string') { if (k === 'img' && (/^data:image\/(?!svg)/.test(v) || /^https?:/.test(v))) srcs.push(v); } else w(v); } })(cfg.scenes); b.disabled = true; window.__depthGen(srcs, t => { b.textContent = '🧠 ' + t; }).finally(() => { b.disabled = false; }); }
                 else if (a === 'sadd') { cfg.scenes.push(newScene($('iv-ntype').value)); openSc = new Set([cfg.scenes.length - 1]); done(); }
                 else if (a === 'animAll') { const an = clone(cfg.scenes[i].anim); cfg.scenes.forEach(s => s.anim = clone(an)); queueSave(); b.textContent = '✓ Застосовано'; }
                 else if (a === 'pv') { d.scene = i; persist(); const s0 = $('iv-scene'); fillScenes(); flush().then(() => setTimeout(() => sendCmd('play'), 600)); }
