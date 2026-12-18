@@ -7806,7 +7806,7 @@ function dbParseRounds(text) {
             setInterval(() => { try { tick(); } catch (e) {} }, 400);
             fit();
             // --- універсальна фіолетова кнопка ПЕРЕГЛЯД для всіх таблиць ---
-            const PV = { cr: 'cr-on', rl: 'rl-on', rm: 'rkm-on', ci: 'cib-on', tn: 'tnb-on', wn: 'wnb-on', sw: 'swb-on', pr: 'prb-on', promo: 'promo-btn-show', sc: 'scb-on', mt: 'mtb-on', poU: 'po-btn-upper', poL: 'po-btn-lower', groups: 'gr-btn-show', introCard: 'ic-btn-show', teamRanking: 'btn-rk-toggle', matchIntro: 'btn-mi-toggle', gt: 'gtb-on', iv: 'iv-play', pb: 'pbb-on', mr: 'mrb-on', db: 'dbc-on', ar: 'arc-on', ys: 'ysc-on', sq: 'sqc-on', sq2: 'sqc2-on', sqs: 'sqs-run', si: 'sib-on' };
+            const PV = { cr: 'cr-on', rl: 'rl-on', rm: 'rkm-on', ci: 'cib-on', tn: 'tnb-on', wn: 'wnb-on', sw: 'swb-on', pr: 'prb-on', promo: 'promo-btn-show', sc: 'scb-on', mt: 'mtb-on', poU: 'po-btn-upper', poL: 'po-btn-lower', groups: 'gr-btn-show', introCard: 'ic-btn-show', teamRanking: 'btn-rk-toggle', matchIntro: 'btn-mi-toggle', gt: 'gtb-on', iv: 'iv-play', cp: 'cpl-show', pb: 'pbb-on', mr: 'mrb-on', db: 'dbc-on', ar: 'arc-on', ys: 'ysc-on', sq: 'sqc-on', sq2: 'sqc2-on', sqs: 'sqs-run', si: 'sib-on' };
             const pvOn = {};
             function send(k) { try { if (fr.contentWindow) fr.contentWindow.postMessage({ type: 'pvAny', key: k, on: !!pvOn[k] }, '*'); } catch (e) {} }
             function ui(k, b) { b.style.outline = pvOn[k] ? '3px solid #fff' : 'none'; b.innerText = pvOn[k] ? '👁 ПЕРЕГЛЯД ✓' : '👁 ПЕРЕГЛЯД'; }
@@ -8225,6 +8225,71 @@ window.LIVE = LIVE;
             const adopt = () => { const v = (g1 && g2) ? (g1.ts >= g2.ts ? g1 : g2) : (g1 || g2); if (!v) return; names = Array.isArray(v.scenes) ? v.scenes : []; info = '✅ Завантажено: ' + (v.name || 'інтро') + ' · сцен: ' + names.length + ' · ' + (v.size ? (v.size / 1e6).toFixed(2) : '?') + ' МБ'; sync(); };
             onValue(ref(db, 'padel/introvid_meta'), s => { const v = s.val(); g1 = v && v.ts ? v : null; adopt(); }, () => { });
             onValue(ref(db, 'padel/courts/_introvid_meta'), s => { const v = s.val(); g2 = v && v.ts ? v : null; adopt(); }, () => { });
+        })();
+
+        // ===== ТАБЛИЧКА КОРТУ: назва + номер корту зліва знизу при відкритті табла рахунку (padel/courtplate) =====
+        (function cplInit() {
+            const tab = document.getElementById('tab-tournament'); if (!tab) return;
+            const LS = 'padel.cpl.v1'; let d = { enabled: true, auto: true, sec: 8, x: 60, y: 60, scale: 100, anim: 'slide', title: 'КОРТ {n}', sub: '', names: {}, titleBg: '#ffffff', titleColor: '#000000', titleSize: 44, subBg: '#a68a4e', subColor: '#ffffff', subSize: 26, logo: '', logoH: 80 };
+            let sel = 1, loaded = false, saveT = 0, tgt = 'all';
+            const inp = 'width:100%; padding:6px; border-radius:6px; border:1px solid #444; background:#222; color:#fff; box-sizing:border-box;';
+            const lab = t => '<span style="font-size:11px; color:#ccc;">' + t + '</span>';
+            const num = (id, t, mn, mx, stp) => '<div class="row">' + lab(t + ': <b id="' + id + '-v"></b>') + '<input type="range" id="' + id + '" min="' + mn + '" max="' + mx + '" step="' + (stp || 1) + '"></div>';
+            const col = (id, t) => '<div class="row">' + lab(t) + '<input type="color" id="' + id + '" style="width:100%; height:34px;"></div>';
+            const card = document.createElement('div'); card.id = 'cpl-card'; card.className = 'card'; card.style.cssText = 'display:none; flex-direction:column; gap:8px;';
+            const head = document.createElement('button'); head.type = 'button'; head.id = 'cpl-head'; head.className = 'tcol-head'; head.innerHTML = '<span>📍 Табличка корту (зліва знизу)</span><span class="tcol-arrow">▸</span>';
+            head.onclick = () => { const o = card.style.display === 'none'; card.style.display = o ? 'flex' : 'none'; head.classList.toggle('open', o); };
+            card.innerHTML =
+                '<div style="font-size:10px; color:#9bd; line-height:1.4;">Показує назву та номер корту зліва знизу, коли відкривається табло рахунку. У тексті {n} замінюється на номер корту. Зміни зберігаються автоматично.</div>' +
+                '<div style="display:flex; gap:8px;"><button class="btn btn-green" style="flex:1; padding:12px; font-weight:800;" id="cpl-show">✅ ПОКАЗАТИ</button><button class="btn btn-red" style="flex:1; padding:12px; font-weight:800;" id="cpl-hide">⏹ СХОВАТИ</button></div>' +
+                '<div class="row">' + lab('Показувати на кортах (для кнопок вище):') + '<select id="cpl-tgt" style="' + inp + '"><option value="all">Усі корти</option>' + [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(n => '<option value="' + n + '">Корт ' + n + '</option>').join('') + '</select></div>' +
+                '<div class="row">' + lab('✅ Табличка увімкнена') + '<input type="checkbox" id="cpl-en" style="width:20px; height:20px;"></div>' +
+                '<div class="row">' + lab('🔁 Показувати автоматично, коли відкривається табло рахунку') + '<input type="checkbox" id="cpl-auto" style="width:20px; height:20px;"></div>' +
+                num('cpl-sec', 'Скільки секунд показувати (0 = не ховати)', 0, 60, 1) +
+                '<div style="font-size:12px; font-weight:800; color:#e0b878;">✏️ Тексти</div>' +
+                '<div class="row">' + lab('Верхній рядок для всіх кортів (назва):') + '<input type="text" id="cpl-title" style="' + inp + '"></div>' +
+                '<div class="row">' + lab('Нижній рядок для всіх кортів (місце, підпис):') + '<input type="text" id="cpl-sub" style="' + inp + '"></div>' +
+                '<div class="row">' + lab('Окремо для корту:') + '<select id="cpl-sel" style="' + inp + '">' + [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(n => '<option value="' + n + '">Корт ' + n + '</option>').join('') + '</select></div>' +
+                '<div class="row">' + lab('Верхній рядок цього корту (порожньо = як для всіх):') + '<input type="text" id="cpl-ct" style="' + inp + '"></div>' +
+                '<div class="row">' + lab('Нижній рядок цього корту:') + '<input type="text" id="cpl-cs" style="' + inp + '"></div>' +
+                '<div style="font-size:12px; font-weight:800; color:#e0b878;">🎨 Вигляд</div>' +
+                '<div class="row">' + lab('Поява:') + '<select id="cpl-anim" style="' + inp + '"><option value="slide">Виїзд зліва</option><option value="rise">Підйом знизу</option><option value="fade">Плавна поява</option><option value="wipe">Шторка</option></select></div>' +
+                col('cpl-tbg', 'Фон верхнього рядка') + col('cpl-tc', 'Колір тексту верхнього рядка') + col('cpl-sbg', 'Фон нижнього рядка') + col('cpl-sc', 'Колір тексту нижнього рядка') +
+                num('cpl-tsz', 'Розмір верхнього рядка, px', 20, 90, 1) + num('cpl-ssz', 'Розмір нижнього рядка, px', 14, 60, 1) +
+                num('cpl-x', 'Відступ зліва, px', 0, 900, 5) + num('cpl-y', 'Відступ знизу, px', 0, 700, 5) + num('cpl-scale', 'Масштаб, %', 40, 250, 5) +
+                '<div class="row">' + lab('🏷 Логотип над табличкою (необов’язково):') + '<div style="display:flex; gap:6px; align-items:center;"><div id="cpl-lgp" style="width:44px; height:44px; flex:none; border-radius:6px; border:1px solid #444; background:#111 center/contain no-repeat;"></div><input type="file" id="cpl-lg" accept="image/*" style="font-size:11px; color:#ccc; flex:1; min-width:0;"><button type="button" class="btn btn-gray" id="cpl-lgx" style="width:auto; padding:5px 10px !important;">✖</button></div></div>' +
+                num('cpl-lgh', 'Висота логотипа, px', 30, 200, 5);
+            tab.appendChild(head); tab.appendChild(card);
+            { let tries = 0; const mv = setInterval(() => { const ic = document.getElementById('iv-card'); if (ic && ic.nextElementSibling !== head) { ic.after(head); head.after(card); } if (++tries > 30) clearInterval(mv); }, 300); }
+            const $ = id => document.getElementById(id);
+            const names = () => (d.names && typeof d.names === 'object') ? d.names : (d.names = {});
+            function sync() {
+                $('cpl-en').checked = d.enabled !== false; $('cpl-auto').checked = d.auto !== false;
+                $('cpl-title').value = d.title == null ? '' : d.title; $('cpl-sub').value = d.sub || ''; $('cpl-sel').value = String(sel);
+                const o = names()[sel] || {}; $('cpl-ct').value = o.t || ''; $('cpl-cs').value = o.s || '';
+                $('cpl-anim').value = d.anim || 'slide'; $('cpl-tbg').value = d.titleBg || '#ffffff'; $('cpl-tc').value = d.titleColor || '#000000'; $('cpl-sbg').value = d.subBg || '#a68a4e'; $('cpl-sc').value = d.subColor || '#ffffff';
+                [['cpl-sec', 'sec', 8], ['cpl-tsz', 'titleSize', 44], ['cpl-ssz', 'subSize', 26], ['cpl-x', 'x', 60], ['cpl-y', 'y', 60], ['cpl-scale', 'scale', 100], ['cpl-lgh', 'logoH', 80]].forEach(([id, k, df]) => { const v = d[k] == null ? df : d[k]; $(id).value = v; $(id + '-v').textContent = v; });
+                $('cpl-lgp').style.backgroundImage = d.logo ? 'url("' + String(d.logo).replace(/"/g, '') + '")' : 'none';
+            }
+            sync();
+            function save() { clearTimeout(saveT); saveT = setTimeout(() => { d.ts = Date.now(); const o = JSON.parse(JSON.stringify(d)); try { set(ref(db, 'padel/courtplate'), o).catch(() => set(ref(db, 'padel/courts/_courtplate'), o)); } catch (e) { try { set(ref(db, 'padel/courts/_courtplate'), o); } catch (e2) { } } }, 500); }
+            const bind = (id, k, conv) => { $(id).addEventListener('input', e => { const t = e.target; d[k] = conv ? conv(t) : t.value; const v = $(id + '-v'); if (v) v.textContent = t.value; save(); }); };
+            bind('cpl-title', 'title'); bind('cpl-sub', 'sub'); bind('cpl-anim', 'anim'); bind('cpl-tbg', 'titleBg'); bind('cpl-tc', 'titleColor'); bind('cpl-sbg', 'subBg'); bind('cpl-sc', 'subColor');
+            const n = t => parseFloat(t.value) || 0;
+            bind('cpl-sec', 'sec', n); bind('cpl-tsz', 'titleSize', n); bind('cpl-ssz', 'subSize', n); bind('cpl-x', 'x', n); bind('cpl-y', 'y', n); bind('cpl-scale', 'scale', n); bind('cpl-lgh', 'logoH', n);
+            $('cpl-en').onchange = e => { d.enabled = e.target.checked; save(); }; $('cpl-auto').onchange = e => { d.auto = e.target.checked; save(); };
+            $('cpl-sel').onchange = e => { sel = parseInt(e.target.value) || 1; sync(); };
+            const cset = () => { const o = names(); o[sel] = { t: $('cpl-ct').value, s: $('cpl-cs').value }; if (!o[sel].t && !o[sel].s) delete o[sel]; save(); };
+            $('cpl-ct').addEventListener('input', cset); $('cpl-cs').addEventListener('input', cset);
+            $('cpl-tgt').onchange = e => { tgt = e.target.value; };
+            $('cpl-lgx').onclick = () => { d.logo = ''; sync(); save(); };
+            $('cpl-lg').onchange = e => { const f = e.target.files && e.target.files[0]; if (!f) return; const rd = new FileReader(); rd.onload = () => { const im = new Image(); im.onload = () => { const k = Math.min(1, 700 / Math.max(im.naturalWidth, im.naturalHeight)), c = document.createElement('canvas'); c.width = Math.round(im.naturalWidth * k); c.height = Math.round(im.naturalHeight * k); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); d.logo = c.toDataURL('image/png'); sync(); save(); }; im.src = rd.result; }; rd.readAsDataURL(f); e.target.value = ''; };
+            function cmd(act) { const o = { act, seq: Date.now(), court: tgt, sec: d.sec == null ? 8 : d.sec }; const fb = () => set(ref(db, 'padel/courts/_courtplate_cmd'), o); try { set(ref(db, 'padel/courtplate_cmd'), o).catch(fb); } catch (e) { fb(); } }
+            $('cpl-show').onclick = () => cmd('show'); $('cpl-hide').onclick = () => cmd('hide');
+            let g1 = null, g2 = null;
+            const adopt = () => { const v = (g1 && g2) ? ((g1.ts || 0) >= (g2.ts || 0) ? g1 : g2) : (g1 || g2); if (!v || (document.activeElement && card.contains(document.activeElement) && loaded)) return; loaded = true; d = Object.assign(d, v); sync(); };
+            onValue(ref(db, 'padel/courtplate'), s => { g1 = s.val(); adopt(); }, () => { });
+            onValue(ref(db, 'padel/courts/_courtplate'), s => { g2 = s.val(); adopt(); }, () => { });
         })();
 
         // ===== ФОТО-ТАБЛО: до 12 скрінів/фото таблиць (padel/photoboard) =====
