@@ -1520,6 +1520,11 @@
         .pb-wrap { position: fixed; left: 50%; top: 50%; width: 1920px; height: 1080px; transform-origin: center center; z-index: 9300; pointer-events: none; font-family: 'Montserrat', sans-serif; }
         .pb-board { position: absolute; left: 50%; top: 50%; display: none; flex-direction: column; align-items: center; box-sizing: border-box; transform-origin: center center; opacity: 0; transition: opacity var(--pb-d, .6s) ease, transform var(--pb-d, .6s) cubic-bezier(.2,.8,.2,1), clip-path var(--pb-d, .6s) ease; }
         .pb-board.vis { display: flex; }
+        .pb-3d { position: absolute; inset: 0; display: none; opacity: 0; transition: opacity .6s ease; perspective: 2600px; pointer-events: none; }
+        .pb-3d.vis { display: block; }
+        .pb-3d.on { opacity: 1; }
+        .pb-ring { position: absolute; width: 0; height: 0; transform-style: preserve-3d; }
+        .pb-it { position: absolute; left: 0; top: 0; display: flex; flex-direction: column; align-items: center; box-sizing: border-box; will-change: transform, opacity; backface-visibility: hidden; }
         .pb-board.on { opacity: 1; }
         .pb-board[data-anim=none] { transition: none; }
         .pb-title, .pb-cap { text-align: center; font-weight: 800; line-height: 1.15; max-width: 100%; white-space: pre-line; }
@@ -6276,10 +6281,82 @@
                 pos = pos % tot; const k = Math.floor(pos / per), within = pos - k * per;
                 return { n: within < show ? list[k] : -1, SL };
             }
+            // ---- 3D-режими: «Коло» (ring) і «Барабан» (drum) — одразу видно кілька фото ----
+            let r3 = null, r3ring = null, r3raf = 0, r3on = false, r3hide = null, r3sig = '', R3 = null;
+            const ease3 = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+            function ensure3d() { if (r3) return; r3 = document.createElement('div'); r3.id = 'pb-3d'; r3.className = 'pb-3d'; r3ring = document.createElement('div'); r3ring.className = 'pb-ring'; r3.appendChild(r3ring); wrap.appendChild(r3); }
+            function hide3d() { if (!r3 || !r3on) return; r3on = false; r3.classList.remove('on'); clearTimeout(r3hide); r3hide = setTimeout(() => { if (!r3on) { r3.classList.remove('vis'); r3sig = ''; } }, 700); }
+            function recalc3() {
+                if (!R3) return; let mw = 0, mh = 0;
+                R3.items.forEach(o => { const w = o.el.offsetWidth * o.k, h = o.el.offsetHeight * o.k; if (w > mw) mw = w; if (h > mh) mh = h; });
+                R3.S = (R3.V === 'ring' ? mw : mh) || 600;
+                R3.R = Math.max(50, R3.S * 0.5 / Math.tan(Math.PI / R3.m) * R3.spread);
+                r3ring.style.transform = 'translateZ(' + (-R3.R) + 'px)';
+            }
+            function frame3() {
+                r3raf = 0; if (!r3on || !R3) return;
+                const Q = R3, pos = Math.max(0, (Date.now() - Q.t0) / 1000), k = Math.floor(pos / Q.show), within = pos - k * Q.show;
+                const kk = k === 0 ? 0 : (k - 1) + ease3(Math.min(1, within / Q.rot));
+                Q.items.forEach((o, i) => {
+                    let a = (i - kk) * Q.step; a = ((a + 180) % 360 + 360) % 360 - 180; const ab = Math.abs(a);
+                    const op = ab < 100 ? 1 : Math.max(0, (118 - ab) / 18);
+                    o.el.style.opacity = op; o.el.style.visibility = op <= 0 ? 'hidden' : 'visible';
+                    const b = 1 - (1 - Q.sideDim) * Math.min(1, ab / (Q.step * 1.4));
+                    o.el.style.filter = b < 0.995 ? 'brightness(' + b.toFixed(3) + ')' : 'none';
+                    o.el.style.zIndex = String(1000 - Math.round(ab));
+                    o.el.style.transform = 'translate(-50%,-50%) rotate' + (Q.V === 'ring' ? 'Y' : 'X') + '(' + a.toFixed(3) + 'deg) translateZ(' + Q.R.toFixed(1) + 'px) scale(' + o.k + ')';
+                });
+                r3raf = requestAnimationFrame(frame3);
+            }
+            function build3(G, V, list, SL, m) {
+                r3ring.innerHTML = ''; const items = [];
+                for (let sI = 0; sI < m; sI++) {
+                    const n = list[sI % list.length], c = Object.assign({}, G, SL[n] || (n === 0 ? G : {}));
+                    const el = document.createElement('div'); el.className = 'pb-it';
+                    const pad = Math.max(0, num(c.pad, 20));
+                    el.style.background = rgba(g(c.bg, '#0c1a3d'), Math.max(0, Math.min(1, num(c.bgOpacity, 100) / 100))); el.style.padding = pad + 'px'; el.style.borderRadius = num(c.radius, 16) + 'px';
+                    el.style.border = num(c.bw, 0) > 0 ? num(c.bw, 0) + 'px solid ' + g(c.border, '#ffffff') : 'none';
+                    el.style.boxShadow = num(c.shadow, 1) ? '0 20px 60px rgba(0,0,0,' + (0.55 * Math.max(0, Math.min(1, num(c.bgOpacity, 100) / 100))) + ')' : 'none'; el.style.gap = num(c.gap, 14) + 'px';
+                    const t = document.createElement('div'); t.className = 'pb-title'; t.style.color = g(c.tc, '#ffffff'); t.style.fontSize = num(c.tsize, 44) + 'px'; t.textContent = g(c.title, ''); t.style.display = c.title ? '' : 'none';
+                    const bx = document.createElement('div'); bx.className = 'pb-box'; const im = document.createElement('img'); im.alt = ''; bx.appendChild(im);
+                    const cpn = document.createElement('div'); cpn.className = 'pb-cap'; cpn.style.color = g(c.cc, g(c.tc, '#ffffff')); cpn.style.fontSize = num(c.csize, 28) + 'px'; cpn.textContent = g(c.caption, ''); cpn.style.display = c.caption ? '' : 'none';
+                    el.appendChild(t); el.appendChild(bx); el.appendChild(cpn); r3ring.appendChild(el);
+                    const L = Math.max(0, Math.min(90, num(c.cropL, 0))) / 100, Rr = Math.max(0, Math.min(90 - L * 100, num(c.cropR, 0))) / 100, T = Math.max(0, Math.min(90, num(c.cropT, 0))) / 100, B = Math.max(0, Math.min(90 - T * 100, num(c.cropB, 0))) / 100;
+                    const a = Math.max(0, Math.min(100, num(c.sharp, 0))) / 100;
+                    im.style.filter = 'brightness(' + Math.max(0, num(c.bright, 100)) / 100 + ') contrast(' + Math.max(0, num(c.contrast, 100)) / 100 + ') saturate(' + Math.max(0, num(c.sat, 100)) / 100 + ')';
+                    const o = { el, k: Math.max(0.05, num(c.scale, 100) / 100 * num(G.gScale, 100) / 100) };
+                    const layout = () => { const nw = im.naturalWidth, nh = im.naturalHeight; if (!nw || !nh) return; const vw = Math.max(20, num(c.width, 1100)), iw = vw / Math.max(0.05, 1 - L - Rr), ih = iw * nh / nw; bx.style.width = vw + 'px'; bx.style.height = Math.max(10, ih * (1 - T - B)) + 'px'; im.style.width = iw + 'px'; im.style.height = ih + 'px'; im.style.left = (-L * iw) + 'px'; im.style.top = (-T * ih) + 'px'; recalc3(); };
+                    bx.style.width = Math.max(20, num(c.width, 1100)) + 'px'; bx.style.height = Math.round(Math.max(20, num(c.width, 1100)) * 0.5625) + 'px';
+                    im.onload = layout; im.src = imgOf(G, n); if (im.complete) layout();
+                    items.push(o);
+                }
+                R3 = { V, m, items, step: 360 / m };
+            }
+            function ring3d(G, pv) {
+                ensure3d();
+                const SL = slides(G), list = []; for (let n = 0; n < 12; n++) { const sc = SL[n]; if (sc && sc.inc === false) continue; if (imgOf(G, n)) list.push(n); }
+                const V = g(G.view, 'ring'), show = Math.max(1, num(G.showSec, 8));
+                if (!list.length) { hide3d(); return false; }
+                const t0 = pv && !G.enabled ? pvStart : (num(G.startTs, 0) || pvStart); const pos = (Date.now() - t0) / 1000;
+                if (G.loop === false && pos >= show * list.length) { hide3d(); return false; }
+                const m = list.length * Math.max(1, Math.ceil((V === 'drum' ? 10 : 6) / list.length));
+                const sig = V + '|' + m + '|' + list.map(n => n + ':' + imgOf(G, n).length + ':' + imgOf(G, n).slice(-30)).join(',') + '|' + JSON.stringify(SL.slice(0, 12)) + '|' + JSON.stringify(Object.assign({}, G, { slides: 0, startTs: 0, enabled: 0, mode: 0, sel: 0, court: 0, dim: 0, dimColor: 0 }));
+                if (sig !== r3sig) { r3sig = sig; build3(G, V, list, SL, m); }
+                R3.show = show; R3.rot = Math.max(0.2, Math.min(num(G.rotSec, 1.4), show * 0.9)); R3.t0 = t0; R3.spread = Math.max(0.3, num(G.ringSpread, 100) / 100 * 1.1); R3.sideDim = Math.max(0.05, Math.min(1, num(G.sideDim, 60) / 100));
+                r3.style.perspective = Math.max(600, num(G.persp, 2600)) + 'px'; r3.style.perspectiveOrigin = Math.max(0, Math.min(100, num(G.x, 50))) + '% ' + Math.max(0, Math.min(100, num(G.y, 50))) + '%';
+                r3ring.style.left = Math.max(0, Math.min(100, num(G.x, 50))) + '%'; r3ring.style.top = Math.max(0, Math.min(100, num(G.y, 50))) + '%';
+                recalc3();
+                clearTimeout(r3hide); r3hide = null;
+                if (!r3on) { r3on = true; r3.classList.add('vis'); void r3.offsetWidth; requestAnimationFrame(() => r3.classList.add('on')); }
+                if (!r3raf) r3raf = requestAnimationFrame(frame3);
+                return true;
+            }
             function render() {
                 const G = cfg(), pv = !!(window.__pvOn && window.__pvOn.pb); if (pv && !pvStart) pvStart = Date.now(); if (!pv) pvStart = 0;
                 const want = (!!G.enabled && __ctOk(g(G.court, 'all'), courtNum)) || pv;
-                const P = want ? pick(G, pv) : { n: -1, SL: [] };
+                const is3d = want && (g(G.view, 'single') === 'ring' || g(G.view, 'single') === 'drum') && g(G.mode, 'seq') !== 'one';
+                let v3 = false; if (is3d) { try { v3 = ring3d(G, pv); } catch (e) { console.warn('pb3d', e); } } else hide3d();
+                const P = (want && !is3d) ? pick(G, pv) : { n: -1, SL: [] };
                 const vis = want && P.n >= 0;
                 let c = G, src = '';
                 if (P.n >= 0) { c = Object.assign({}, G, P.SL[P.n] || (P.n === 0 ? G : {})); src = imgOf(G, P.n); }
@@ -6314,7 +6391,7 @@
                 }
                 { let dm = document.getElementById('pb-dim');   // фон на весь екран за фото-табло (0–100%, за замовчуванням 50%)
                   if (!dm) { dm = document.createElement('div'); dm.id = 'pb-dim'; dm.style.cssText = 'position:fixed; inset:0; z-index:9299; pointer-events:none; opacity:0; transition:opacity .6s ease;'; document.body.appendChild(dm); }
-                  dm.style.background = g(G.dimColor, '#000000'); dm.style.opacity = vis ? String(Math.max(0, Math.min(100, num(G.dim, 50))) / 100) : '0'; }
+                  dm.style.background = g(G.dimColor, '#000000'); dm.style.opacity = (vis || v3) ? String(Math.max(0, Math.min(100, num(G.dim, 50))) / 100) : '0'; }
                 if (vis) { clearTimeout(hideT); hideT = null; if (!board.classList.contains('vis')) { board.classList.add('vis'); void board.offsetWidth; } if (!board.classList.contains('on')) requestAnimationFrame(() => board.classList.add('on')); }
                 else if (board.classList.contains('on')) { board.classList.remove('on'); lastSig = ''; clearTimeout(hideT); hideT = setTimeout(() => board.classList.remove('vis'), (parseFloat(board.style.getPropertyValue('--pb-d')) || 0.6) * 1000 + 100); }
             }
