@@ -7802,7 +7802,7 @@ function dbParseRounds(text) {
             setInterval(() => { try { tick(); } catch (e) {} }, 400);
             fit();
             // --- універсальна фіолетова кнопка ПЕРЕГЛЯД для всіх таблиць ---
-            const PV = { cr: 'cr-on', rl: 'rl-on', rm: 'rkm-on', ci: 'cib-on', tn: 'tnb-on', wn: 'wnb-on', sw: 'swb-on', pr: 'prb-on', promo: 'promo-btn-show', sc: 'scb-on', mt: 'mtb-on', poU: 'po-btn-upper', poL: 'po-btn-lower', groups: 'gr-btn-show', introCard: 'ic-btn-show', teamRanking: 'btn-rk-toggle', matchIntro: 'btn-mi-toggle', gt: 'gtb-on', pb: 'pbb-on', mr: 'mrb-on', db: 'dbc-on', ar: 'arc-on', ys: 'ysc-on', sq: 'sqc-on', sq2: 'sqc2-on', sqs: 'sqs-run', si: 'sib-on' };
+            const PV = { cr: 'cr-on', rl: 'rl-on', rm: 'rkm-on', ci: 'cib-on', tn: 'tnb-on', wn: 'wnb-on', sw: 'swb-on', pr: 'prb-on', promo: 'promo-btn-show', sc: 'scb-on', mt: 'mtb-on', poU: 'po-btn-upper', poL: 'po-btn-lower', groups: 'gr-btn-show', introCard: 'ic-btn-show', teamRanking: 'btn-rk-toggle', matchIntro: 'btn-mi-toggle', gt: 'gtb-on', iv: 'iv-play', pb: 'pbb-on', mr: 'mrb-on', db: 'dbc-on', ar: 'arc-on', ys: 'ysc-on', sq: 'sqc-on', sq2: 'sqc2-on', sqs: 'sqs-run', si: 'sib-on' };
             const pvOn = {};
             function send(k) { try { if (fr.contentWindow) fr.contentWindow.postMessage({ type: 'pvAny', key: k, on: !!pvOn[k] }, '*'); } catch (e) {} }
             function ui(k, b) { b.style.outline = pvOn[k] ? '3px solid #fff' : 'none'; b.innerText = pvOn[k] ? '👁 ПЕРЕГЛЯД ✓' : '👁 ПЕРЕГЛЯД'; }
@@ -7894,18 +7894,16 @@ function dbParseRounds(text) {
             const head = document.createElement('button'); head.type = 'button'; head.id = 'iv-head'; head.className = 'tcol-head'; head.innerHTML = '<span>🎞 Intro (вступне відео intro.html)</span><span class="tcol-arrow">▸</span>';
             head.onclick = () => { const o = card.style.display === 'none'; card.style.display = o ? 'flex' : 'none'; head.classList.toggle('open', o); };
             card.innerHTML =
-                '<div style="font-size:10px; color:#9bd; line-height:1.4;">Міні-екран показує зміни одразу. «▶ Перегляд» програє інтро тут (з переходами). Зберігається автоматично. «📺 Цю сцену на оверлеї» і «▶ ПОКАЗАТИ» нижче — показ на ефірі.</div>' +
-                '<div id="iv-pvw" style="position:sticky; top:0; z-index:6; background:#151515; padding:4px 0 6px;"><div id="iv-pvbox" style="position:relative; width:100%; aspect-ratio:16/9; overflow:hidden; border-radius:8px; background:#000; border:1px solid #555;"><iframe id="iv-pv" style="position:absolute; left:0; top:0; width:1920px; height:1080px; border:0; transform-origin:0 0; pointer-events:none;"></iframe></div>' +
-                '<div style="display:flex; gap:5px; margin-top:6px;"><button type="button" class="btn btn-gray" id="iv-pvprev" style="flex:none; padding:8px 10px !important;">⏮</button><button type="button" class="btn btn-green" id="iv-pvall" style="flex:1; padding:8px; font-weight:800;">▶ Перегляд усього</button><button type="button" class="btn btn-gray" id="iv-pvcur" style="flex:1; padding:8px;">▶ З цієї сцени</button><button type="button" class="btn btn-gray" id="iv-pvpause" style="flex:none; padding:8px 10px !important;">⏸</button><button type="button" class="btn btn-gray" id="iv-pvstop" style="flex:none; padding:8px 10px !important;">⏹</button><button type="button" class="btn btn-gray" id="iv-pvnext" style="flex:none; padding:8px 10px !important;">⏭</button></div><div id="iv-pvst" style="font-size:10px; color:#9bd; margin-top:3px;">Міні-екран: зміни видно одразу</div></div>' +
-                '<div id="iv-ed" style="display:flex; flex-direction:column; gap:8px;"></div>' +
+                '<div style="font-size:10px; color:#9bd; line-height:1.4;">Налаштовуйте сцени нижче — зберігається автоматично. «👁 ПЕРЕГЛЯД» показує інтро на міні-екрані пульта (на трансляцію не йде); після перегляду зміни одразу видно на відкритій сцені. «✅ ПОКАЗАТИ» — на ефір.</div>' +
+                '<div style="display:flex; gap:8px;"><button class="btn btn-green" style="flex:1; padding:12px; font-weight:800;" id="iv-play">✅ ПОКАЗАТИ</button><button class="btn btn-red" style="flex:1; padding:12px; font-weight:800;" id="iv-stop">⏹ СХОВАТИ</button></div>' +
+                '<div style="display:flex; gap:8px;"><button class="btn btn-gray" style="flex:1; padding:12px; font-weight:800;" id="iv-prev">⏮ Сцена</button><button class="btn btn-gray" style="flex:1; padding:12px; font-weight:800;" id="iv-pause">⏸ Пауза</button><button class="btn btn-gray" style="flex:1; padding:12px; font-weight:800;" id="iv-resume">▶ Далі</button><button class="btn btn-gray" style="flex:1; padding:12px; font-weight:800;" id="iv-next">Сцена ⏭</button></div>' +
+                '<div id="iv-st" style="font-size:11px; color:#9bd;"></div>' +
                 '<div class="row">' + lab('Показувати на кортах:') + '<select id="iv-court" style="' + inp + '"><option value="all">Усі корти</option>' + [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(n => '<option value="' + n + '">Корт ' + n + '</option>').join('') + '</select></div>' +
                 '<div class="row">' + lab('Почати зі сцени:') + '<select id="iv-scene" style="' + inp + '"><option value="0">1</option></select></div>' +
                 '<div class="row">' + lab('Затримка перед стартом, с:') + '<input type="number" id="iv-delay" min="0" max="60" step="0.5" style="' + inp + '"></div>' +
                 '<div class="row">' + lab('Сховати оверлей інтро автоматично після завершення:') + '<input type="checkbox" id="iv-auto" style="width:20px; height:20px;"></div>' +
                 '<div class="row">' + lab('…через (с) після останнього кадру:') + '<input type="number" id="iv-hold" min="0" max="120" step="0.5" style="' + inp + '"></div>' +
-                '<div style="display:flex; gap:8px;"><button class="btn btn-green" style="flex:1; padding:12px; font-weight:800;" id="iv-play">▶ ПОКАЗАТИ / СПОЧАТКУ</button><button class="btn btn-red" style="flex:1; padding:12px; font-weight:800;" id="iv-stop">⏹ СХОВАТИ</button></div>' +
-                '<div style="display:flex; gap:8px;"><button class="btn btn-gray" style="flex:1; padding:8px;" id="iv-prev">⏮ Сцена</button><button class="btn btn-gray" style="flex:1; padding:8px;" id="iv-pause">⏸ Пауза</button><button class="btn btn-gray" style="flex:1; padding:8px;" id="iv-resume">▶ Далі</button><button class="btn btn-gray" style="flex:1; padding:8px;" id="iv-next">Сцена ⏭</button></div>' +
-                '<div id="iv-st" style="font-size:11px; color:#9bd;"></div>';
+                '<div id="iv-ed" style="display:flex; flex-direction:column; gap:8px;"></div>';
             tab.appendChild(head); tab.appendChild(card);
             // розміщення: після блоку «🎬 Вступне табло», інакше в кінець вкладки
             { let tries = 0; const mv = setInterval(() => { const ic = Array.from(tab.children).find(e => e.classList && e.classList.contains('tcol-head') && /^\s*🎬 Вступне табло/.test(e.textContent)); if (ic && ic.nextElementSibling) { const c = ic.nextElementSibling; if (head.previousElementSibling !== c) { c.after(head); head.after(card); } clearInterval(mv); } else if (++tries > 24) clearInterval(mv); }, 250); }
@@ -8044,35 +8042,22 @@ function dbParseRounds(text) {
                 const keep = box.scrollTop; box.innerHTML = h; box.scrollTop = keep;
                 $('iv-ed').querySelectorAll('details[data-si]').forEach(d2 => d2.addEventListener('toggle', () => { const i = +d2.dataset.si; if (d2.open) { openSc.add(i); pvShow(i); } else openSc.delete(i); }));
             }
-            let curSc = 0, pv = null, pvReady = false, pvT = 0, pvPlaying = false;
-            const pvPost = m => { try { m.__intro = 1; pv && pv.contentWindow && pv.contentWindow.postMessage(m, '*'); } catch (e) { } };
-            const pvSt = t => { const e = $('iv-pvst'); if (e) e.textContent = t; };
-            function pvPush(now) { clearTimeout(pvT); const go = () => { if (!pvReady || !cfg) return; curSc = Math.max(0, Math.min(curSc, cfg.scenes.length - 1)); pvPost({ type: 'cfg', cfg: JSON.stringify(cfg), scene: curSc }); pvSt('Сцена ' + (curSc + 1) + ' · ' + (cfg.scenes[curSc] && cfg.scenes[curSc].name || '')); }; if (now) go(); else pvT = setTimeout(go, 160); }
-            function pvShow(i) { if (!cfg) return; curSc = Math.max(0, Math.min(i, cfg.scenes.length - 1)); pvPlaying = false; pvPost({ type: 'show', scene: curSc }); pvSt('Сцена ' + (curSc + 1) + ' · ' + cfg.scenes[curSc].name); }
-            function pvFit() { const b = $('iv-pvbox'); if (!b || !pv) return; const w = b.clientWidth; if (w) pv.style.transform = 'scale(' + (w / 1920) + ')'; }
-            function pvInit() { if (pv) return; pv = $('iv-pv'); pv.srcdoc = introHtml('embed'); try { new ResizeObserver(pvFit).observe($('iv-pvbox')); } catch (e) { } window.addEventListener('resize', pvFit); pvFit(); }
-            window.addEventListener('message', e => { const m = e.data; if (!m || m.__intro !== 1 || !pv || e.source !== pv.contentWindow) return; if (m.type === 'ready') { pvReady = true; pvPush(true); } else if (m.type === 'ended') { pvPlaying = false; pvSt('Перегляд завершено'); } });
-            $('iv-pvall').onclick = () => { if (!cfg) return; pvPost({ type: 'cfg', cfg: JSON.stringify(cfg) }); pvPlaying = true; pvPost({ type: 'play', scene: 0 }); pvSt('▶ Перегляд усього…'); };
-            $('iv-pvcur').onclick = () => { if (!cfg) return; pvPost({ type: 'cfg', cfg: JSON.stringify(cfg) }); pvPlaying = true; pvPost({ type: 'play', scene: curSc }); pvSt('▶ З цієї сцени…'); };
-            $('iv-pvpause').onclick = () => { pvPost({ type: pvPaused ? 'resume' : 'pause' }); pvPaused = !pvPaused; $('iv-pvpause').textContent = pvPaused ? '▶' : '⏸'; };
-            let pvPaused = false;
-            $('iv-pvstop').onclick = () => { pvPaused = false; $('iv-pvpause').textContent = '⏸'; pvShow(curSc); };
-            $('iv-pvprev').onclick = () => pvShow(curSc - 1);
-            $('iv-pvnext').onclick = () => pvShow(curSc + 1);
-            function queueSave() { st('Зміни… (збережу автоматично)'); clearTimeout(saveT); saveT = setTimeout(flush, 1500); if (!pvPlaying) pvPush(); }
+            let curSc = 0;
+            function pvShow(i) { if (!cfg) return; curSc = Math.max(0, Math.min(i, cfg.scenes.length - 1)); const v = { i: curSc, ts: Date.now() }; try { set(ref(db, 'padel/introvid_cur'), v).catch(() => { }); } catch (e) { } }
+            function queueSave() { st('Зміни… (збережу автоматично)'); clearTimeout(saveT); saveT = setTimeout(flush, 1500); }
             function flush() { clearTimeout(saveT); saveT = 0; if (!cfg) return Promise.resolve(); return publish(cfg, 'пульт', true).then(() => { lastOwn = lastTs; }).catch(e => st('⚠️ ' + (e && e.message || e), false)); }
             let lastTs = 0;
             async function loadInline(force) {
                 if (cfg && !force) return;
                 const v = await loadCfg();
                 try { cfg = norm(v ? JSON.parse(v.json) : DEFAULT()); } catch (e) { cfg = norm(DEFAULT()); }
-                if (v) lastOwn = v.ts; render(); pvPush(true);
+                if (v) lastOwn = v.ts; render();
             }
             const edBox = $('iv-ed');
             edBox.addEventListener('input', e => {
                 const t = e.target; if (t.dataset.f) return; const p = t.dataset.p; if (!p || !cfg) return;
                 let v = t.type === 'checkbox' ? t.checked : t.value; if (t.dataset.t === 'n') { v = parseFloat(v); if (isNaN(v)) return; }
-                sp(p, v); const mm = /^scenes\.(\d+)\./.exec(p); if (mm) curSc = +mm[1]; queueSave();
+                sp(p, v); const mm = /^scenes\.(\d+)\./.exec(p); if (mm && curSc !== +mm[1]) pvShow(+mm[1]); queueSave();
                 if (/showHeader$/.test(p)) render();
             });
             edBox.addEventListener('change', async e => {
@@ -8100,7 +8085,7 @@ function dbParseRounds(text) {
                 else if (a === 'pv') { d.scene = i; persist(); const s0 = $('iv-scene'); fillScenes(); flush().then(() => setTimeout(() => sendCmd('play'), 600)); }
             });
             let firstOpen = true;
-            head.addEventListener('click', () => { if (card.style.display !== 'none') { pvInit(); pvFit(); } if (firstOpen && card.style.display !== 'none') { firstOpen = false; loadInline(); } });
+            head.addEventListener('click', () => { if (firstOpen && card.style.display !== 'none') { firstOpen = false; loadInline(); } });
             let g1 = null, g2 = null;
             const adopt = () => { const v = (g1 && g2) ? (g1.ts >= g2.ts ? g1 : g2) : (g1 || g2); if (!v) return; names = Array.isArray(v.scenes) ? v.scenes : []; info = '✅ Завантажено: ' + (v.name || 'інтро') + ' · сцен: ' + names.length + ' · ' + (v.size ? (v.size / 1e6).toFixed(2) : '?') + ' МБ'; sync(); };
             onValue(ref(db, 'padel/introvid_meta'), s => { const v = s.val(); g1 = v && v.ts ? v : null; adopt(); }, () => { });
