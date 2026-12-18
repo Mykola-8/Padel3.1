@@ -6418,13 +6418,14 @@
                 fr.srcdoc = introHtml('embed'); wrap.appendChild(fr); document.body.appendChild(wrap);
             }
             const post = m => { try { m.__intro = 1; fr && fr.contentWindow && fr.contentWindow.postMessage(m, '*'); } catch (e) { } };
-            function pushCfg() { if (frReady && cfgStr) post({ type: 'cfg', cfg: cfgStr }); }
+            let pvMode = false, curScene = 0;
+            function pushCfg() { if (frReady && cfgStr) post(pvMode ? { type: 'cfg', cfg: cfgStr, scene: curScene } : { type: 'cfg', cfg: cfgStr }); }
             function show() { ensure(); clearTimeout(hideT); wrap.style.visibility = 'visible'; void wrap.offsetWidth; wrap.style.opacity = '1'; }
             function hide() { clearTimeout(startT); clearTimeout(autoT); if (!wrap) return; wrap.style.opacity = '0'; clearTimeout(hideT); hideT = setTimeout(() => { wrap.style.visibility = 'hidden'; post({ type: 'stop' }); }, 600); }
             window.addEventListener('message', e => {
                 const m = e.data; if (!m || m.__intro !== 1 || !fr || e.source !== fr.contentWindow) return;
                 if (m.type === 'ready') { frReady = true; pushCfg(); }
-                else if (m.type === 'ended') { clearTimeout(autoT); if (opts.autoHide) autoT = setTimeout(hide, Math.max(0, +opts.hold || 0) * 1000); }
+                else if (m.type === 'ended') { clearTimeout(autoT); if (pvMode) return; if (opts.autoHide) autoT = setTimeout(hide, Math.max(0, +opts.hold || 0) * 1000); }
             });
             function cfgAdopt() {
                 const v = (c1 && c2) ? (c1.ts >= c2.ts ? c1 : c2) : (c1 || c2); if (!v || !v.json || v.ts === cfgTs) return;
@@ -6453,6 +6454,13 @@
             onValue(ref(db, 'padel/courts/_introvid_cfg'), s => { const v = s.val(); c2 = v && v.json ? v : null; cfgAdopt(); }, () => { });
             onValue(ref(db, 'padel/introvid'), s => { k1 = s.val(); pick(); }, () => { });
             onValue(ref(db, 'padel/courts/_introvid'), s => { k2 = s.val(); pick(); }, () => { });
+            // перегляд на міні-екрані пульта (кнопка 👁 ПЕРЕГЛЯД): програє все інтро і лишається на останньому кадрі; далі зміни видно на відкритій сцені
+            onValue(ref(db, 'padel/introvid_cur'), s => { const v = s.val(); if (v && v.i != null) { curScene = parseInt(v.i) || 0; if (pvMode && frReady) post({ type: 'show', scene: curScene }); } }, () => { });
+            setInterval(() => {
+                const on = !!(window.__pvOn && window.__pvOn.iv); if (on === pvMode) return; pvMode = on;
+                if (on) { if (!cfgStr) { pvMode = false; return; } ensure(); clearTimeout(autoT); clearTimeout(startT); const kick = () => { if (!pvMode) return; if (!frReady) { setTimeout(kick, 200); return; } pushCfg(); show(); post({ type: 'play', scene: 0 }); }; kick(); }
+                else hide();
+            }, 300);
             window.__ivCtl = { show, hide };
         })();
 
