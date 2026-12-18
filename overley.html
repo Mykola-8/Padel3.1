@@ -1517,6 +1517,18 @@
         /* ===== СКОРОЧЕНЕ ТАБЛО (padel/miniboard) ===== */
 
         /* --- ФОТО-ТАБЛО (скрін / фото турнірної таблиці) --- */
+        .cp-wrap { position: fixed; left: 50%; top: 50%; width: 1920px; height: 1080px; transform-origin: center center; z-index: 9200; pointer-events: none; font-family: 'Montserrat', sans-serif; visibility: hidden; }
+        .cp-wrap.vis { visibility: visible; }
+        .cp-box { position: absolute; left: 60px; bottom: 60px; display: flex; flex-direction: column; align-items: flex-start; transform-origin: left bottom; }
+        .cp-p { transition: transform .7s cubic-bezier(.2,.9,.2,1), opacity .6s ease, clip-path .7s ease; transition-delay: var(--d, 0s); }
+        .cp-wrap[data-a=slide] .cp-p { transform: translateX(-140%); }
+        .cp-wrap[data-a=rise] .cp-p { transform: translateY(70px); opacity: 0; }
+        .cp-wrap[data-a=fade] .cp-p { opacity: 0; }
+        .cp-wrap[data-a=wipe] .cp-p { clip-path: inset(0 100% 0 0); }
+        .cp-wrap.on .cp-p { transform: none; opacity: 1; clip-path: inset(-20px -20px -20px -20px); }
+        .cp-l img { display: block; width: auto; }
+        .cp-t { font-weight: 900; text-transform: uppercase; padding: 6px 28px; white-space: nowrap; line-height: 1.15; letter-spacing: .5px; box-shadow: 0 8px 24px rgba(0,0,0,.35); }
+        .cp-s { font-weight: 700; text-transform: uppercase; padding: 5px 28px; white-space: nowrap; line-height: 1.2; letter-spacing: 1px; }
         .pb-wrap { position: fixed; left: 50%; top: 50%; width: 1920px; height: 1080px; transform-origin: center center; z-index: 9300; pointer-events: none; font-family: 'Montserrat', sans-serif; }
         .pb-board { position: absolute; left: 50%; top: 50%; display: none; flex-direction: column; align-items: center; box-sizing: border-box; transform-origin: center center; opacity: 0; transition: opacity var(--pb-d, .6s) ease, transform var(--pb-d, .6s) cubic-bezier(.2,.8,.2,1), clip-path var(--pb-d, .6s) ease; }
         .pb-board.vis { display: flex; }
@@ -3854,6 +3866,7 @@
     <div class="mr-wrap" id="mr-wrap"><div class="mr-board" id="mr-board"><div class="mr-in" id="mr-in"></div></div></div>
     <div class="gt-wrap" id="gt-wrap"><div class="gt-plate sh-pill" id="gt-plate"></div></div>
     <svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="pb-sharp" color-interpolation-filters="sRGB"><feConvolveMatrix id="pb-conv" order="3" preserveAlpha="true" kernelMatrix="0 0 0 0 1 0 0 0 0"/></filter></svg>
+    <div class="cp-wrap" id="cp-wrap"><div class="cp-box" id="cp-box"><div class="cp-p cp-l" id="cp-l" style="--d:0s"></div><div class="cp-p cp-t" id="cp-t" style="--d:.12s"></div><div class="cp-p cp-s" id="cp-s" style="--d:.28s"></div></div></div>
     <div class="pb-wrap" id="pb-wrap"><div class="pb-board" id="pb-board" data-anim="fade"><div class="pb-title" id="pb-title"></div><div class="pb-box" id="pb-box"><img id="pb-img" alt=""></div><div class="pb-cap" id="pb-cap"></div></div></div>
     <div class="mb-wrap" id="mb-wrap"><div class="mb-board" id="mb-board"><div class="mb-top">
         <div class="mb-side a"><div class="mb-card"><div class="mb-lg" id="mb-lga"></div><i class="mb-srv" id="mb-sra">🎾</i><span class="mb-pt" id="mb-pa">0</span></div><div class="mb-g" id="mb-ga">0</div></div>
@@ -5396,6 +5409,7 @@
             { const sq = (lastKnownState.sbSeq || 'pro') === 'pro'; bw.style.setProperty('--sq', String(Math.max(0.4, Math.min(3, (parseFloat(lastKnownState.sbSeqSpd) || 100) / 100))));
               if (sq !== bw.classList.contains('seq')) { if (!bw.dataset.seqBoot) { bw.dataset.seqBoot = '1'; bw.classList.add('seq-boot'); bw.classList.toggle('seq', sq); void bw.offsetWidth; requestAnimationFrame(() => requestAnimationFrame(() => bw.classList.remove('seq-boot'))); } else bw.classList.toggle('seq', sq); } }
             document.body.classList.toggle('board-hidden', bw.classList.contains('hidden'));
+            { const sm = lastKnownState.showMainBoard !== false; if (window.__cpPrev === undefined) { window.__cpPrev = sm; if (sm && window.__cpShow) window.__cpShow('load'); } else { if (sm && !window.__cpPrev && window.__cpShow) window.__cpShow('open'); window.__cpPrev = sm; } }
         }
         let totalSeconds = 0, setSeconds = 0, gameSeconds = 0, lastGamesCountTracked = 0, lastSetTracked = 1, isMatchFinishedCurrently = false, isBreakActive = false;
         let setsTimeDurationsHistory = ["00:00", "00:00", "00:00", "00:00", "00:00"], matchTimerStarted = false, breakSeconds = 0, breakInterval = null;
@@ -6252,6 +6266,38 @@
             return {};
         })();
 
+
+        // ===== ТАБЛИЧКА КОРТУ (зліва знизу при показі табла рахунку: назва + номер корту) — padel/courtplate =====
+        (function cpInit() {
+            const wrap = document.getElementById('cp-wrap'), box = document.getElementById('cp-box'), eL = document.getElementById('cp-l'), eT = document.getElementById('cp-t'), eS = document.getElementById('cp-s');
+            if (!wrap) return; const courtNum = parseInt(courtId) || 1;
+            const num = (v, d) => { const n = parseFloat(v); return isFinite(n) ? n : d; }; const g = (v, d) => (v === undefined || v === null || v === '') ? d : v;
+            let c1 = null, c2 = null, k1 = null, k2 = null, hideT = null, lastSeq = null, shown = false, pvMode = false, loadT = null;
+            function fit() { const k = Math.min(window.innerWidth / 1920, window.innerHeight / 1080); wrap.style.transform = 'translate(-50%,-50%) scale(' + k + ')'; } window.addEventListener('resize', fit); fit();
+            const cfg = () => { const a = c1, b = c2; return (a && b) ? ((a.ts || 0) >= (b.ts || 0) ? a : b) : (a || b || {}); };
+            function texts(C) { const names = C.names || {}, o = names[courtNum] || names[String(courtNum)] || {}, f = x => String(x == null ? '' : x).replace(/\{n\}/g, courtNum); return { t: f(g(o.t, g(C.title, 'КОРТ {n}'))), s: f(g(o.s, g(C.sub, ''))) }; }
+            function build() {
+                const C = cfg(), T = texts(C);
+                wrap.dataset.a = g(C.anim, 'slide');
+                box.style.left = num(C.x, 60) + 'px'; box.style.bottom = num(C.y, 60) + 'px'; box.style.transform = 'scale(' + (num(C.scale, 100) / 100) + ')';
+                eT.textContent = T.t; eT.style.display = T.t ? '' : 'none'; eT.style.background = g(C.titleBg, '#ffffff'); eT.style.color = g(C.titleColor, '#000000'); eT.style.fontSize = num(C.titleSize, 44) + 'px';
+                eS.textContent = T.s; eS.style.display = T.s ? '' : 'none'; eS.style.background = g(C.subBg, '#a68a4e'); eS.style.color = g(C.subColor, '#ffffff'); eS.style.fontSize = num(C.subSize, 26) + 'px';
+                const lg = g(C.logo, ''); eL.innerHTML = ''; eL.style.display = lg ? '' : 'none'; if (lg) { const im = document.createElement('img'); im.src = lg; im.style.height = num(C.logoH, 80) + 'px'; im.style.marginBottom = '10px'; eL.appendChild(im); }
+            }
+            function show(sec) { build(); clearTimeout(hideT); wrap.classList.add('vis'); void wrap.offsetWidth; requestAnimationFrame(() => wrap.classList.add('on')); shown = true; if (sec > 0) hideT = setTimeout(hide, sec * 1000); }
+            function hide() { clearTimeout(hideT); wrap.classList.remove('on'); shown = false; hideT = setTimeout(() => { if (!shown) wrap.classList.remove('vis'); }, 1500); }
+            window.__cpShow = why => {
+                if (pvMode) return; const C = cfg(); if (C.enabled === false) return; if (why !== 'manual' && C.auto === false) return;
+                clearTimeout(loadT); loadT = setTimeout(() => { if (cfg().enabled === false) return; show(num(cfg().sec, 8)); }, why === 'load' ? 1400 : 0);
+            };
+            const cmd = () => { const a = k1, b = k2, v = (a && b) ? ((a.seq || 0) >= (b.seq || 0) ? a : b) : (a || b); if (!v || !v.seq) { if (lastSeq === null) lastSeq = 0; return; } if (lastSeq === null) { lastSeq = v.seq; return; } if (v.seq <= lastSeq) return; lastSeq = v.seq; const t = String(v.court == null ? 'all' : v.court); if (t !== 'all' && parseInt(t) !== courtNum) return; if (v.act === 'show') show(num(v.sec, 8)); else if (v.act === 'hide') hide(); };
+            const upd = () => { if (shown) build(); };
+            onValue(ref(db, 'padel/courtplate'), sn => { c1 = sn.val(); upd(); }, () => { });
+            onValue(ref(db, 'padel/courts/_courtplate'), sn => { c2 = sn.val(); upd(); }, () => { });
+            onValue(ref(db, 'padel/courtplate_cmd'), sn => { k1 = sn.val(); cmd(); }, () => { });
+            onValue(ref(db, 'padel/courts/_courtplate_cmd'), sn => { k2 = sn.val(); cmd(); }, () => { });
+            setInterval(() => { const on = !!(window.__pvOn && window.__pvOn.cp); if (on === pvMode) return; pvMode = on; if (on) show(0); else hide(); }, 300);
+        })();
 
 /*LIVE:BEGIN*/
 const LIVE = (function () {
