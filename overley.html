@@ -4497,10 +4497,17 @@
 
         // ===== ВСТУПНЕ ТАБЛО =====
         let icKeyCache = '', icCd = { ts: 0, label: '', end: '', show: false }, icEndedTs = 0, icPrevMs = null;
+        function icFly(w0) {
+            if (!window.__ivFly) return;
+            const pan = w0.querySelector('.ic-panel') || w0, q = s => pan.querySelector(s);
+            const src = q('.fs-t1') || q('.ic-bigtext') || q('.fs-title') || q('.ic-line3') || q('.ic-logo') || q('.fs-brand') || q('.ic-top');
+            if (!src) return;
+            window.__ivFly(src, icCd.sec);
+        }
         function icTick() {
             const el = document.getElementById('ic-cd-t');
-            { const ms0 = icCd.ts - Date.now(), w0 = document.getElementById('ic-wrap');
-              if (icCd.show && icCd.ts) { if (icPrevMs !== null && icPrevMs > 0 && ms0 <= 0 && w0 && w0.classList.contains('visible')) { icEndedTs = icCd.ts; w0.setAttribute('data-ph', 'out'); w0.classList.remove('visible'); document.body.classList.remove('ic-active'); } icPrevMs = ms0; } else icPrevMs = null; }
+            { const ms0 = icCd.ts - Date.now(), w0 = document.getElementById('ic-wrap'); if (icCd.fly && ms0 > 0 && ms0 < 90000 && window.__ivWarm) { try { window.__ivWarm(); } catch (e) { } }
+              if (icCd.show && icCd.ts) { if (icPrevMs !== null && icPrevMs > 0 && ms0 <= 0 && w0 && w0.classList.contains('visible')) { if (icCd.fly) { try { icFly(w0); } catch (e) { console.warn('icFly', e); } } icEndedTs = icCd.ts; w0.setAttribute('data-ph', 'out'); w0.classList.remove('visible'); document.body.classList.remove('ic-active'); } icPrevMs = ms0; } else icPrevMs = null; }
             if (!el) return;
             let ms = icCd.ts - Date.now();
             if (ms <= 0) { el.textContent = icCd.end || '00:00:00'; const l = document.querySelector('#ic-cd .ic-cd-l'); if (l) l.style.display = 'none'; return; }
@@ -4521,7 +4528,7 @@
             wrap.setAttribute('data-anim', g(cfg.anim, 'zoom')); wrap.setAttribute('data-out', g(cfg.animOut, 'same')); wrap.setAttribute('data-shine', String(g(cfg.shine, '1'))); s.setProperty('--ic-shine', g(cfg.shineColor, '#ffd84a')); wrap.setAttribute('data-f3d', String(g(cfg.float3d, '0'))); const FULL = g(cfg.layout, 'card') === 'full'; wrap.setAttribute('data-lay', FULL ? 'full' : 'card'); wrap.setAttribute('data-fs-anim', g(cfg.fsAnim, 'fadeUp')); const FT = g(cfg.fsTheme, 'classic'), FTH = { classic: ['#0c1a3d', '#14295a', '#ffd84a'], neon: ['#12062b', '#2a0a5e', '#00e5ff'], gold: ['#0a0a0a', '#2a2008', '#d4af37'], court: ['#0a3d8f', '#1262c9', '#ffffff'], sunset: ['#2b0a3d', '#ff5e62', '#ffd27a'], ice: ['#e9f6ff', '#7cc0ff', '#0b2a55'], carbon: ['#141414', '#262626', '#e10600'], stadium: ['#05070f', '#0e1a3a', '#ffe9a8'], aurora: ['#031a2b', '#0b3b4a', '#5cffb0'] }[g(cfg.fsTheme, 'classic')] || ['#0c1a3d', '#14295a', '#ffd84a']; wrap.setAttribute('data-fs-theme', FT); wrap.setAttribute('data-fs-bg', g(cfg.fsBgAnim, 'none')); wrap.setAttribute('data-fs-loop', g(cfg.fsLoop, 'none')); s.setProperty('--fs-a', g(cfg.fsColA, FTH[0])); s.setProperty('--fs-b', g(cfg.fsColB, FTH[1])); s.setProperty('--fs-c', g(cfg.fsColC, FTH[2])); wrap.setAttribute('data-fs-dir', g(cfg.fsShineDir, 'ltr')); s.setProperty('--fs-sp', Math.max(0.3, Math.min(3, (parseInt(g(cfg.fsSpeed, 100)) || 100) / 100))); s.setProperty('--fs-ls', (parseInt(g(cfg.fsLogoSize, 100)) || 100) / 100); s.setProperty('--fs-bs', (parseInt(g(cfg.fsBrandSize, 100)) || 100) / 100); s.setProperty('--fs-ts', (parseInt(g(cfg.fsTitleSize, 100)) || 100) / 100);
             const k = Math.min(window.innerWidth / 1920, window.innerHeight / 1080) * (parseInt(g(cfg.scale, 100)) / 100);
             s.transform = 'translate(-50%, -50%) scale(' + k + ')';
-            icCd = { ts: parseInt(cfg.cdTs) || 0, label: g(cfg.cdLabel, ''), end: g(cfg.cdEnd, ''), show: !!cfg.cdShow };
+            icCd = { ts: parseInt(cfg.cdTs) || 0, label: g(cfg.cdLabel, ''), end: g(cfg.cdEnd, ''), show: !!cfg.cdShow, fly: !!cfg.toIntro, sec: (parseFloat(cfg.toSec) || 14) / 10 };
             s.setProperty('--ic-cd', g(cfg.cdColor, '#ffffff')); s.setProperty('--ic-cd-s', (parseInt(g(cfg.cdSize, 34)) || 34) + 'px'); s.setProperty('--ic-sl', (parseInt(g(cfg.sideLogoSize, 90)) || 90) + 'px');
             const key = JSON.stringify([FULL, cfg.fsBgAnim, cfg.fsLoop, cfg.fsTxtA, cfg.fsTxtAColor, cfg.fsTxtASize, cfg.fsTxtASpace, cfg.fsTxtB, cfg.fsTxtBColor, cfg.fsTxtBSize, cfg.fsTxtBSpace, cfg.fsTitleColor, cfg.fsDateColor, cfg.fsShineOn, cfg.fsAnim, cfg.fsLogo, cfg.fsBrand, cfg.fsTitle, cfg.fsDate, cfg.topText, cfg.logo, cfg.city, cfg.line3, cfg.line4, cfg.line4Size, cfg.footText, cfg.logoSize, cfg.logoL, cfg.logoR, cfg.fsTheme, cfg.fsBgAnim, icCd.show && icCd.ts ? 1 : 0, icCd.label]);
             if (key !== icKeyCache || !panel.firstChild) {
@@ -6609,6 +6616,61 @@ window.LIVE = LIVE;
                 else hide();
             }, 300);
             window.__ivCtl = { show, hide };
+            // ПЛАВНИЙ ПЕРЕХІД вступне табло → інтро: назва «летить» на місце заголовка першої сцени
+            window.__ivWarm = function () { if (cfgStr) { ensure(); if (frReady) pushCfg(); } };
+            window.__ivFly = function (src, sec) {
+                if (!cfgStr || pvMode) return false;
+                sec = Math.max(0.6, Math.min(4, +sec || 1.4));
+                const cs = getComputedStyle(src), sr = src.getBoundingClientRect(); if (!sr.width || !sr.height) return false;
+                const isImg = src.tagName === 'IMG';
+                const ghost = src.cloneNode(true); ghost.removeAttribute('id');
+                const gs = ghost.style; gs.position = 'fixed'; gs.left = sr.left + 'px'; gs.top = sr.top + 'px'; gs.width = sr.width + 'px'; gs.height = sr.height + 'px'; gs.margin = '0'; gs.zIndex = '9950'; gs.pointerEvents = 'none'; gs.transformOrigin = '0 0'; gs.opacity = '1'; gs.animation = 'none'; gs.transition = 'none'; gs.whiteSpace = 'nowrap'; gs.display = 'flex'; gs.alignItems = 'center'; gs.justifyContent = 'center';
+                ghost.querySelectorAll('*').forEach(e => { e.style.animation = 'none'; e.style.opacity = '1'; e.style.transform = 'none'; e.style.visibility = 'visible'; });
+                ['fontFamily', 'fontSize', 'fontWeight', 'letterSpacing', 'textTransform', 'textShadow', 'lineHeight', 'color'].forEach(k => { gs[k] = cs[k]; });
+                document.body.appendChild(ghost);
+                clearTimeout(hideT); clearTimeout(autoT); clearTimeout(startT);
+                opts = { autoHide: true, hold: 3 };
+                ensure();
+                let target = null, tgtBox = null, obs = null, done = false;
+                const doc = () => { try { return fr.contentDocument; } catch (e) { return null; } };
+                const findT = d => d && (d.querySelector('#scenes .t-title .big') || d.querySelector('#scenes .hd .tt') || d.querySelector('#scenes .panel h3') || d.querySelector('#scenes .t-counters .kick') || d.querySelector('#scenes .t-title .k') || d.querySelector('#scenes .scene'));
+                const measure = () => {
+                    const d = doc(), t = findT(d); if (!t) return null;
+                    const st = d.getElementById('stage'); const R = st.getBoundingClientRect(), fk = R.width / 1920 || 1;
+                    let x = 0, y = 0, e = t; while (e && e !== st) { x += e.offsetLeft; y += e.offsetTop; e = e.offsetParent; }
+                    const fr0 = fr.getBoundingClientRect();
+                    const w = t.offsetWidth * fk, h = t.offsetHeight * fk;
+                    return { t, cx: fr0.left + R.left + (x * fk) + w / 2, cy: fr0.top + R.top + (y * fk) + h / 2, w, h, fs: parseFloat(getComputedStyle(t).fontSize) * fk };
+                };
+                const land = () => {
+                    if (done) return; done = true; if (obs) obs.disconnect();
+                    try { const d = doc(), t = findT(d); if (t) t.style.visibility = ''; if (target) target.style.visibility = ''; } catch (e) { }
+                    ghost.style.transition = 'opacity .35s ease'; ghost.style.opacity = '0'; setTimeout(() => ghost.remove(), 450);
+                };
+                const start = () => {
+                    pushCfg(); post({ type: 'show', scene: 0 });
+                    let tries = 0; const wait = () => {
+                        const m = measure();
+                        if (!m) { if (++tries > 100) { ghost.remove(); show(); post({ type: 'play', scene: 0 }); return; } setTimeout(wait, 50); return; }
+                        tgtBox = m; target = m.t; target.style.visibility = 'hidden';
+                        const d = doc(); const host = d.getElementById('scenes') || d.body;
+                        obs = new MutationObserver(() => { const t2 = findT(d); if (t2 && !done) { target = t2; t2.style.visibility = 'hidden'; } });
+                        obs.observe(host, { childList: true, subtree: true });
+                        // політ
+                        const scl = isImg ? Math.max(0.2, Math.min(1.4, m.h / sr.height)) : (m.fs / (parseFloat(cs.fontSize) || m.fs));
+                        const dx = m.cx - (sr.left + sr.width * scl / 2), dy = m.cy - (sr.top + sr.height * scl / 2);
+                        wrap.style.transition = 'opacity ' + (sec * 0.6) + 's ease'; show();
+                        ghost.animate([{ transform: 'translate(0,0) scale(1)' }, { transform: 'translate(' + dx + 'px,' + dy + 'px) scale(' + scl + ')' }], { duration: sec * 1000, easing: 'cubic-bezier(.65,0,.25,1)', fill: 'forwards' });
+                        // інтро стартує посеред польоту
+                        startT = setTimeout(() => { post({ type: 'play', scene: 0 }); setTimeout(() => { wrap.style.transition = ''; }, 800); }, sec * 400);
+                        setTimeout(land, sec * 1000 + 30);
+                    };
+                    wait();
+                };
+                const kick = () => { if (!frReady) { setTimeout(kick, 150); return; } start(); };
+                kick();
+                return true;
+            };
         })();
 
         // ===== 3D-ЕФЕКТ «У ПОВІТРІ» ДЛЯ ТАБЛО (padel/float3d) =====
