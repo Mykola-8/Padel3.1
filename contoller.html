@@ -3628,7 +3628,7 @@ function __clearTournamentName() {
         let IC_GLOBAL_KEYS = [];
         function icDefault() {
             return { show: false, layout: 'card', fsLogo: '', fsBrand: '', fsTitle: 'FIP TOUR', fsDate: '2027', fsLogoSize: 100, fsBrandSize: 100, fsTitleSize: 100, fsTitleColor: '#ffffff', fsDateColor: '#ffffff', fsShineOn: 'both', fsShineDir: 'ltr', fsAnim: 'fadeUp', fsSpeed: 100, fsTheme: 'classic', fsColA: '#0c1a3d', fsColB: '#14295a', fsColC: '#ffd84a', fsBgAnim: 'none', fsLoop: 'none', fsTxtA: '', fsTxtAColor: '#ffffff', fsTxtASize: 50, fsTxtASpace: 8, fsTxtB: '', fsTxtBColor: '#ffffff', fsTxtBSize: 50, fsTxtBSpace: 8, topText: 'FIP GOLD', logo: '', city: 'Perugia', line3: 'MEDIOLANUM PADEL CUP', line4: '', line4Size: 40, footText: '', logoSize: 100, font: 'Montserrat', scale: 100,
-                logoL: '', logoR: '', cdTs: 0, cdLabel: 'ДО ПОЧАТКУ', cdEnd: 'ТУРНІР РОЗПОЧАВСЯ', cdShow: false, cdSize: 34, cdColor: '#ffffff', sideLogoSize: 90, bgOpacity: 100, topColor: '#7e93b8', bottomColor: '#f2f4f8', bgColor: '#0c1a3d', bgColor2: '#14295a', textColor: '#ffffff', topTextColor: '#ffffff', footTextColor: '#10213f', anim: 'zoom', animDur: 6 };
+                logoL: '', logoR: '', cdTs: 0, cdLabel: 'ДО ПОЧАТКУ', cdEnd: 'ТУРНІР РОЗПОЧАВСЯ', cdShow: false, toIntro: false, toSec: 14, cdSize: 34, cdColor: '#ffffff', sideLogoSize: 90, bgOpacity: 100, topColor: '#7e93b8', bottomColor: '#f2f4f8', bgColor: '#0c1a3d', bgColor2: '#14295a', textColor: '#ffffff', topTextColor: '#ffffff', footTextColor: '#10213f', anim: 'zoom', animDur: 6 };
         }
         function icEnsure() {
             const d = icDefault();
@@ -3701,6 +3701,7 @@ function __clearTournamentName() {
         window.icLogoClear = function(key) { icEnsure()[key || 'logo'] = ''; icRefreshUI(); icSave(true); };
         { let icPrevLeft = null; setInterval(() => { try { const c0 = icEnsure(); if (c0.cdShow && c0.cdTs && c0.show) { const left = c0.cdTs - Date.now(); if (icPrevLeft !== null && icPrevLeft > 0 && left <= 0) window.showAllCourts('ic', false); icPrevLeft = left; } else icPrevLeft = null; } catch (e) {} }, 1000); }
         window.icCdSet = function(v) { const t = v ? new Date(v).getTime() : 0; icEnsure().cdTs = isFinite(t) ? t : 0; icSave(true); };
+        window.icToIntroToggle = function(v) { icEnsure().toIntro = !!v; icSave(true); };
         window.icCdToggle = function(v) { icEnsure().cdShow = !!v; icSave(true); };
         window.icLogoUpload = function(input, key) {
             key = key || 'logo'; const big = (key === 'logo' || key === 'fsLogo' || key === 'fsBrand'); const maxW = big ? 1100 : 500, maxH = big ? 450 : 250;
@@ -3794,6 +3795,8 @@ function __clearTournamentName() {
                     <label style="display:flex; gap:6px; align-items:center; font-size:12px; color:#ccc;"><input type="checkbox" id="ic-cd-show" onchange="icCdToggle(this.checked)"> Показувати відлік</label>
                     <label style="display:flex; flex-direction:column; gap:2px; font-size:11px; color:#ccc;">Дата й час початку турніру (спільно для всіх кортів)<input type="datetime-local" id="ic-cd-input" ${IN} onchange="icCdSet(this.value)"></label>
                     <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px;">${txt('cdLabel', 'Напис перед часом')}${txt('cdEnd', 'Напис по завершенні')}</div>
+                    <label style="display:flex; gap:6px; align-items:center; font-size:12px; color:#e0b878; font-weight:700;"><input type="checkbox" id="ic-to-intro" onchange="icToIntroToggle(this.checked)"> ✨ Коли відлік закінчився — плавно перейти в інтро (назва турніру «летить» на місце заголовка)</label>
+                    ${slider('toSec', 'Тривалість переходу (десяті с)', 6, 40, 14)}
                     ${slider('cdSize', 'Розмір відліку (px)', 14, 90, 34)}
                     ${color('cdColor', '🎨 Колір відліку', d.cdColor)}
                 </div>
@@ -3835,7 +3838,7 @@ function __clearTournamentName() {
                 const u = document.getElementById('ic-url-' + k); if (u && document.activeElement !== u) u.value = (c[k] && c[k].indexOf('data:') !== 0) ? c[k] : '';
                 const st = document.getElementById('ic-st-' + k); if (st && st.innerText !== '⏳') st.innerText = c[k] ? '✅ є' : '';
             });
-            const cs = document.getElementById('ic-cd-show'); if (cs) cs.checked = !!c.cdShow;
+            const cs = document.getElementById('ic-cd-show'); if (cs) cs.checked = !!c.cdShow; const cti = document.getElementById('ic-to-intro'); if (cti) cti.checked = !!c.toIntro;
             const ci = document.getElementById('ic-cd-input'); if (ci && document.activeElement !== ci) { if (c.cdTs) { const d = new Date(c.cdTs), p = n => String(n).padStart(2, '0'); ci.value = d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + 'T' + p(d.getHours()) + ':' + p(d.getMinutes()); } else ci.value = ''; }
             const btn = document.getElementById('ic-btn-show'); if (btn) btn.innerText = c.show ? '🛑 СХОВАТИ (цей корт)' : '🎬 ПОКАЗАТИ (цей корт)';
             const os = document.getElementById('ic-own-status'), rb = document.getElementById('ic-btn-reset');
