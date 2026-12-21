@@ -1529,6 +1529,37 @@
         .cp-l img { display: block; width: auto; }
         .cp-t { font-weight: 900; text-transform: uppercase; padding: 6px 28px; white-space: nowrap; line-height: 1.15; letter-spacing: .5px; box-shadow: 0 8px 24px rgba(0,0,0,.35); }
         .cp-s { font-weight: 700; text-transform: uppercase; padding: 5px 28px; white-space: nowrap; line-height: 1.2; letter-spacing: 1px; }
+
+        /* ===== МАКЕТ ЧАТУ (месенджер): padel/chatmock ===== */
+        .ch-wrap { position: fixed; left: 50%; top: 50%; width: 1920px; height: 1080px; transform-origin: center center; z-index: 9150; pointer-events: none; font-family: -apple-system, 'SF Pro Text', 'Segoe UI', Roboto, 'Montserrat', sans-serif; visibility: hidden; }
+        .ch-wrap.vis { visibility: visible; }
+        .ch-box { position: absolute; left: 1200px; top: 140px; width: 620px; height: 760px; transform-origin: left top; border-radius: 30px; overflow: hidden; display: flex; flex-direction: column; box-shadow: 0 14px 44px rgba(0,0,0,.4); opacity: 0; transition: opacity .5s ease, translate .6s cubic-bezier(.2,.9,.2,1); translate: 0 40px; }
+        .ch-wrap.on .ch-box { opacity: 1; translate: 0 0; }
+        .ch-bg { position: absolute; inset: 0; z-index: 0; }
+        .ch-hd { position: relative; z-index: 2; flex: none; display: flex; align-items: center; gap: 14px; padding: 14px 20px; }
+        .ch-back { font-size: 44px; line-height: 1; font-weight: 300; width: 44px; text-align: center; }
+        .ch-who { flex: 1; min-width: 0; text-align: center; }
+        .ch-who b { display: block; font-size: 1.05em; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .ch-who small { display: block; font-size: .72em; opacity: .6; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .ch-av { width: 64px; height: 64px; flex: none; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 800; color: #fff; font-size: 26px; background: linear-gradient(135deg, #7a6cff, #4a56ee); overflow: hidden; background-size: cover; background-position: center; }
+        .ch-sc { position: relative; z-index: 1; flex: 1; min-height: 0; overflow: hidden; scroll-behavior: smooth; }
+        .ch-in { min-height: 100%; display: flex; flex-direction: column; justify-content: flex-end; gap: 10px; padding: 14px 16px; box-sizing: border-box; }
+        .ch-dt { align-self: center; padding: 6px 18px; border-radius: 20px; background: rgba(0,0,0,.28); color: #fff; font-weight: 700; font-size: .78em; margin: 8px 0; }
+        .ch-m { display: flex; max-width: 100%; }
+        .ch-m.me { justify-content: flex-end; } .ch-m.ot { justify-content: flex-start; }
+        .ch-b { max-width: 82%; padding: 12px 18px 10px; border-radius: 26px; line-height: 1.22; overflow-wrap: anywhere; position: relative; box-shadow: 0 1px 2px rgba(0,0,0,.12); }
+        .ch-m.me .ch-b { border-bottom-right-radius: 8px; } .ch-m.ot .ch-b { border-bottom-left-radius: 8px; }
+        .ch-b::after { content: ''; display: block; clear: both; }
+        .ch-tx { white-space: pre-wrap; }
+        .ch-tm { float: right; margin: 10px 0 -2px 16px; font-size: .62em; opacity: .7; white-space: nowrap; }
+        .ch-m.me .ch-tm { color: #4fae4e; opacity: .95; }
+        .ch-rc { display: inline-flex; align-items: center; gap: 8px; margin: 8px 0 0; padding: 4px 12px 4px 8px; border-radius: 30px; background: rgba(0,0,0,.07); font-size: .9em; }
+        .ch-rc i { width: 1.5em; height: 1.5em; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; background: linear-gradient(135deg, #7a6cff, #4a56ee); color: #fff; font-style: normal; font-weight: 800; font-size: .6em; }
+        .ch-ft { position: relative; z-index: 2; flex: none; display: flex; align-items: center; gap: 12px; padding: 12px 16px; }
+        .ch-ft .ch-pill { flex: 1; border-radius: 40px; padding: 12px 22px; opacity: .85; white-space: nowrap; overflow: hidden; }
+        .ch-ft .ch-ic { width: 54px; height: 54px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 28px; flex: none; }
+        @keyframes chPop { from { transform: translateY(30px) scale(.9); opacity: 0; } to { transform: none; opacity: 1; } }
+        .ch-m.pop .ch-b { animation: chPop .5s cubic-bezier(.2,.9,.2,1) both; }
         .pb-wrap { position: fixed; left: 50%; top: 50%; width: 1920px; height: 1080px; transform-origin: center center; z-index: 9300; pointer-events: none; font-family: 'Montserrat', sans-serif; }
         .pb-board { position: absolute; left: 50%; top: 50%; display: none; flex-direction: column; align-items: center; box-sizing: border-box; transform-origin: center center; opacity: 0; transition: opacity var(--pb-d, .6s) ease, transform var(--pb-d, .6s) cubic-bezier(.2,.8,.2,1), clip-path var(--pb-d, .6s) ease; }
         .pb-board.vis { display: flex; }
@@ -3867,6 +3898,7 @@
     <div class="gt-wrap" id="gt-wrap"><div class="gt-plate sh-pill" id="gt-plate"></div></div>
     <svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="pb-sharp" color-interpolation-filters="sRGB"><feConvolveMatrix id="pb-conv" order="3" preserveAlpha="true" kernelMatrix="0 0 0 0 1 0 0 0 0"/></filter></svg>
     <div class="cp-wrap" id="cp-wrap"><div class="cp-box" id="cp-box"><div class="cp-p cp-l" id="cp-l" style="--d:0s"></div><div class="cp-p cp-t" id="cp-t" style="--d:.12s"></div><div class="cp-p cp-s" id="cp-s" style="--d:.28s"></div></div></div>
+    <div class="ch-wrap" id="ch-wrap"><div class="ch-box" id="ch-box"><div class="ch-bg" id="ch-bg"></div><div class="ch-hd" id="ch-hd"><span class="ch-back">‹</span><div class="ch-who"><b id="ch-name"></b><small id="ch-st"></small></div><div class="ch-av" id="ch-av"></div></div><div class="ch-sc" id="ch-sc"><div class="ch-in" id="ch-in"></div></div><div class="ch-ft" id="ch-ft"><div class="ch-ic">📎</div><div class="ch-pill" id="ch-pill">Повідомлення</div><div class="ch-ic">🎤</div></div></div></div>
     <div class="pb-wrap" id="pb-wrap"><div class="pb-board" id="pb-board" data-anim="fade"><div class="pb-title" id="pb-title"></div><div class="pb-box" id="pb-box"><img id="pb-img" alt=""></div><div class="pb-cap" id="pb-cap"></div></div></div>
     <div class="mb-wrap" id="mb-wrap"><div class="mb-board" id="mb-board"><div class="mb-top">
         <div class="mb-side a"><div class="mb-card"><div class="mb-lg" id="mb-lga"></div><i class="mb-srv" id="mb-sra">🎾</i><span class="mb-pt" id="mb-pa">0</span></div><div class="mb-g" id="mb-ga">0</div></div>
@@ -6304,6 +6336,52 @@
             onValue(ref(db, 'padel/courtplate_cmd'), sn => { k1 = sn.val(); cmd(); }, () => { });
             onValue(ref(db, 'padel/courts/_courtplate_cmd'), sn => { k2 = sn.val(); cmd(); }, () => { });
             setInterval(() => { const on = !!(window.__pvOn && window.__pvOn.cp); if (on === pvMode) return; pvMode = on; if (on) show(0); else hide(); }, 300);
+        })();
+
+
+        // ===== МАКЕТ ЧАТУ (вигляд месенджера з вигаданою перепискою) — padel/chatmock =====
+        (function chInit() {
+            const wrap = document.getElementById('ch-wrap'), box = document.getElementById('ch-box'); if (!wrap) return;
+            const courtNum = parseInt(courtId) || 1, $ = id => document.getElementById(id);
+            const num = (v, d) => { const n = parseFloat(v); return isFinite(n) ? n : d; }; const g = (v, d) => (v === undefined || v === null || v === '') ? d : v;
+            const arr = x => Array.isArray(x) ? x : (x && typeof x === 'object' ? Object.values(x) : []);
+            let c1 = null, c2 = null, pvMode = false, prevN = -1, lastKey = '';
+            function fit() { const k = Math.min(window.innerWidth / 1920, window.innerHeight / 1080); wrap.style.transform = 'translate(-50%,-50%) scale(' + k + ')'; } window.addEventListener('resize', fit); fit();
+            const cfg = () => { const a = c1, b = c2; return (a && b) ? ((a.ts || 0) >= (b.ts || 0) ? a : b) : (a || b || {}); };
+            const rgba = (hex, a) => { const m = /^#?([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})/i.exec(String(hex || '')); if (!m) return 'rgba(255,255,255,' + a + ')'; return 'rgba(' + parseInt(m[1], 16) + ',' + parseInt(m[2], 16) + ',' + parseInt(m[3], 16) + ',' + a + ')'; };
+            function isOn(C) { if (pvMode) return true; if (!C.show) return false; const t = String(C.court == null ? 'all' : C.court); return t === 'all' || parseInt(t) === courtNum; }
+            function build() {
+                const C = cfg(), sc = $('ch-sc'), inn = $('ch-in');
+                box.style.left = num(C.x, 1200) + 'px'; box.style.top = num(C.y, 140) + 'px'; box.style.width = num(C.w, 620) + 'px'; box.style.height = num(C.h, 760) + 'px';
+                box.style.scale = String(num(C.scale, 100) / 100); box.style.fontSize = num(C.fs, 34) + 'px'; box.style.borderRadius = num(C.radius, 30) + 'px';
+                const ba = num(C.barOp, 85) / 100, bg = g(C.barBg, '#ffffff'), bt = g(C.barText, '#111111');
+                $('ch-bg').style.background = 'linear-gradient(135deg,' + g(C.c1, '#d6d98a') + ',' + g(C.c2, '#6fae83') + ')'; $('ch-bg').style.opacity = String(num(C.bgOp, 100) / 100);
+                const hd = $('ch-hd'), ft = $('ch-ft'); hd.style.display = C.hd === false ? 'none' : ''; ft.style.display = C.ft === false ? 'none' : '';
+                hd.style.background = rgba(bg, ba); hd.style.color = bt; ft.style.background = 'transparent'; ft.querySelector('.ch-pill').style.background = rgba(bg, ba); ft.querySelector('.ch-pill').style.color = rgba(bt, .5);
+                ft.querySelectorAll('.ch-ic').forEach(e => { e.style.background = rgba(bg, ba); e.style.color = bt; });
+                $('ch-name').textContent = g(C.name, 'Контакт'); $('ch-st').textContent = g(C.status, ''); $('ch-st').style.display = C.status ? '' : 'none';
+                const av = $('ch-av'); const ini = g(C.ava, '') || String(g(C.name, 'K')).split(/\s+/).map(w => w[0] || '').join('').slice(0, 2).toUpperCase(); av.textContent = C.avaImg ? '' : ini; av.style.backgroundImage = C.avaImg ? 'url("' + String(C.avaImg).replace(/"/g, '') + '")' : '';
+                const ms = arr(C.msgs), key = JSON.stringify([ms, C.mine, C.other, C.textMe, C.textOt, C.fs, C.w]);
+                if (key !== lastKey) {
+                    lastKey = key; inn.innerHTML = '';
+                    ms.forEach((m, i) => {
+                        if (!m) return; const w = m.w || 'ot';
+                        if (w === 'dt') { const d = document.createElement('div'); d.className = 'ch-dt'; d.textContent = m.t || ''; inn.appendChild(d); return; }
+                        const row = document.createElement('div'); row.className = 'ch-m ' + (w === 'me' ? 'me' : 'ot') + ((prevN >= 0 && i >= prevN && isOn(C)) ? ' pop' : '');
+                        const b = document.createElement('div'); b.className = 'ch-b'; b.style.background = w === 'me' ? g(C.mine, '#e1ffc7') : g(C.other, '#ffffff'); b.style.color = w === 'me' ? g(C.textMe, '#111111') : g(C.textOt, '#111111');
+                        const t = document.createElement('span'); t.className = 'ch-tx'; t.textContent = m.t || ''; b.appendChild(t);
+                        if (m.r) { b.appendChild(document.createElement('br')); const rc = document.createElement('span'); rc.className = 'ch-rc'; rc.innerHTML = '<span>❤️</span>'; const iv = document.createElement('i'); iv.textContent = ini; rc.appendChild(iv); b.appendChild(rc); }
+                        const tm = document.createElement('span'); tm.className = 'ch-tm'; tm.textContent = (m.tm || '') + (w === 'me' && m.tm ? ' ✓✓' : ''); b.appendChild(tm);
+                        row.appendChild(b); inn.appendChild(row);
+                    });
+                    prevN = ms.length;
+                }
+                requestAnimationFrame(() => { const max = Math.max(0, sc.scrollHeight - sc.clientHeight); sc.scrollTop = C.auto === false ? max * num(C.scroll, 0) / 100 : max; });
+            }
+            function apply() { const C = cfg(), on = isOn(C); if (on) { build(); wrap.classList.add('vis'); void wrap.offsetWidth; requestAnimationFrame(() => wrap.classList.add('on')); } else { wrap.classList.remove('on'); setTimeout(() => { if (!isOn(cfg())) wrap.classList.remove('vis'); }, 900); } }
+            onValue(ref(db, 'padel/chatmock'), sn => { c1 = sn.val(); apply(); }, () => { });
+            onValue(ref(db, 'padel/courts/_chatmock'), sn => { c2 = sn.val(); apply(); }, () => { });
+            setInterval(() => { const on = !!(window.__pvOn && window.__pvOn.chm); if (on === pvMode) return; pvMode = on; apply(); }, 300);
         })();
 
 /*LIVE:BEGIN*/
