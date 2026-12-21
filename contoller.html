@@ -7811,7 +7811,7 @@ function dbParseRounds(text) {
             setInterval(() => { try { tick(); } catch (e) {} }, 400);
             fit();
             // --- універсальна фіолетова кнопка ПЕРЕГЛЯД для всіх таблиць ---
-            const PV = { cr: 'cr-on', rl: 'rl-on', rm: 'rkm-on', ci: 'cib-on', tn: 'tnb-on', wn: 'wnb-on', sw: 'swb-on', pr: 'prb-on', promo: 'promo-btn-show', sc: 'scb-on', mt: 'mtb-on', poU: 'po-btn-upper', poL: 'po-btn-lower', groups: 'gr-btn-show', introCard: 'ic-btn-show', teamRanking: 'btn-rk-toggle', matchIntro: 'btn-mi-toggle', gt: 'gtb-on', iv: 'iv-play', cp: 'cpl-show', pb: 'pbb-on', mr: 'mrb-on', db: 'dbc-on', ar: 'arc-on', ys: 'ysc-on', sq: 'sqc-on', sq2: 'sqc2-on', sqs: 'sqs-run', si: 'sib-on' };
+            const PV = { cr: 'cr-on', rl: 'rl-on', rm: 'rkm-on', ci: 'cib-on', tn: 'tnb-on', wn: 'wnb-on', sw: 'swb-on', pr: 'prb-on', promo: 'promo-btn-show', sc: 'scb-on', mt: 'mtb-on', poU: 'po-btn-upper', poL: 'po-btn-lower', groups: 'gr-btn-show', introCard: 'ic-btn-show', teamRanking: 'btn-rk-toggle', matchIntro: 'btn-mi-toggle', gt: 'gtb-on', iv: 'iv-play', cp: 'cpl-show', chm: 'chm-show', pb: 'pbb-on', mr: 'mrb-on', db: 'dbc-on', ar: 'arc-on', ys: 'ysc-on', sq: 'sqc-on', sq2: 'sqc2-on', sqs: 'sqs-run', si: 'sib-on' };
             const pvOn = {};
             function send(k) { try { if (fr.contentWindow) fr.contentWindow.postMessage({ type: 'pvAny', key: k, on: !!pvOn[k] }, '*'); } catch (e) {} }
             function ui(k, b) { b.style.outline = pvOn[k] ? '3px solid #fff' : 'none'; b.innerText = pvOn[k] ? '👁 ПЕРЕГЛЯД ✓' : '👁 ПЕРЕГЛЯД'; }
@@ -8303,6 +8303,83 @@ window.LIVE = LIVE;
             onValue(ref(db, 'padel/courtplate'), s => { g1 = s.val(); adopt(); }, () => { });
             onValue(ref(db, 'padel/courts/_courtplate'), s => { g2 = s.val(); adopt(); }, () => { });
         })();
+
+        // ===== МАКЕТ ЧАТУ: картка «💬 Макет чату (месенджер)» — padel/chatmock =====
+        (function chmInit() {
+            const tab = document.getElementById('tab-tournament'); if (!tab) return;
+            let d = { show: false, court: 'all', x: 1200, y: 140, w: 620, h: 760, scale: 100, fs: 34, radius: 30, bgOp: 100, barOp: 85, c1: '#d6d98a', c2: '#6fae83', mine: '#e1ffc7', other: '#ffffff', textMe: '#111111', textOt: '#111111', barBg: '#ffffff', barText: '#111111', name: 'Pasha Kotsiurba', status: 'активність — недавно', ava: '', hd: true, ft: true, auto: true, scroll: 0,
+                msgs: [{ w: 'dt', t: '29 квітня' }, { w: 'ot', t: 'Привіт, можливо є бажання сьогодні зіграти разом 18-20:00', tm: '10:48' }, { w: 'me', t: 'Привіт. Поки відновлююся', tm: '10:48', r: true }] };
+            let loaded = false, saveT = 0;
+            const inp = 'width:100%; padding:6px; border-radius:6px; border:1px solid #444; background:#222; color:#fff; box-sizing:border-box;';
+            const lab = t => '<span style="font-size:11px; color:#ccc;">' + t + '</span>';
+            const num = (id, t, mn, mx, stp) => '<div class="row">' + lab(t + ': <b id="' + id + '-v"></b>') + '<input type="range" id="' + id + '" min="' + mn + '" max="' + mx + '" step="' + (stp || 1) + '"></div>';
+            const col = (id, t) => '<div class="row">' + lab(t) + '<input type="color" id="' + id + '" style="width:100%; height:34px;"></div>';
+            const chk = (id, t) => '<div class="row">' + lab(t) + '<input type="checkbox" id="' + id + '" style="width:20px; height:20px;"></div>';
+            const txt = (id, t) => '<div class="row">' + lab(t) + '<input type="text" id="' + id + '" style="' + inp + '"></div>';
+            const card = document.createElement('div'); card.id = 'chm-card'; card.className = 'card'; card.style.cssText = 'display:none; flex-direction:column; gap:8px;';
+            const head = document.createElement('button'); head.type = 'button'; head.id = 'chm-head'; head.className = 'tcol-head'; head.innerHTML = '<span>💬 Макет чату (месенджер)</span><span class="tcol-arrow">▸</span>';
+            head.onclick = () => { const o = card.style.display === 'none'; card.style.display = o ? 'flex' : 'none'; head.classList.toggle('open', o); };
+            card.innerHTML =
+                '<div style="font-size:10px; color:#9bd; line-height:1.4;">Макет переписки у стилі месенджера: ви пишете повідомлення від себе та співрозмовника — глядач бачить це на екрані. Це лише макет. Зміни зберігаються автоматично.</div>' +
+                '<div style="display:flex; gap:8px;"><button class="btn btn-green" style="flex:1; padding:12px; font-weight:800;" id="chm-show">✅ ПОКАЗАТИ</button><button class="btn btn-red" style="flex:1; padding:12px; font-weight:800;" id="chm-hide">⏹ СХОВАТИ</button></div>' +
+                '<div class="row">' + lab('Показувати на кортах:') + '<select id="chm-court" style="' + inp + '"><option value="all">Усі корти</option>' + [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(n => '<option value="' + n + '">Корт ' + n + '</option>').join('') + '</select></div>' +
+                '<div style="font-size:12px; font-weight:800; color:#e0b878;">✏️ Переписка</div>' +
+                '<div id="chm-list" style="display:flex; flex-direction:column; gap:8px;"></div>' +
+                '<div style="display:flex; gap:6px; flex-wrap:wrap;"><button type="button" class="btn" id="chm-addo" style="flex:1; min-width:120px; padding:10px;">+ Співрозмовник</button><button type="button" class="btn" id="chm-addm" style="flex:1; min-width:120px; padding:10px;">+ Я</button><button type="button" class="btn" id="chm-addd" style="flex:1; min-width:120px; padding:10px;">+ Дата</button></div>' +
+                '<div style="font-size:12px; font-weight:800; color:#e0b878;">👤 Шапка</div>' +
+                txt('chm-name', 'Ім’я співрозмовника') + txt('chm-status', 'Статус під іменем') + txt('chm-ava', 'Літери аватарки (порожньо = автоматично)') + chk('chm-hd', 'Показувати шапку') + chk('chm-ft', 'Показувати рядок вводу внизу') +
+                '<div style="font-size:12px; font-weight:800; color:#e0b878;">📐 Розмір і місце на екрані (екран 1920×1080)</div>' +
+                num('chm-x', 'Зліва, px', 0, 1920, 5) + num('chm-y', 'Зверху, px', 0, 1080, 5) + num('chm-w', 'Ширина, px', 240, 1600, 10) + num('chm-h', 'Висота, px', 200, 1080, 10) + num('chm-scale', 'Масштаб, %', 30, 250, 5) + num('chm-fs', 'Розмір тексту, px', 16, 60, 1) + num('chm-radius', 'Заокруглення кутів, px', 0, 60, 2) +
+                '<div style="font-size:12px; font-weight:800; color:#e0b878;">📜 Прокрутка всередині</div>' +
+                chk('chm-auto', 'Завжди показувати кінець переписки (автопрокрутка вниз)') + num('chm-scroll', 'Прокрутка вручну, % (якщо автопрокрутка вимкнена)', 0, 100, 1) +
+                '<div style="font-size:12px; font-weight:800; color:#e0b878;">🎨 Кольори</div>' +
+                num('chm-bgop', 'Прозорість фону, % (0 = без фону, 100 = повний)', 0, 100, 1) + num('chm-barop', 'Непрозорість шапки й рядка вводу, %', 0, 100, 1) +
+                col('chm-c1', 'Фон — колір 1') + col('chm-c2', 'Фон — колір 2') + col('chm-mine', 'Мої повідомлення') + col('chm-other', 'Повідомлення співрозмовника') + col('chm-tme', 'Текст моїх') + col('chm-tot', 'Текст співрозмовника') + col('chm-barbg', 'Шапка / рядок вводу') + col('chm-bart', 'Текст шапки');
+            tab.appendChild(head); tab.appendChild(card);
+            { let tries = 0; const mv = setInterval(() => { const ic = document.getElementById('cpl-card'); if (ic && ic.nextElementSibling !== head) { ic.after(head); head.after(card); } if (++tries > 30) clearInterval(mv); }, 300); }
+            const $ = id => document.getElementById(id);
+            const msgs = () => Array.isArray(d.msgs) ? d.msgs : (d.msgs = (d.msgs && typeof d.msgs === 'object') ? Object.values(d.msgs) : []);
+            const SL = [['chm-x', 'x'], ['chm-y', 'y'], ['chm-w', 'w'], ['chm-h', 'h'], ['chm-scale', 'scale'], ['chm-fs', 'fs'], ['chm-radius', 'radius'], ['chm-scroll', 'scroll'], ['chm-bgop', 'bgOp'], ['chm-barop', 'barOp']];
+            const CO = [['chm-c1', 'c1'], ['chm-c2', 'c2'], ['chm-mine', 'mine'], ['chm-other', 'other'], ['chm-tme', 'textMe'], ['chm-tot', 'textOt'], ['chm-barbg', 'barBg'], ['chm-bart', 'barText']];
+            const TX = [['chm-name', 'name'], ['chm-status', 'status'], ['chm-ava', 'ava']];
+            const CK = [['chm-hd', 'hd'], ['chm-ft', 'ft'], ['chm-auto', 'auto']];
+            function save() { clearTimeout(saveT); saveT = setTimeout(() => { d.ts = Date.now(); const o = JSON.parse(JSON.stringify(d)); try { set(ref(db, 'padel/chatmock'), o).catch(() => set(ref(db, 'padel/courts/_chatmock'), o)); } catch (e) { try { set(ref(db, 'padel/courts/_chatmock'), o); } catch (e2) { } } }, 400); }
+            function list() {
+                const L = $('chm-list'); L.innerHTML = '';
+                msgs().forEach((m, i) => {
+                    const r = document.createElement('div'); r.style.cssText = 'display:flex; flex-direction:column; gap:6px; padding:8px; border:1px solid #3a3a3a; border-radius:8px; background:#1d1d1d;';
+                    const w = m.w || 'ot';
+                    r.innerHTML = '<div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;"><select data-k="w" style="' + inp + ' flex:1; min-width:120px; width:auto;"><option value="ot">💬 Співрозмовник</option><option value="me">🟢 Я</option><option value="dt">📅 Дата</option></select>' +
+                        (w === 'dt' ? '' : '<input data-k="tm" placeholder="час" style="' + inp + ' width:80px;"><label style="font-size:12px; color:#ccc; white-space:nowrap;"><input type="checkbox" data-k="r"> ❤</label>') +
+                        '</div><textarea data-k="t" rows="2" style="' + inp + ' resize:vertical;"></textarea>' +
+                        '<div style="display:flex; gap:6px;"><button type="button" class="btn" data-a="up" style="flex:1; padding:8px;">↑</button><button type="button" class="btn" data-a="dn" style="flex:1; padding:8px;">↓</button><button type="button" class="btn btn-red" data-a="del" style="flex:2; padding:8px;">🗑 Видалити</button></div>';
+                    r.querySelector('[data-k=w]').value = w; r.querySelector('[data-k=t]').value = m.t || '';
+                    const tm = r.querySelector('[data-k=tm]'); if (tm) tm.value = m.tm || ''; const rr = r.querySelector('[data-k=r]'); if (rr) rr.checked = !!m.r;
+                    r.querySelectorAll('[data-k]').forEach(el => { const ev = el.tagName === 'SELECT' || el.type === 'checkbox' ? 'change' : 'input'; el.addEventListener(ev, () => { const k = el.dataset.k; m[k] = el.type === 'checkbox' ? el.checked : el.value; if (k === 'w') list(); save(); }); });
+                    r.querySelectorAll('[data-a]').forEach(b => b.onclick = () => { const a = b.dataset.a, A = msgs(); if (a === 'del') A.splice(i, 1); else if (a === 'up' && i > 0) [A[i - 1], A[i]] = [A[i], A[i - 1]]; else if (a === 'dn' && i < A.length - 1) [A[i + 1], A[i]] = [A[i], A[i + 1]]; list(); save(); });
+                    L.appendChild(r);
+                });
+            }
+            function sync(full) {
+                SL.forEach(([id, k]) => { const v = d[k] == null ? 0 : d[k]; $(id).value = v; $(id + '-v').textContent = v; });
+                CO.forEach(([id, k]) => { $(id).value = d[k] || '#ffffff'; }); TX.forEach(([id, k]) => { $(id).value = d[k] || ''; }); CK.forEach(([id, k]) => { $(id).checked = d[k] !== false && !(k === 'auto' && d[k] === false); });
+                $('chm-court').value = String(d.court == null ? 'all' : d.court); if (full !== false) list();
+            }
+            sync();
+            SL.forEach(([id, k]) => $(id).addEventListener('input', e => { d[k] = parseFloat(e.target.value) || 0; $(id + '-v').textContent = e.target.value; save(); }));
+            CO.forEach(([id, k]) => $(id).addEventListener('input', e => { d[k] = e.target.value; save(); }));
+            TX.forEach(([id, k]) => $(id).addEventListener('input', e => { d[k] = e.target.value; save(); }));
+            CK.forEach(([id, k]) => $(id).addEventListener('change', e => { d[k] = e.target.checked; save(); }));
+            $('chm-court').onchange = e => { d.court = e.target.value; save(); };
+            const add = (w, t) => { msgs().push({ w, t, tm: w === 'dt' ? '' : new Date().toTimeString().slice(0, 5) }); list(); save(); const L = $('chm-list'); setTimeout(() => { const ta = L.lastChild && L.lastChild.querySelector('textarea'); if (ta) ta.focus(); }, 50); };
+            $('chm-addo').onclick = () => add('ot', ''); $('chm-addm').onclick = () => add('me', ''); $('chm-addd').onclick = () => add('dt', 'Сьогодні');
+            $('chm-show').onclick = () => { d.show = true; save(); }; $('chm-hide').onclick = () => { d.show = false; save(); };
+            let g1 = null, g2 = null;
+            const adopt = () => { const v = (g1 && g2) ? ((g1.ts || 0) >= (g2.ts || 0) ? g1 : g2) : (g1 || g2); if (!v || (document.activeElement && card.contains(document.activeElement) && loaded)) return; loaded = true; d = Object.assign(d, v); sync(); };
+            onValue(ref(db, 'padel/chatmock'), sn => { g1 = sn.val(); adopt(); }, () => { });
+            onValue(ref(db, 'padel/courts/_chatmock'), sn => { g2 = sn.val(); adopt(); }, () => { });
+        })();
+
 
         // ===== ФОТО-ТАБЛО: до 12 скрінів/фото таблиць (padel/photoboard) =====
         (function pbInit() {
