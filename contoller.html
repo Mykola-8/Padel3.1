@@ -1539,7 +1539,21 @@
         const pointSequence = ['0', '15', '30', '40', 'AD'];
         // ЗАХИСТ: поки стан корту не прийшов з бази, у корт нічого не пишемо (інакше порожній/стандартний стан затирає налаштування — вступне табло тощо)
         let __courtLoaded = false;
-        const set = (p, v) => { if (typeof matchRef !== 'undefined' && p === matchRef && !__courtLoaded) { console.warn('[guard] запис корту відкладено: стан ще не завантажено'); return Promise.resolve(); } return __wr(v, vv => __fbSet(p, vv)).then(x => { const k = __topKey(p); if (k && __CL[k]) { delete __CL[k]; try { __fbSet(__fbRef(db, 'padel/courts/_cleared/' + k), null); } catch (e) {} } return x; }); };
+        // ПОЧАТОК diff-запису: замість повного set(matchRef,state) на кожен тап — пишемо лише змінені верхньорівневі ключі (як AppsScript writeDiff_)
+        let __srv = null;
+        const __snapSrv = d => { try { const o = {}; Object.keys(d).forEach(k => { o[k] = JSON.stringify(d[k]); }); __srv = o; } catch (e) { __srv = null; } };
+        const __diffWrite = vv => {
+            try {
+                if (!__srv || !vv || typeof vv !== 'object' || Object.keys(vv).some(k => /[\/.#$\[\]]/.test(k))) return __fbSet(matchRef, vv);
+                const ch = {}, js = {}; let n = 0;
+                Object.keys(vv).forEach(k => { if (vv[k] === undefined) return; const j = JSON.stringify(vv[k]); if (j !== __srv[k]) { ch[k] = vv[k]; js[k] = j; n++; } });
+                Object.keys(__srv).forEach(k => { if (!(k in vv) || vv[k] === undefined) { ch[k] = null; js[k] = undefined; n++; } });
+                if (!n) return Promise.resolve();
+                const old = __srv; __srv = Object.assign({}, old); Object.keys(js).forEach(k => { if (js[k] === undefined) delete __srv[k]; else __srv[k] = js[k]; });
+                return __fbUpdate(matchRef, ch).catch(e => { __srv = old; console.warn('[diff] помилка, повний запис', e); return __fbSet(matchRef, vv); });
+            } catch (e) { return __fbSet(matchRef, vv); }
+        };
+        const set = (p, v) => { if (typeof matchRef !== 'undefined' && p === matchRef && !__courtLoaded) { console.warn('[guard] запис корту відкладено: стан ще не завантажено'); return Promise.resolve(); } return __wr(v, vv => (p === matchRef ? __diffWrite(vv) : __fbSet(p, vv))).then(x => { const k = __topKey(p); if (k && __CL[k]) { delete __CL[k]; try { __fbSet(__fbRef(db, 'padel/courts/_cleared/' + k), null); } catch (e) {} } return x; }); };
         const update = (p, o) => { if (typeof matchRef !== 'undefined' && p === matchRef && !__courtLoaded) return Promise.resolve(); return __wr(o, oo => __fbUpdate(p, oo)); };
         let state = {}, stateHistory = [], statsTimeout = null, gameStartTimestamp = 0, gamePauseMs = 0, gamePauseT0 = 0, allPlayersData = {};
 
@@ -1982,10 +1996,10 @@
         function initCourtConnection() {
             const urlParams = new URLSearchParams(window.location.search); courtId = urlParams.get('court') || (() => { try { return localStorage.getItem('padelLastCourt'); } catch (e) { return null; } })() || "1"; try { localStorage.setItem('padelLastCourt', String(courtId)); } catch (e) {}
             document.getElementById('court-selector').value = courtId; try { updateModalCourtBadge(); } catch (e) {} databasePath = `padel/courts/court_${courtId}`;
-            matchRef = ref(db, databasePath); __courtLoaded = false; stateHistory = []; try { window.__csConn && window.__csConn(); } catch (e) {}
+            matchRef = ref(db, databasePath); __courtLoaded = false; __srv = null; stateHistory = []; try { window.__csConn && window.__csConn(); } catch (e) {}
             if (unsubscribeCurrentOnValue) unsubscribeCurrentOnValue();
             unsubscribeCurrentOnValue = onValue(matchRef, (snapshot) => {
-                __courtLoaded = true; const data = snapshot.val(); if (data) { state = data; try { window.__wlPub && window.__wlPub(); } catch (e) {} mergeGlobalSponsors(); mergeGlobalBars(); mergeGlobalQr(); mergeGlobalRanking(); mergeGlobalGroups(); mergeGlobalPlayoff(); try { [['rk', globalRanking], ['gr', globalGroups], ['po', globalPlayoff]].forEach(([k, g]) => { if (gLoaded[k] && !g && ccGet(k) !== window.__EC) catReset(k); }); } catch (e) {} mergeGlobalIntro(); renderUI(); try { bootGlobals(); } catch (e) {} try { window.__accOnState && window.__accOnState(); } catch (e) {} try { window.__csOnState && window.__csOnState(); } catch (e) {} try { window.__mirrorSync && window.__mirrorSync(); } catch (e) {} } else { if (isHelper) return; resetMatchWithoutConfirm(); }
+                __courtLoaded = true; const data = snapshot.val(); if (data) { __snapSrv(data); state = data; try { window.__wlPub && window.__wlPub(); } catch (e) {} mergeGlobalSponsors(); mergeGlobalBars(); mergeGlobalQr(); mergeGlobalRanking(); mergeGlobalGroups(); mergeGlobalPlayoff(); try { [['rk', globalRanking], ['gr', globalGroups], ['po', globalPlayoff]].forEach(([k, g]) => { if (gLoaded[k] && !g && ccGet(k) !== window.__EC) catReset(k); }); } catch (e) {} mergeGlobalIntro(); if (!window.__ruT) window.__ruT = setTimeout(() => { window.__ruT = 0; try { renderUI(); } catch (e) { console.error(e); } }, 30); try { bootGlobals(); } catch (e) {} try { window.__accOnState && window.__accOnState(); } catch (e) {} try { window.__csOnState && window.__csOnState(); } catch (e) {} try { window.__mirrorSync && window.__mirrorSync(); } catch (e) {} } else { if (isHelper) return; resetMatchWithoutConfirm(); }
             });
         }
         window.switchCourt = function(v) {
