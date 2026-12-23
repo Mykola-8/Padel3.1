@@ -5180,7 +5180,9 @@
         // ===== Заставка-відео: хромакей (прозорий фон) і «показати один раз» =====
         // YouTube: керування плеєром через postMessage (автозапуск без звуку → потім звук; повтор; завершення; «розморожування»)
         window.__ytCtl = (function () {
-            let st = -1, snd = false, once = true, fr = null, id = '', t0 = 0, tmr = 0, tries = 0, unm = false;
+            let st = -1, snd = false, once = true, fr = null, id = '', t0 = 0, tmr = 0, tries = 0, unm = false, errs = 0, host = 'www.youtube.com';
+            // origin передаємо лише для http(s): з file:// / OBS він ламає плеєр (помилка 153 → чорний екран)
+            const load = () => { const og = /^https?:$/.test(location.protocol) ? '&origin=' + encodeURIComponent(location.origin) : ''; fr.src = 'https://' + host + '/embed/' + id + '?autoplay=1&mute=1&controls=0&playsinline=1&rel=0&modestbranding=1&iv_load_policy=3&fs=0&disablekb=1&enablejsapi=1' + og; };
             const cmd = (f, a) => { try { fr.contentWindow.postMessage(JSON.stringify({ event: 'command', func: f, args: a || [] }), '*'); } catch (e) { } };
             const listen = () => { try { fr.contentWindow.postMessage(JSON.stringify({ event: 'listening', id: 1, channel: 'widget' }), '*'); } catch (e) { } };
             function done() { try { promoDone = true; const po = document.getElementById('fullscreen-promo-overlay'); if (po) po.classList.remove('visible'); fr.classList.remove('active'); fr.setAttribute('data-k', ''); fr.src = 'about:blank'; } catch (e) { } stop(); }
@@ -5195,6 +5197,7 @@
                 if (m.event === 'onStateChange' && typeof m.info === 'number') onState(m.info);
                 else if (m.event === 'infoDelivery' && m.info && typeof m.info.playerState === 'number' && m.info.playerState !== st) onState(m.info.playerState);
                 else if (m.event === 'onReady') { cmd('mute'); cmd('playVideo'); }
+                else if (m.event === 'onError') { if (++errs === 1) { host = 'www.youtube-nocookie.com'; st = -1; load(); } else { console.warn('YouTube помилка', m.info); done(); } }
             });
             // iPhone/Safari: звук дозволено лише після дотику до сторінки — перший дотик «розблоковує» звук
             const unlock = () => { window.__audioUnlocked = true; try { if (fr && snd && fr.classList.contains('active')) { cmd('unMute'); cmd('setVolume', [100]); cmd('playVideo'); unm = true; } } catch (e) { } try { const pv = document.getElementById('promo-video'); if (pv && pv.classList.contains('active') && !pv.muted === false) pv.play().catch(() => { }); } catch (e) { } };
@@ -5202,7 +5205,7 @@
             return {
                 start(frame, vid, sound, onc) {
                     fr = frame; id = vid; snd = !!sound; once = !!onc; st = -1; unm = false; tries = 0; stop();
-                    fr.src = 'https://www.youtube.com/embed/' + vid + '?autoplay=1&mute=1&controls=0&playsinline=1&rel=0&modestbranding=1&iv_load_policy=3&fs=0&disablekb=1&enablejsapi=1&origin=' + encodeURIComponent(location.origin && location.origin !== 'null' ? location.origin : 'https://localhost');
+                    errs = 0; host = 'www.youtube.com'; load();
                     fr.onload = () => { listen(); setTimeout(listen, 500); };
                     tmr = setInterval(() => { if (!fr.classList.contains('active')) { stop(); return; } listen(); if (st !== 1 && st !== 3 && st !== 0 && ++tries > 2) { tries = 0; unm = false; cmd('mute'); cmd('playVideo'); } }, 1500);
                 }
@@ -6566,7 +6569,7 @@ window.LIVE = LIVE;
             function hide3d() { if (!r3 || !r3on) return; r3on = false; r3.classList.remove('on'); clearTimeout(r3hide); r3hide = setTimeout(() => { if (!r3on) { r3.classList.remove('vis'); r3sig = ''; } }, 700); }
             function recalc3() {
                 if (!R3) return; let mw = 0, mh = 0;
-                R3.items.forEach(o => { o.el.style.display = ''; const w = o.el.offsetWidth * o.k, h = o.el.offsetHeight * o.k; if (w > mw) mw = w; if (h > mh) mh = h; });
+                R3.items.forEach(o => { o.el.style.display = ''; o.hid = -1; const w = o.el.offsetWidth * o.k, h = o.el.offsetHeight * o.k; if (w > mw) mw = w; if (h > mh) mh = h; });
                 R3.S = (R3.V === 'ring' ? mw : mh) || 600;
                 R3.R = Math.max(50, R3.S * 0.5 / Math.tan(Math.PI / R3.m) * R3.spread);
                 r3ring.style.transform = 'translateZ(' + (-R3.R) + 'px)';
