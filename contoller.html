@@ -3666,7 +3666,7 @@ function __clearTournamentName() {
         // ===== ВСТУПНЕ ТАБЛО (титульна картка турніру) =====
         let IC_GLOBAL_KEYS = [];
         function icDefault() {
-            return { show: false, layout: 'card', fsLogo: '', fsBrand: '', fsTitle: 'FIP TOUR', fsDate: '2027', fsLogoSize: 100, fsBrandSize: 100, fsTitleSize: 100, fsTitleColor: '#ffffff', fsDateColor: '#ffffff', fsShineOn: 'both', fsShineDir: 'ltr', fsAnim: 'fadeUp', fsSpeed: 100, fsTheme: 'classic', fsColA: '#0c1a3d', fsColB: '#14295a', fsColC: '#ffd84a', fsBgAnim: 'none', fsLoop: 'none', fsTxtA: '', fsTxtAColor: '#ffffff', fsTxtASize: 50, fsTxtASpace: 8, fsTxtB: '', fsTxtBColor: '#ffffff', fsTxtBSize: 50, fsTxtBSpace: 8, topText: 'FIP GOLD', logo: '', city: 'Perugia', line3: 'MEDIOLANUM PADEL CUP', line4: '', line4Size: 40, footText: '', logoSize: 100, font: 'Montserrat', scale: 100,
+            return { show: false, layout: 'card', fsLogo: '', fsBrand: '', fsTitle: 'FIP TOUR', fsDate: '2027', fsLogoSize: 100, fsBrandSize: 100, fsLogosSize: 100, fsLogos: [], fsTitleSize: 100, fsTitleColor: '#ffffff', fsDateColor: '#ffffff', fsShineOn: 'both', fsShineDir: 'ltr', fsAnim: 'fadeUp', fsSpeed: 100, fsTheme: 'classic', fsColA: '#0c1a3d', fsColB: '#14295a', fsColC: '#ffd84a', fsBgAnim: 'none', fsLoop: 'none', fsTxtA: '', fsTxtAColor: '#ffffff', fsTxtASize: 50, fsTxtASpace: 8, fsTxtB: '', fsTxtBColor: '#ffffff', fsTxtBSize: 50, fsTxtBSpace: 8, topText: 'FIP GOLD', logo: '', city: 'Perugia', line3: 'MEDIOLANUM PADEL CUP', line4: '', line4Size: 40, footText: '', logoSize: 100, font: 'Montserrat', scale: 100,
                 logoL: '', logoR: '', cdTs: 0, cdLabel: 'ДО ПОЧАТКУ', cdEnd: 'ТУРНІР РОЗПОЧАВСЯ', cdShow: false, toIntro: false, toSec: 14, cdSize: 34, cdColor: '#ffffff', sideLogoSize: 90, bgOpacity: 100, topColor: '#7e93b8', bottomColor: '#f2f4f8', bgColor: '#0c1a3d', bgColor2: '#14295a', textColor: '#ffffff', topTextColor: '#ffffff', footTextColor: '#10213f', anim: 'zoom', animDur: 6 };
         }
         function icEnsure() {
@@ -3742,6 +3742,20 @@ function __clearTournamentName() {
         window.icCdSet = function(v) { const t = v ? new Date(v).getTime() : 0; icEnsure().cdTs = isFinite(t) ? t : 0; icSave(true); };
         window.icToIntroToggle = function(v) { icEnsure().toIntro = !!v; icSave(true); };
         window.icCdToggle = function(v) { icEnsure().cdShow = !!v; icSave(true); };
+        window.icLogosList = function() { const v = icEnsure().fsLogos; return Array.isArray(v) ? v.slice() : (v && typeof v === 'object' ? Object.values(v) : []); };
+        window.icLogosAdd = function(input) {
+            const fl = Array.from(input.files || []); if (!fl.length) return; const st = document.getElementById('ic-st-fsLogos'); if (st) st.innerText = '⏳';
+            const out = []; let i = 0;
+            const next = () => {
+                if (i >= fl.length) { const L = window.icLogosList().concat(out).slice(0, 10); icEnsure().fsLogos = L; icRefreshUI(); icSave(true); input.value = ''; return; }
+                const f = fl[i++], r = new FileReader();
+                r.onload = e => { const im = new Image(); im.onload = () => { const sc = Math.min(500 / im.width, 250 / im.height, 1), cv = document.createElement('canvas'); cv.width = Math.round(im.width * sc); cv.height = Math.round(im.height * sc); cv.getContext('2d').drawImage(im, 0, 0, cv.width, cv.height); out.push(cv.toDataURL('image/png')); next(); }; im.onerror = next; im.src = e.target.result; };
+                r.onerror = next; r.readAsDataURL(f);
+            };
+            next();
+        };
+        window.icLogosDel = function(i) { const L = window.icLogosList(); L.splice(i, 1); icEnsure().fsLogos = L; icRefreshUI(); icSave(true); };
+        window.icLogosClear = function() { icEnsure().fsLogos = []; icRefreshUI(); icSave(true); };
         window.icLogoUpload = function(input, key) {
             key = key || 'logo'; const big = (key === 'logo' || key === 'fsLogo' || key === 'fsBrand'); const maxW = big ? 1100 : 500, maxH = big ? 450 : 250;
             const file = input.files && input.files[0]; if (!file) return;
@@ -3789,6 +3803,10 @@ function __clearTournamentName() {
                     <div style="font-size:11px; color:#e0b878; font-weight:700;">🖼 Напис з логотипом (напр. CUPRA, по центру) <span id="ic-st-fsBrand" style="color:#8f8;"></span></div>
                     <input type="text" id="ic-url-fsBrand" placeholder="URL (або завантажте файл)" ${IN} onchange="icLogoUrl(this.value, 'fsBrand')">
                     <div style="display:flex; gap:6px; align-items:center;"><input type="file" accept="image/*" onchange="icLogoUpload(this, 'fsBrand')" style="font-size:11px; color:#ccc; flex:1; min-width:0;"><button class="btn btn-gray" style="width:auto; padding:5px 10px !important; font-size:12px !important;" onclick="icLogoClear('fsBrand')">✖</button></div>
+                    <div style="font-size:11px; color:#e0b878; font-weight:700;">🖼 Логотипи внизу в рядок (від центру; кожен наступний — симетрично) <span id="ic-st-fsLogos" style="color:#8f8;"></span></div>
+                    <div style="display:flex; gap:6px; align-items:center;"><input type="file" accept="image/*" multiple onchange="icLogosAdd(this)" style="font-size:11px; color:#ccc; flex:1; min-width:0;"><button class="btn btn-gray" style="width:auto; padding:5px 10px !important; font-size:12px !important;" onclick="icLogosClear()">✖ всі</button></div>
+                    <div id="ic-fslogos" style="display:flex; flex-wrap:wrap; gap:6px;"></div>
+                    ${slider('fsLogosSize', 'Розмір логотипів унизу (%)', 30, 300, 100)}
                     ${txt('fsTitle', 'Назва турніру (FIP TOUR)')}
                     ${txt('fsDate', 'Рік або дата (2027 чи 10.12.2027)')}
                     ${slider('fsLogoSize', 'Розмір логотипа зверху (%)', 30, 250, 100)}
@@ -3877,6 +3895,7 @@ function __clearTournamentName() {
                 const u = document.getElementById('ic-url-' + k); if (u && document.activeElement !== u) u.value = (c[k] && c[k].indexOf('data:') !== 0) ? c[k] : '';
                 const st = document.getElementById('ic-st-' + k); if (st && st.innerText !== '⏳') st.innerText = c[k] ? '✅ є' : '';
             });
+            { const bx = document.getElementById('ic-fslogos'), L = window.icLogosList(); if (bx) { const sg = L.map(u => u.length + u.slice(-20)).join('|'); if (bx.__sg !== sg) { bx.__sg = sg; bx.innerHTML = L.map((u, i) => '<div style="position:relative; background:#222; border:1px solid #444; border-radius:6px; padding:4px;"><img src="' + u + '" style="height:36px; max-width:90px; object-fit:contain; display:block;"><button class="btn btn-red" style="position:absolute; top:-6px; right:-6px; width:20px; height:20px; padding:0 !important; font-size:11px !important; border-radius:50%;" onclick="icLogosDel(' + i + ')">✕</button></div>').join(''); } const st = document.getElementById('ic-st-fsLogos'); if (st && st.innerText !== '⏳') st.innerText = L.length ? '✅ ' + L.length : ''; } }
             const cs = document.getElementById('ic-cd-show'); if (cs) cs.checked = !!c.cdShow; const cti = document.getElementById('ic-to-intro'); if (cti) cti.checked = !!c.toIntro;
             const ci = document.getElementById('ic-cd-input'); if (ci && document.activeElement !== ci) { if (c.cdTs) { const d = new Date(c.cdTs), p = n => String(n).padStart(2, '0'); ci.value = d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + 'T' + p(d.getHours()) + ':' + p(d.getMinutes()); } else ci.value = ''; }
             const btn = document.getElementById('ic-btn-show'); if (btn) btn.innerText = c.show ? '🛑 СХОВАТИ (цей корт)' : '🎬 ПОКАЗАТИ (цей корт)';
