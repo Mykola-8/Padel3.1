@@ -745,6 +745,8 @@
         .ic-wrap[data-fs-loop=bounce] .lp { animation: fsLpBounce calc(2s / var(--fs-sp, 1)) ease-in-out calc(var(--n, 0) * .08s) infinite; }
         .ic-fs { position: absolute; inset: 0; z-index: 1; color: var(--ic-text, #fff); display: flex; flex-direction: column; align-items: center; }
         .ic-fs .fs-top { position: absolute; top: 56px; left: 0; right: 0; display: flex; justify-content: center; }
+        .ic-fs .fs-bot { position: absolute; bottom: 54px; left: 0; right: 0; display: flex; justify-content: center; align-items: center; gap: 70px; z-index: 3; }
+        .ic-fs .fs-bot img { object-fit: contain; max-width: 420px; }
         .ic-fs .fs-top img { height: calc(170px * var(--fs-ls, 1)); max-width: 1100px; object-fit: contain; }
         .ic-fs .fs-main { position: absolute; left: 0; right: 0; top: 52%; transform: translateY(-50%); display: flex; flex-direction: column; align-items: center; gap: 22px; }
         .ic-fs .fs-brand { height: calc(150px * var(--fs-bs, 1)); max-width: 1500px; object-fit: contain; }
@@ -4566,7 +4568,7 @@
             s.transform = 'translate(-50%, -50%) scale(' + k + ')';
             icCd = { ts: parseInt(cfg.cdTs) || 0, label: g(cfg.cdLabel, ''), end: g(cfg.cdEnd, ''), show: !!cfg.cdShow, fly: !!cfg.toIntro, sec: (parseFloat(cfg.toSec) || 14) / 10 };
             s.setProperty('--ic-cd', g(cfg.cdColor, '#ffffff')); s.setProperty('--ic-cd-s', (parseInt(g(cfg.cdSize, 34)) || 34) + 'px'); s.setProperty('--ic-sl', (parseInt(g(cfg.sideLogoSize, 90)) || 90) + 'px');
-            const key = JSON.stringify([FULL, cfg.fsBgAnim, cfg.fsLoop, cfg.fsTxtA, cfg.fsTxtAColor, cfg.fsTxtASize, cfg.fsTxtASpace, cfg.fsTxtB, cfg.fsTxtBColor, cfg.fsTxtBSize, cfg.fsTxtBSpace, cfg.fsTitleColor, cfg.fsDateColor, cfg.fsShineOn, cfg.fsAnim, cfg.fsLogo, cfg.fsBrand, cfg.fsTitle, cfg.fsDate, cfg.topText, cfg.logo, cfg.city, cfg.line3, cfg.line4, cfg.line4Size, cfg.footText, cfg.logoSize, cfg.logoL, cfg.logoR, cfg.fsTheme, cfg.fsBgAnim, icCd.show && icCd.ts ? 1 : 0, icCd.label]);
+            const key = JSON.stringify([FULL, cfg.fsBgAnim, cfg.fsLoop, cfg.fsTxtA, cfg.fsTxtAColor, cfg.fsTxtASize, cfg.fsTxtASpace, cfg.fsTxtB, cfg.fsTxtBColor, cfg.fsTxtBSize, cfg.fsTxtBSpace, cfg.fsTitleColor, cfg.fsDateColor, cfg.fsShineOn, cfg.fsAnim, cfg.fsLogo, cfg.fsBrand, cfg.fsLogos, cfg.fsLogosSize, cfg.fsTitle, cfg.fsDate, cfg.topText, cfg.logo, cfg.city, cfg.line3, cfg.line4, cfg.line4Size, cfg.footText, cfg.logoSize, cfg.logoL, cfg.logoR, cfg.fsTheme, cfg.fsBgAnim, icCd.show && icCd.ts ? 1 : 0, icCd.label]);
             if (key !== icKeyCache || !panel.firstChild) {
                 icKeyCache = key;
                 const ls = Math.max(20, Math.min(200, parseInt(g(cfg.logoSize, 100)) || 100)) / 100;
@@ -4586,6 +4588,8 @@
                     if (ft || fd) f += '<div class="fs-title">' + (ft ? '<span class="fs-t1' + (!SPL && (so === 'both' || so === 'title') ? ' ic-shine' : '') + '" style="color:' + esc(g(cfg.fsTitleColor, '#ffffff')) + '">' + chs(ft, so === 'both' || so === 'title') + '</span>' : '') + (ft && fd ? '<i></i>' : '') + (fd ? '<span class="fs-t2' + (!SPL && (so === 'both' || so === 'date') ? ' ic-shine' : '') + '" style="color:' + esc(g(cfg.fsDateColor, '#ffffff')) + '">' + chs(fd, so === 'both' || so === 'date') + '</span>' : '') + '</div>';
                     f += xt(String(g(cfg.fsTxtB, '')).trim(), 'fs-tb', g(cfg.fsTxtBColor, '#ffffff'), g(cfg.fsTxtBSize, 50), g(cfg.fsTxtBSpace, 8));
                     if (icCd.show && icCd.ts) f += '<div class="ic-cd" id="ic-cd"><span class="ic-cd-l">' + esc(icCd.label) + '</span><span class="ic-cd-t" id="ic-cd-t"></span></div>';
+                    { const FL = (Array.isArray(cfg.fsLogos) ? cfg.fsLogos : (cfg.fsLogos && typeof cfg.fsLogos === 'object' ? Object.values(cfg.fsLogos) : [])).map(x => String(x || '').trim()).filter(Boolean).slice(0, 10);
+                      if (FL.length) { const hs = Math.round(110 * Math.max(20, Math.min(300, parseInt(g(cfg.fsLogosSize, 100)) || 100)) / 100); f += '</div><div class="fs-bot">' + FL.map(u => '<img style="height:' + hs + 'px" src="' + esc(u) + '">').join('') + '</div><div>'; } }
                     panel.innerHTML = f + '</div></div>';
                 } else {
                 let h = '';
