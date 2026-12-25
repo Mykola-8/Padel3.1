@@ -106,7 +106,9 @@
         #pv-tg.on { background: #7c3aed; border-color: #fff; }
         #live-pv .pv-stage { position: relative; width: calc(var(--pvh) * 16 / 9); height: var(--pvh); overflow: hidden; background: radial-gradient(ellipse at 50% 70%, #1d5a3a 0%, #0f3a28 45%, #08160f 100%); }
         #live-pv iframe { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; border: 0; transform-origin: 0 0; pointer-events: none; background: transparent; }
-        #live-pv .pv-btn { position: absolute; right: 2px; bottom: 2px; z-index: 3; font-size: 8px; padding: 1px 4px; border-radius: 5px; border: 1px solid #555; background: rgba(0,0,0,.6); color: #ddd; cursor: pointer; }
+        #live-pv { touch-action: none; }
+        #live-pv .pv-btn { display: none !important; }
+        #live-pv .pv-btn-x { position: absolute; right: 2px; bottom: 2px; z-index: 3; font-size: 8px; padding: 1px 4px; border-radius: 5px; border: 1px solid #555; background: rgba(0,0,0,.6); color: #ddd; cursor: pointer; }
         .modal-header .modal-title { display: none !important; }
         .modal-header .modal-court-badge { flex: 1; min-width: 0; }
         .tcol-sticky { position: sticky; top: 0; z-index: 900; background: #121212; box-shadow: 0 -16px 0 0 #121212, 0 6px 10px rgba(0,0,0,.55); padding-bottom: 6px; }
@@ -7873,6 +7875,39 @@ function dbParseRounds(text) {
             }
             setInterval(() => { try { tick(); } catch (e) {} }, 400);
             tgUi(); fit();
+            // жести: один палець — пересунути, два пальці — змінити розмір (збереження між запусками)
+            (function gest() {
+                let G = null; try { G = JSON.parse(localStorage.getItem('pvGeom') || 'null'); } catch (e) {}
+                const vw = () => window.innerWidth, vh = () => window.innerHeight;
+                const apply = () => {
+                    if (!G) return;
+                    G.w = Math.max(110, Math.min(vw() - 8, G.w)); const h = G.w * 9 / 16;
+                    G.l = Math.max(0, Math.min(vw() - G.w - 4, G.l)); G.t = Math.max(0, Math.min(vh() - h - 4, G.t));
+                    box.style.setProperty('--pvh', h + 'px'); box.style.left = G.l + 'px'; box.style.top = G.t + 'px'; box.style.right = 'auto'; fit();
+                };
+                const save = () => { try { localStorage.setItem('pvGeom', JSON.stringify(G)); } catch (e) {} };
+                const cur = () => { const r = box.getBoundingClientRect(); return { l: r.left, t: r.top, w: r.width }; };
+                if (G) apply();
+                let m = null;
+                const dist = t => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
+                box.addEventListener('touchstart', e => {
+                    G = G || cur(); const T = e.touches;
+                    if (T.length >= 2) m = { k: 'z', d: dist(T), w: G.w, cx: (T[0].clientX + T[1].clientX) / 2, cy: (T[0].clientY + T[1].clientY) / 2, l: G.l, t: G.t };
+                    else m = { k: 'd', x: T[0].clientX, y: T[0].clientY, l: G.l, t: G.t };
+                    e.preventDefault();
+                }, { passive: false });
+                box.addEventListener('touchmove', e => {
+                    if (!m || !G) return; const T = e.touches;
+                    if (m.k === 'z' && T.length >= 2) {
+                        const nw = Math.max(110, Math.min(vw() - 8, m.w * dist(T) / m.d)), f = nw / m.w;
+                        G.w = nw; G.l = m.cx - (m.cx - m.l) * f + ((T[0].clientX + T[1].clientX) / 2 - m.cx); G.t = m.cy - (m.cy - m.t) * f + ((T[0].clientY + T[1].clientY) / 2 - m.cy);
+                    } else if (m.k === 'd' && T.length === 1) { G.l = m.l + T[0].clientX - m.x; G.t = m.t + T[0].clientY - m.y; }
+                    apply(); e.preventDefault();
+                }, { passive: false });
+                const end = e => { if (m && e.touches.length === 0) { m = null; save(); } else if (m && e.touches.length === 1) { G = G || cur(); m = { k: 'd', x: e.touches[0].clientX, y: e.touches[0].clientY, l: G.l, t: G.t }; } };
+                box.addEventListener('touchend', end); box.addEventListener('touchcancel', end);
+                window.addEventListener('resize', () => { if (G) apply(); });
+            })();
             // --- універсальна фіолетова кнопка ПЕРЕГЛЯД для всіх таблиць ---
             const PV = { cr: 'cr-on', rl: 'rl-on', rm: 'rkm-on', ci: 'cib-on', tn: 'tnb-on', wn: 'wnb-on', sw: 'swb-on', pr: 'prb-on', promo: 'promo-btn-show', sc: 'scb-on', mt: 'mtb-on', poU: 'po-btn-upper', poL: 'po-btn-lower', groups: 'gr-btn-show', introCard: 'ic-btn-show', teamRanking: 'btn-rk-toggle', matchIntro: 'btn-mi-toggle', gt: 'gtb-on', iv: 'iv-play', cp: 'cpl-show', chm: 'chm-show', pb: 'pbb-on', mr: 'mrb-on', db: 'dbc-on', ar: 'arc-on', ys: 'ysc-on', sq: 'sqc-on', sq2: 'sqc2-on', sqs: 'sqs-run', si: 'sib-on' };
             const pvOn = {};
