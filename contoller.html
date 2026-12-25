@@ -99,9 +99,11 @@
         .modal-overlay .row, .modal-overlay .switch-row { flex-wrap: wrap; min-width: 0; }
         html, body { max-width: 100vw; }
         /* ===== ЖИВИЙ МІНІ-ЕКРАН ТРАНСЛЯЦІЇ (зверху в Tournament / Налаштуваннях) ===== */
-        :root { --pvh: min(56.25vw, 25vh); }
+        :root { --pvh: min(38vw, 15vh); }
         #live-pv { position: fixed; top: 0; left: 0; right: 0; height: var(--pvh); z-index: 1250; background: #070b14; display: none; justify-content: center; align-items: flex-start; border-bottom: 2px solid #c69f66; box-shadow: 0 6px 14px rgba(0,0,0,.6); }
         body.pv-on #live-pv { display: flex; }
+        #pv-tg { position: fixed; left: 10px; bottom: calc(env(safe-area-inset-bottom, 0px) + 78px); z-index: 1300; width: 46px; height: 46px; border-radius: 50%; border: 2px solid #c69f66; background: rgba(20,20,20,.92); color: #fff; font-size: 20px; line-height: 1; padding: 0; box-shadow: 0 3px 10px rgba(0,0,0,.6); }
+        #pv-tg.on { background: #7c3aed; border-color: #fff; }
         #live-pv .pv-stage { position: relative; width: calc(var(--pvh) * 16 / 9); height: var(--pvh); overflow: hidden; background: radial-gradient(ellipse at 50% 70%, #1d5a3a 0%, #0f3a28 45%, #08160f 100%); }
         #live-pv iframe { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; border: 0; transform-origin: 0 0; pointer-events: none; background: transparent; }
         #live-pv .pv-btn { position: absolute; right: 4px; bottom: 4px; z-index: 3; font-size: 10px; padding: 2px 6px; border-radius: 5px; border: 1px solid #555; background: rgba(0,0,0,.6); color: #ddd; cursor: pointer; }
@@ -7852,7 +7854,14 @@ function dbParseRounds(text) {
             function pinUi() { pinB.innerText = pinned ? '📌 закріплено ✓' : '📌 закріпити'; pinB.style.background = pinned ? '#7c3aed' : 'rgba(0,0,0,.6)'; }
             pinB.onclick = () => { pinned = !pinned; try { localStorage.setItem('pvPin', pinned ? '1' : '0'); } catch (e) {} pinUi(); };
             pinUi();
+            // кнопка «показати / сховати міні-екран»: '1' = завжди показувати, '0' = сховано (екран вимкнено, пам'ять вільна), порожньо = автоматично
+            const tg = document.createElement('button'); tg.type = 'button'; tg.id = 'pv-tg'; document.body.appendChild(tg);
+            let force = ''; try { force = localStorage.getItem('pvForce') || ''; } catch (e) {}
+            const tgUi = () => { tg.className = (document.body.classList.contains('pv-on') ? 'on' : ''); tg.innerText = document.body.classList.contains('pv-on') ? '📺' : '🚫'; tg.title = 'Показати / сховати міні-екран'; };
+            tg.onclick = () => { force = document.body.classList.contains('pv-on') ? '0' : '1'; try { localStorage.setItem('pvForce', force); } catch (e) {} tick(); tgUi(); };
             function want() {
+                if (force === '0') return false;
+                if (force === '1') return true;
                 if (pinned) return true;
                 const modal = document.getElementById('settings-modal'), tab = document.getElementById('tab-tournament');
                 let ctx = null;
@@ -7863,11 +7872,11 @@ function dbParseRounds(text) {
             let on = false;
             function tick() {
                 const w = want();
-                if (w !== on) { on = w; document.body.classList.toggle('pv-on', on); if (on) { load(); setTimeout(fit, 30); } else { curSrc = ''; fr.src = 'about:blank'; } }
+                if (w !== on) { on = w; document.body.classList.toggle('pv-on', on); tgUi(); if (on) { load(); setTimeout(fit, 30); } else { curSrc = ''; fr.src = 'about:blank'; } }
                 else if (on) load();
             }
             setInterval(() => { try { tick(); } catch (e) {} }, 400);
-            fit();
+            tgUi(); fit();
             // --- універсальна фіолетова кнопка ПЕРЕГЛЯД для всіх таблиць ---
             const PV = { cr: 'cr-on', rl: 'rl-on', rm: 'rkm-on', ci: 'cib-on', tn: 'tnb-on', wn: 'wnb-on', sw: 'swb-on', pr: 'prb-on', promo: 'promo-btn-show', sc: 'scb-on', mt: 'mtb-on', poU: 'po-btn-upper', poL: 'po-btn-lower', groups: 'gr-btn-show', introCard: 'ic-btn-show', teamRanking: 'btn-rk-toggle', matchIntro: 'btn-mi-toggle', gt: 'gtb-on', iv: 'iv-play', cp: 'cpl-show', chm: 'chm-show', pb: 'pbb-on', mr: 'mrb-on', db: 'dbc-on', ar: 'arc-on', ys: 'ysc-on', sq: 'sqc-on', sq2: 'sqc2-on', sqs: 'sqs-run', si: 'sib-on' };
             const pvOn = {};
