@@ -748,10 +748,8 @@
             <p style="font-size:11px; color:#ffc98a; margin:0; line-height:1.4;">Скидає КОЖЕН з 10 кортів до чистого стану: назви команд, рахунки, логотипи, зображення-заставки та анімації. Структура бази (самі корти) лишається — просто весь вміст очищається.</p>
             <button class="btn" style="padding:14px; font-weight:800; background:#ea580c; color:#fff;" onclick="resetAllCourts()">🔄 СКИНУТИ ВСІ 10 КОРТІВ ДО ЧИСТОГО СТАНУ</button>
         </div>
-        <div class="card" style="border: 1px solid #b91c1c; background: #1a1010; display:flex; flex-direction:column; gap:10px;">
-            <p style="font-size:11px; color:#ffa3a3; margin:0; line-height:1.4;">Кнопка нижче повністю очистить усю вашу базу даних Firebase <b>і всі фото та логотипи у Storage</b> (☁️ папка media).</p>
-            <button class="btn btn-red" style="padding:14px; font-weight:800;" onclick="hardResetAllFirebase()">💥 ПОВНЕ ОЧИЩЕННЯ ВСЬОГО (FIREBASE RESET)</button>
-        </div>
+        <div id="clr-host"></div>
+
     </div>
 
     <div class="modal-overlay" id="settings-modal">
@@ -7199,7 +7197,7 @@ function dbParseRounds(text) {
 
         // ===== ОЧИЩЕННЯ БАЗИ: корти, учасники, фото, історія, табло — з копією у файл і відновленням =====
         (function clrInit() {
-            const tab = document.getElementById('tab-tournament'); if (!tab) return;
+            const tab = document.getElementById('clr-host'); if (!tab) return;
             const head = document.createElement('button'); head.type = 'button'; head.className = 'tcol-head'; head.innerHTML = '<span>🧹 Очищення бази (почати з чистого)</span><span class="tcol-arrow">▸</span>';
             const card = document.createElement('div'); card.id = 'clr-card'; card.style.cssText = 'display:none; flex-direction:column; gap:8px;';
             head.onclick = () => { const o = card.style.display === 'none'; card.style.display = o ? 'flex' : 'none'; head.classList.toggle('open', o); };
@@ -7212,9 +7210,10 @@ function dbParseRounds(text) {
                 '<div style="display:flex; gap:6px;"><button class="btn" id="clr-sel" style="flex:1; padding:8px;">☑ Позначити все</button><button class="btn" id="clr-none" style="flex:1; padding:8px;">☐ Зняти все</button></div>' +
                 CK('clr-bk', 'Спершу завантажити копію (JSON-файл)') +
                 '<button class="btn btn-red" style="padding:12px; font-weight:800;" id="clr-go">🧹 ОЧИСТИТИ ПОЗНАЧЕНЕ</button>' +
+                '<button class="btn btn-red" style="padding:14px; font-weight:800; background:#7f1d1d; border:2px solid #fca5a5;" id="clr-full">💥 ПОВНЕ ОЧИЩЕННЯ ВСЬОГО (позначити все + очистити)</button>' +
                 '<div id="clr-st" style="font-size:11px; color:#aaa;"></div>' +
                 '<div style="border-top:1px dashed #444; padding-top:8px; display:flex; flex-direction:column; gap:6px;"><div style="font-size:12px; font-weight:700;">♻️ Відновити з копії</div><input type="file" accept=".json,application/json" id="clr-file" data-nokey style="font-size:11px;"><div style="font-size:10px; color:#9a9;">Дані з файлу записуються назад у ті самі місця бази, після цього сторінка перезавантажується.</div></div>';
-            tab.appendChild(head); tab.appendChild(card); setTimeout(() => card.classList.add('card'), 0);
+            head.style.display = 'none'; card.style.display = 'flex'; card.style.border = '1px solid #b91c1c'; card.style.background = '#1a1010'; tab.appendChild(head); tab.appendChild(card); setTimeout(() => card.classList.add('card'), 0);
             const q = s => card.querySelector(s), st = (m, c) => { const e = q('#clr-st'); e.textContent = m; e.style.color = c || '#aaa'; };
             const ids = ['clr-cur', 'clr-all', 'clr-pl', 'clr-ph', 'clr-hi', 'clr-pado', 'clr-dbl', 'clr-rdn', 'clr-gl', 'clr-stor']; q('#clr-bk').checked = true;
             q('#clr-sel').onclick = () => ids.forEach(i => { q('#' + i).checked = true; }); q('#clr-none').onclick = () => ids.forEach(i => { q('#' + i).checked = false; });
@@ -7261,6 +7260,7 @@ function dbParseRounds(text) {
                     if (!(await window.__ask('Буде БЕЗПОВОРОТНО видалено розділів бази: ' + paths.length + '.\n' + (wst ? '☁️ Також буде видалено ВСІ фото й логотипи зі Storage.\n' : '') + (bk ? 'Копію буде збережено у файл.' : 'Копії НЕ буде!') + '\n\nПродовжити?', 'Очистити'))) { st('Скасовано', '#aaa'); return; }
                     if (bk) { const d = new Date(), p2 = n => String(n).padStart(2, '0'); download({ fmt: 'padel-db-backup', ts: Date.now(), items }, 'padel-backup-' + d.getFullYear() + p2(d.getMonth() + 1) + p2(d.getDate()) + '-' + p2(d.getHours()) + p2(d.getMinutes()) + '.json'); await new Promise(r => setTimeout(r, 600)); }
                     let stNote = ''; if (wst) { try { st('☁️ Видаляю файли зі Storage…', '#fa0'); const w = await window.__storWipe(k => st('☁️ Видалено зі Storage: ' + k + ' файлів…', '#fa0')); stNote = ' ☁️ Зі Storage видалено файлів: ' + w.n + (w.bad ? ' (не вдалось: ' + w.bad + ' — перевірте правила Storage)' : '') + '.'; } catch (e) { stNote = ' ⚠️ Storage не очищено: ' + ((e && (e.code || e.message)) || e) + '.'; } }
+                    const FULL = preset || ids.every(i => q('#' + i).checked); if (FULL) { try { window.__secdefForget && window.__secdefForget(); } catch (e0) {} }   // повне очищення: збережені «налаштування за замовчуванням» теж забуваємо, інакше вони самі повернуть медіа-заставку тощо
                     st('🧹 Видаляю…', '#fa0'); const res = await Promise.all(col.list.map(wipe)); let bad = col.list.filter((x, i) => !res[i].ok), softN = 0;
                     if (bad.length) {   // запасний спосіб: одним пакетним оновленням батьківського вузла (правила інколи дозволяють його, а не окремі шляхи)
                         const top = bad.filter(x => /^padel\/[^\/]+$/.test(x.p));
@@ -7271,10 +7271,10 @@ function dbParseRounds(text) {
                         if (top3.length) { try { const o = {}, ts = Date.now(); top3.forEach(x => { o[x.p.slice(6)] = ts; }); await update(ref(db, 'padel/courts/_cleared'), o); bad = bad.filter(x => top3.indexOf(x) < 0); softN = top3.length; } catch (e) { } }
                     }
                     if (bad.length) { say('⚠️ Очищено: ' + (paths.length - bad.length) + ' з ' + paths.length + '. Не вдалося (правила Firebase забороняють запис):\n' + bad.map(x => x.p.replace('padel/', '')).join(', ') + '\n\nЦі розділи Firebase не дозволяє видаляти з пульта. Відкрийте Firebase Console → Realtime Database → Rules і дозвольте запис для padel (наприклад "padel": { ".read": true, ".write": true }), після чого натисніть очистку ще раз. Поки що вони лишаються в базі й можуть знову підтягнутись.', '#f66'); if (paths.length - bad.length > 0) setTimeout(() => location.reload(), 6000); return; }
-                    try { window.__secdefAfterClear && window.__secdefAfterClear(); } catch (e0) {} st('✅ Очищено розділів: ' + paths.length + stNote + (softN ? ' (' + softN + ' приховано — Firebase не дозволяє фізичне видалення, але на табло й у пульті вони порожні)' : '') + '. Перезавантажую пульт…', '#7c7'); setTimeout(() => location.reload(), 1500);
+                    try { if (!FULL) window.__secdefAfterClear && window.__secdefAfterClear(); } catch (e0) {} st('✅ Очищено розділів: ' + paths.length + stNote + (softN ? ' (' + softN + ' приховано — Firebase не дозволяє фізичне видалення, але на табло й у пульті вони порожні)' : '') + '. Перезавантажую пульт…', '#7c7'); setTimeout(() => location.reload(), 1500);
                 } catch (e) { say('❌ Не вдалося очистити: ' + ((e && e.message) || e) + '\n(Якщо це PERMISSION_DENIED — правила Firebase забороняють видалення.)', '#f66'); }
             };
-            q('#clr-go').onclick = () => run(false); window.__clrRun = run;
+            q('#clr-go').onclick = () => run(false); q('#clr-full').onclick = () => run(true); window.__clrRun = run;
             q('#clr-file').onchange = async e => {
                 const f = e.target.files && e.target.files[0]; if (!f) return;
                 try {
@@ -11256,6 +11256,7 @@ const h2 = tab.querySelector('h2'); if (h2) { const sw = document.createElement(
         }
         function applyAll() { let n = 0; sections().forEach(s => { const sv = store.secs[s.key]; if (sv) n += restore(s, sv.v); }); return n; }
         window.__secdefApply = applyAll;
+        window.__secdefForget = () => { store.secs = {}; try { localStorage.removeItem(LSK); localStorage.removeItem(PEND); } catch (e) {} try { window.__fbSet && window.__fbSet(FBP, null); } catch (e) {} try { inject(); } catch (e) {} };
         window.__secdefAfterClear = () => { if (store.auto === false || !Object.keys(store.secs).length) return; setTimeout(applyAll, 2500); setTimeout(applyAll, 6500); };
         setTimeout(inject, 1800); setTimeout(inject, 6000);
         // Firebase-копія (для нового пристрою): беремо розділи, яких немає локально або вони новіші
