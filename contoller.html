@@ -3205,7 +3205,7 @@ function __clearTournamentName() {
 
         // ===== ЗБЕРЕЖЕННЯ / ЗАВАНТАЖЕННЯ ТУРНІРУ (файл JSON) =====
         const TS_CONTENT_KEYS = ['matchIntro', 'teamRanking', 'playoff', 'groups', 'introCard'];
-        const TS_SETTING_KEYS = ['scale', 'posX', 'posY', 'boardOpacity', 'teamNameWidth', 'teamNameFontSize', 'boardTheme', 'cornerSlideLang', 'deuceStyle',
+        const TS_SETTING_KEYS = ['sbFx', 'sbDepth', 'sbTilt', 'sbTiltX', 'sbFloat', 'sbShine', 'sbIn', 'sbOut', 'sbDur', 'scale', 'posX', 'posY', 'boardOpacity', 'teamNameWidth', 'teamNameFontSize', 'boardTheme', 'cornerSlideLang', 'deuceStyle',
             'tournamentStage', 'stageTextColor', 'stageOffsetX', 'stageOffsetY', 'stageFontSize', 'stageBgColor', 'crew', 'tsL1', 'tsL2', 'tsG1', 'tsG2', 'tsLbg', 'tsLfg', 'tsOn', 'tsA', 'tsB', 'tsBg', 'tsFg', 'tsBg1', 'tsBg2', 'tsFg1', 'tsFg2', 'tsLbg1', 'tsLbg2', 'tsLfg1', 'tsLfg2', 'tsW', 'tsLfs',
             'statsBgOpacity', 'statsBoardScale', 'statsTextScale', 'showStatsBetweenGames',
             'logoUrl', 'logoSrc', 'customLogoText', 'showLogo', 'showStatsLeftLogo', 'statsLeftLogoUrl', 'statsLeftLogoSrc',
@@ -7683,6 +7683,30 @@ function dbParseRounds(text) {
             onValue(ref(db, 'padel/nextmatches'), snap => { const v = snap.val(); loaded = true; prim = !!v; if (!v) { mirror(); return; } apply(v); }, () => { loaded = true; mirror(); });
             onValue(ref(db, 'padel/courts/_nextmatches'), snap => { const v = snap.val(); if (v && !prim) { loaded = true; prim = true; apply(v); } });
             setTimeout(() => { loaded = true; }, 3000);
+        })();
+
+
+        // ===== 3D / ОБ'ЄМНІСТЬ ТАБЛА РАХУНКУ + анімації входу/виходу =====
+        (function sb3dInit() {
+            const themeSel = document.getElementById('board-theme-selector'), themeCard = themeSel && themeSel.closest('.card'); if (!themeCard) return;
+            [['glass3d', '🧊 3D Скло (блакитне)'], ['chrome3d', '🪞 3D Хром (метал)'], ['gold3d', '🥇 3D Золото (рельєф)'], ['neon5d', '🌈 5D Неон (світіння)'], ['holo5d', '🔮 5D Голограма']].forEach(([v, t]) => { if (![...themeSel.options].some(o => o.value === v)) themeSel.add(new Option(t, v)); });
+            const FX = [['theme', '🎨 Як у темі (3D-теми мають свій)'], ['none', '▫ Плоско'], ['relief', '🪨 Рельєф (фаски)'], ['extrude', '🧱 Об\'ємний блок (екструзія)'], ['glass', '🧊 Скло (глянець)'], ['chrome', '🪞 Хром'], ['neon', '🌈 Неон 5D (світіння)'], ['holo', '🔮 Голограма 5D']];
+            const AN = [['default', 'Стандартна'], ['flip', '🔄 Переворот вперед'], ['spin', '🌀 Розворот + зменшення'], ['zoom', '🔍 Зум'], ['drop', '⬇ Падіння зверху'], ['slideL', '⬅ Виїзд ліворуч (3D)'], ['slideR', '➡ Виїзд праворуч (3D)'], ['rise', '⬆ Підйом з нахилом'], ['fold', '📖 Складання (як книга)']];
+            const D = { sbFx: 'theme', sbDepth: 60, sbTilt: 0, sbTiltX: 0, sbFloat: false, sbShine: false, sbIn: 'default', sbOut: 'default', sbDur: 0.8 };
+            const card = document.createElement('div'); card.className = 'card'; card.id = 'sb3d-card'; card.style.cssText = 'display:flex; flex-direction:column; gap:7px;';
+            const sel = (k, l, o) => '<label style="font-size:11px; color:#ccc;">' + l + '<select data-sb="' + k + '" style="width:100%; margin-top:2px;">' + o.map(x => '<option value="' + x[0] + '">' + x[1] + '</option>').join('') + '</select></label>';
+            const rng = (k, l, mn, mx, st) => '<label style="font-size:11px; color:#ccc;">' + l + ': <b data-sbv="' + k + '"></b><input type="range" data-sb="' + k + '" min="' + mn + '" max="' + mx + '" step="' + (st || 1) + '" style="width:100%;"></label>';
+            const chk = (k, l) => '<label style="font-size:12px; color:#ddd; display:flex; gap:8px; align-items:center;"><input type="checkbox" data-sb="' + k + '"> ' + l + '</label>';
+            card.innerHTML = '<div style="font-size:12px; font-weight:800; color:#f5c542;">🧊 3D-вигляд табла рахунку</div>' + sel('sbFx', 'Ефект об\'ємності', FX) + rng('sbDepth', 'Глибина / сила ефекту, %', 0, 150) +
+                rng('sbTilt', 'Нахил по горизонталі (3D-поворот), °', -35, 35) + rng('sbTiltX', 'Нахил по вертикалі, °', -25, 25) + chk('sbFloat', '🎈 Табло «ширяє» (легке погойдування)') + chk('sbShine', '✨ Блиск, що пробігає по табло') +
+                '<div style="font-size:12px; font-weight:800; color:#f5c542; margin-top:4px;">🎬 Анімація появи / зникнення табла</div>' + sel('sbIn', 'Поява (якщо «Стандартна» — зворотна до виходу)', AN) + sel('sbOut', 'Зникнення (вихід)', AN) + rng('sbDur', 'Тривалість, с', 0.3, 2.5, 0.1) +
+                '<button type="button" class="btn" id="sb3d-test" style="padding:9px; font-weight:800; background:#7c3aed; color:#fff;">▶ Перевірити (сховати й показати табло)</button><div style="font-size:10px; color:#8a9;" id="sb3d-st"></div>';
+            themeCard.parentNode.insertBefore(card, themeCard.nextSibling);
+            let t = 0; const q = s => card.querySelector(s);
+            const paint = () => card.querySelectorAll('[data-sb]').forEach(e => { const k = e.dataset.sb, v = state && state[k] != null ? state[k] : D[k]; if (e.type === 'checkbox') e.checked = !!v; else if (document.activeElement !== e) e.value = v; const b = card.querySelector('[data-sbv="' + k + '"]'); if (b) b.textContent = v; });
+            card.querySelectorAll('[data-sb]').forEach(e => { e.addEventListener('input', () => { if (!state) return; const k = e.dataset.sb; state[k] = e.type === 'checkbox' ? e.checked : (e.type === 'range' ? parseFloat(e.value) : e.value); const b = card.querySelector('[data-sbv="' + k + '"]'); if (b) b.textContent = state[k]; clearTimeout(t); t = setTimeout(() => { try { set(matchRef, state); } catch (er) {} }, e.type === 'range' ? 250 : 0); }); });
+            q('#sb3d-test').onclick = () => { if (!state) return; state.showMainBoard = false; set(matchRef, state); setTimeout(() => { state.showMainBoard = true; set(matchRef, state); }, Math.max(900, (parseFloat(state.sbDur) || 0.8) * 1000 + 600)); q('#sb3d-st').textContent = 'Табло сховано й повернеться автоматично…'; setTimeout(() => { q('#sb3d-st').textContent = ''; }, 4000); };
+            setInterval(paint, 1500); setTimeout(paint, 800);
         })();
 
         // ===== СКОРОЧЕНЕ ТАБЛО (padel/miniboard) =====
