@@ -4647,10 +4647,10 @@ function __clearTournamentName() {
                     '<div style="display:flex; gap:6px;"><button type="button" class="btn btn-gray" id="rr-addc" style="flex:1; padding:8px; font-size:12px;">➕ Додати корт</button><button type="button" class="btn btn-gray" id="rr-clr" style="padding:8px; font-size:12px;">🗑 Очистити</button></div>' +
                     '<div style="display:flex; gap:6px;"><button type="button" class="btn btn-green" id="rr-next" style="flex:1; padding:8px; font-size:12px;">➡ Наступний раунд (очистити корти)</button><button type="button" class="btn btn-gray" id="rr-fromteams" style="flex:1; padding:8px; font-size:12px;">🏟 Корти за кількістю команд</button></div><button type="button" class="btn btn-gray" id="rr-resettbl" style="padding:6px; font-size:11px;">♻ Скинути накопичені результати (підсумок усіх раундів)</button><button type="button" class="btn btn-red" id="rr-fresh" style="padding:10px; font-size:12px; font-weight:800;">🧹 НОВИЙ ТУРНІР: стерти ВСІ старі команди, раунди й результати</button>' +
                     '<div style="background:#1a1a1a; border-radius:8px; padding:8px; display:flex; flex-direction:column; gap:6px;"><div style="font-size:11px; font-weight:700;">📷 Скрін / фото результатів раунду</div><div style="font-size:10px; color:#9bd;">Завантажте скрін із PADO (екран «Матч: N → Court → команди») — імена, різниця й рахунок розпізнаються. Або вставте скрін Ctrl+V / текст нижче. Обов’язково перевірте цифри.</div>' +
-                    '<div style="display:flex; gap:6px;"><label class="btn btn-gray" style="flex:1; text-align:center; padding:8px; font-size:12px; cursor:pointer;">📷 Вибрати скрін<input type="file" accept="image/*" id="rr-file" style="display:none;"></label></div>' +
+                    '<div style="display:flex; gap:6px;"><label class="btn btn-gray" style="flex:1; text-align:center; padding:8px; font-size:12px; cursor:pointer;">📷 Вибрати скріни (можна кілька)<input type="file" accept="image/*" multiple id="rr-file" style="display:none;"></label></div>' +
                     '<textarea id="rr-txt" rows="3" placeholder="…або вставте текст (Court 2 / імена / +26 / 7 …) чи Ctrl+V зі скріном" style="' + ri + ' width:100%; resize:vertical;"></textarea><button type="button" class="btn btn-gray" id="rr-parse" style="padding:6px; font-size:12px;">⬇ Розібрати текст</button><div id="rr-st" style="font-size:11px;"></div></div>';
                 const w = resBox.querySelector('#rr-file'), ta = resBox.querySelector('#rr-txt');
-                w.addEventListener('change', () => { const f = w.files && w.files[0]; w.value = ''; rrImage(f); });
+                w.addEventListener('change', async () => { const fs = Array.from(w.files || []); w.value = ''; for (const f of fs) await rrImage(f); });
                 resBox.addEventListener('paste', pasteH); 
             }
             const nmk = s => String(s == null ? '' : s).trim().toLowerCase();
@@ -4730,10 +4730,17 @@ function __clearTournamentName() {
                 else if (b.id === 'rr-clr') { if (confirm('Очистити всі корти, результати та старий список команд (рух у рейтингу)?')) { r.courts = []; r.rc = []; d.list = []; d.items = []; d.from = []; d.shown = []; saveRes(true); resUi(true); try { refresh(true); } catch (e) {} } }
                 else if (b.id === 'rr-parse') { rrText(resBox.querySelector('#rr-txt').value); }
             });
-            function applyParsed(p, msg) {
+            function applyParsed(p, msg, merge) {
                 let __fx = 0; try { if (window.__nameFix) p.courts.forEach(c => c.teams.forEach(t => { ['n1', 'n2'].forEach(k => { if (!t[k]) return; const f = window.__nameFix(t[k]); if (f !== t[k]) { t[k] = f; __fx++; } }); })); } catch (e) { console.error(e); }
                 if (__fx) msg += ' Імена звірено з «Рейтингом гравців» (виправлено: ' + __fx + ').';
                 window.__rrGotRound = !!p.round; const r = R(); if (p.round) r.round = p.round; if (p.rounds && p.rounds > 1) { r.rounds = Math.max(parseInt(r.rounds) || 5, p.rounds); }
+                if (merge) {   // один скрін = один матч (корт): замінюємо лише цей корт, решту кортів раунду (2–6) лишаємо
+                    const cn = c => parseInt((String((c && c.name) || '').match(/\d+/) || [0])[0]) || 0, has = c => arrOf(c.teams).some(t => t && (String(t.n1 || '').trim() || String(t.n2 || '').trim()));
+                    const keep = arrOf(r.courts).filter(c => has(c) && !p.courts.some(n => cn(n) && cn(n) === cn(c)));
+                    r.courts = keep.concat(p.courts.map(c => ({ name: c.name, teams: c.teams }))).sort((a, b) => (cn(a) || 99) - (cn(b) || 99));
+                    saveRes(true); resUi(true);
+                    rrSt('✅ ' + msg + ' Додано: ' + p.courts.map(c => c.name).join(', ') + '. Кортів у раунді: ' + r.courts.length + '. Кидайте скрін наступного корту, потім «ПОКАЗАТИ».', '#7c7'); return;
+                }
                 r.courts = p.courts.map(c => ({ name: c.name, teams: c.teams })); saveRes(true); resUi(true);
                 rrSt('✅ ' + msg + ' Кортів: ' + p.courts.length + ', команд: ' + p.courts.reduce((s, c) => s + c.teams.length, 0) + '. Перевірте імена й цифри та натисніть «ПОКАЗАТИ».', '#7c7');
             }
@@ -4786,9 +4793,9 @@ function __clearTournamentName() {
                     rrSt('⏳ Читаю цифри (різниця й рахунок)…'); let nums = [];
                     try { nums = parseNums(await ocrNumeric(await cropRight(file), prog)); } catch (e) { console.warn(e); }
                     const all = []; p.courts.forEach(c => c.teams.forEach(t => all.push(t)));
-                    all.forEach((t, i) => { if (nums[i]) { t.d = nums[i].d; t.s = nums[i].s; } });
+                    if (nums.length === all.length || nums.some(n => n.d !== '')) all.forEach((t, i) => { if (nums[i]) { t.d = nums[i].d; t.s = nums[i].s; } });   // картка одного матчу: порожні «—» не збивають порядок
                     p.courts.forEach(c => { if (c.teams.length === 2) { const [a, b] = c.teams; if (a.d !== '' && b.d === '') b.d = -a.d; else if (b.d !== '' && a.d === '') a.d = -b.d; } });
-                    applyParsed(p, 'Скрін розпізнано' + (nums.length === all.length ? '.' : ' (цифри: ' + nums.length + ' з ' + all.length + ' — допишіть пропущені).'));
+                    applyParsed(p, 'Скрін розпізнано' + (nums.length === all.length ? '.' : ' (рахунок: ' + nums.length + ' з ' + all.length + ' — допишіть, якщо матч уже зіграно).'), true);
                 } catch (e) { rrSt('⚠️ ' + ((e && e.message) || 'помилка розпізнавання'), '#f66'); }
             }
             window.__rmResFromImage = async (file, say) => { await rrImage(file); const e = resBox.querySelector('#rr-st'); if (say && e) say(e.innerText, /✅/.test(e.innerText) ? '#7c7' : '#f66'); d.mode = 'results'; saveRes(true); refresh(true); return !!(e && /✅/.test(e.innerText)); };
