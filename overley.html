@@ -5396,11 +5396,14 @@
         window.__ytCtl = (function () {
             let st = -1, snd = false, once = true, fr = null, id = '', t0 = 0, tmr = 0, tries = 0, unm = false, errs = 0, host = 'www.youtube.com';
             // origin передаємо лише для http(s): з file:// / OBS він ламає плеєр (помилка 153 → чорний екран)
-            const load = () => { const og = /^https?:$/.test(location.protocol) ? '&origin=' + encodeURIComponent(location.origin) : ''; fr.src = 'https://' + host + '/embed/' + id + '?autoplay=1&mute=1&controls=0&playsinline=1&rel=0&modestbranding=1&iv_load_policy=3&fs=0&disablekb=1&enablejsapi=1' + og; };
+            let vi = 0, wd = 0; const VAR = [['www.youtube.com', 1], ['www.youtube-nocookie.com', 1], ['www.youtube.com', 0], ['www.youtube-nocookie.com', 0]];
+            // чорний екран без помилки (у стрім-додатку/OBS) — кожні 6 с пробуємо наступний варіант вбудови: з/без origin, youtube / nocookie
+            const wdStart = () => { clearTimeout(wd); wd = setTimeout(() => { if (!fr || !fr.classList.contains('active') || st === 1) return; if (++vi < VAR.length) { host = VAR[vi][0]; st = -1; load(); } else { console.warn('YouTube: не вдалося відтворити'); done(); } }, 6000); };
+            const load = () => { const og = (VAR[vi][1] && /^(https?|capacitor|app|ionic):$/.test(location.protocol)) ? '&origin=' + encodeURIComponent(location.origin) : ''; wdStart(); fr.src = 'https://' + host + '/embed/' + id + '?autoplay=1&mute=1&controls=0&playsinline=1&rel=0&modestbranding=1&iv_load_policy=3&fs=0&disablekb=1&enablejsapi=1' + og; };
             const cmd = (f, a) => { try { fr.contentWindow.postMessage(JSON.stringify({ event: 'command', func: f, args: a || [] }), '*'); } catch (e) { } };
             const listen = () => { try { fr.contentWindow.postMessage(JSON.stringify({ event: 'listening', id: 1, channel: 'widget' }), '*'); } catch (e) { } };
             function done() { try { promoDone = true; const po = document.getElementById('fullscreen-promo-overlay'); if (po) po.classList.remove('visible'); fr.classList.remove('active'); fr.setAttribute('data-k', ''); fr.src = 'about:blank'; } catch (e) { } stop(); }
-            function stop() { clearInterval(tmr); tmr = 0; }
+            function stop() { clearInterval(tmr); tmr = 0; clearTimeout(wd); }
             function onState(s) {
                 st = s;
                 if (s === 1 && snd && !unm && window.__audioUnlocked) { unm = true; cmd('unMute'); cmd('setVolume', [100]); setTimeout(() => { if (st !== 1) { unm = false; window.__audioUnlocked = false; cmd('mute'); cmd('playVideo'); } }, 1500); }
@@ -5411,7 +5414,7 @@
                 if (m.event === 'onStateChange' && typeof m.info === 'number') onState(m.info);
                 else if (m.event === 'infoDelivery' && m.info && typeof m.info.playerState === 'number' && m.info.playerState !== st) onState(m.info.playerState);
                 else if (m.event === 'onReady') { cmd('mute'); cmd('playVideo'); }
-                else if (m.event === 'onError') { if (++errs === 1) { host = 'www.youtube-nocookie.com'; st = -1; load(); } else { console.warn('YouTube помилка', m.info); done(); } }
+                else if (m.event === 'onError') { if (++vi < VAR.length) { host = VAR[vi][0]; st = -1; load(); } else { console.warn('YouTube помилка', m.info); done(); } }
             });
             // iPhone/Safari: звук дозволено лише після дотику до сторінки — перший дотик «розблоковує» звук
             const unlock = () => { window.__audioUnlocked = true; try { if (fr && snd && fr.classList.contains('active')) { cmd('unMute'); cmd('setVolume', [100]); cmd('playVideo'); unm = true; } } catch (e) { } try { const pv = document.getElementById('promo-video'); if (pv && pv.classList.contains('active') && !pv.muted === false) pv.play().catch(() => { }); } catch (e) { } };
@@ -5419,7 +5422,7 @@
             return {
                 start(frame, vid, sound, onc) {
                     fr = frame; id = vid; snd = !!sound; once = !!onc; st = -1; unm = false; tries = 0; stop();
-                    errs = 0; host = 'www.youtube.com'; load();
+                    errs = 0; vi = 0; host = VAR[0][0]; load();
                     fr.onload = () => { listen(); setTimeout(listen, 500); };
                     tmr = setInterval(() => { if (!fr.classList.contains('active')) { stop(); return; } listen(); if (st !== 1 && st !== 3 && st !== 0 && ++tries > 2) { tries = 0; unm = false; cmd('mute'); cmd('playVideo'); } }, 1500);
                 }
