@@ -3264,7 +3264,7 @@
             position: fixed; bottom: 30px; left: 0; z-index: 99000;
             display: flex; align-items: center; justify-content: flex-end; gap: 10px;
             width: max-content; min-width: 320px; max-width: min(90vw, 900px); height: 54px; box-sizing: border-box;
-            background: rgba(255, 255, 255, 0.95); backdrop-filter: blur(8px);
+            background: rgba(255, 255, 255, 0.5); backdrop-filter: blur(8px);
             border: 1px solid rgba(0,0,0,0.15); border-left: none; border-radius: 0 6px 6px 0;
             padding: 0 22px; font-family: 'Montserrat', sans-serif;
             opacity: 0; visibility: hidden; transform: translateX(-100%);
@@ -6550,12 +6550,13 @@
             function fit() { const k = Math.min(window.innerWidth / 1920, window.innerHeight / 1080); wrap.style.transform = 'translate(-50%,-50%) scale(' + k + ')'; } window.addEventListener('resize', fit); fit();
             const cfg = () => { const a = c1, b = c2; return (a && b) ? ((a.ts || 0) >= (b.ts || 0) ? a : b) : (a || b || {}); };
             function texts(C) { const names = C.names || {}, o = names[courtNum] || names[String(courtNum)] || {}, f = x => String(x == null ? '' : x).replace(/\{n\}/g, courtNum); return { t: f(g(o.t, g(C.title, 'КОРТ {n}'))), s: f(g(o.s, g(C.sub, ''))) }; }
+            const half = col => { const m = /^#([0-9a-f]{6})$/i.exec(String(col).trim()); if (!m) return col; const n = parseInt(m[1], 16); return 'rgba(' + (n >> 16) + ',' + ((n >> 8) & 255) + ',' + (n & 255) + ',.5)'; };   // фон плашки — 50% прозорості
             function build() {
                 const C = cfg(), T = texts(C);
                 wrap.dataset.a = g(C.anim, 'slide');
                 box.style.left = num(C.x, 60) + 'px'; box.style.bottom = num(C.y, 60) + 'px'; box.style.transform = 'scale(' + (num(C.scale, 100) / 100) + ')';
-                eT.textContent = T.t; eT.style.display = T.t ? '' : 'none'; eT.style.background = g(C.titleBg, '#ffffff'); eT.style.color = g(C.titleColor, '#000000'); eT.style.fontSize = num(C.titleSize, 44) + 'px';
-                eS.textContent = T.s; eS.style.display = T.s ? '' : 'none'; eS.style.background = g(C.subBg, '#a68a4e'); eS.style.color = g(C.subColor, '#ffffff'); eS.style.fontSize = num(C.subSize, 26) + 'px';
+                eT.textContent = T.t; eT.style.display = T.t ? '' : 'none'; eT.style.background = half(g(C.titleBg, '#ffffff')); eT.style.color = g(C.titleColor, '#000000'); eT.style.fontSize = num(C.titleSize, 44) + 'px';
+                eS.textContent = T.s; eS.style.display = T.s ? '' : 'none'; eS.style.background = half(g(C.subBg, '#a68a4e')); eS.style.color = g(C.subColor, '#ffffff'); eS.style.fontSize = num(C.subSize, 26) + 'px';
                 const oc = (C.names || {})[courtNum] || (C.names || {})[String(courtNum)] || {}; const lg = oc.nologo ? '' : (oc.logo || g(C.logo, '')); eL.innerHTML = ''; eL.style.display = lg ? '' : 'none'; if (lg) { const im = document.createElement('img'); im.src = lg; im.style.height = num(C.logoH, 80) + 'px'; im.style.marginBottom = '10px'; eL.appendChild(im); }
             }
             function show(sec) { build(); clearTimeout(hideT); wrap.classList.add('vis'); void wrap.offsetWidth; requestAnimationFrame(() => wrap.classList.add('on')); shown = true; if (sec > 0) hideT = setTimeout(hide, sec * 1000); }
