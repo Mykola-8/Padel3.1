@@ -1414,6 +1414,8 @@
         };
 
         const app = initializeApp(firebaseConfig); const db = getDatabase(app);
+        window.__srvOff = 0; try { __fbOn(__fbRef(db, '.info/serverTimeOffset'), s => { window.__srvOff = +s.val() || 0; }); } catch (e) { }
+        window.__srvNow = () => Date.now() + (window.__srvOff || 0);
 
         // ===== «М'ЯКЕ ОЧИЩЕННЯ»: якщо правила Firebase не дозволяють видаляти спільні розділи padel/<назва>, їх позначають у padel/courts/_cleared і всі екрани бачать їх порожніми =====
         const __CL = {}, __clSubs = [], __NOSNAP = { val: () => null, exists: () => false, hasChildren: () => false, forEach: () => false, child: () => __NOSNAP, key: null };
@@ -2221,7 +2223,7 @@
         window.plistArr = function() { return Array.isArray(state.promoList) ? state.promoList : (state.promoList && typeof state.promoList === 'object' ? Object.values(state.promoList) : []); };
         window.promoSyncAll = function(extra) {
             if (!state.promoAllCourts) return;
-            const f = { promoUrl: state.promoUrl || '', promoSrc: state.promoSrc || '', promoTypeIsVideo: !!state.promoTypeIsVideo, promoTypeIsText: !!state.promoTypeIsText, promoIdx: state.promoIdx || 0, promoIgIdx: state.promoIgIdx || 1, promoList: plistArr(), promoFits: state.promoFits || null, promoAuto: state.promoAuto || 0, showFullscreenPromo: !!state.showFullscreenPromo };
+            const f = { promoUrl: state.promoUrl || '', promoSrc: state.promoSrc || '', promoTypeIsVideo: !!state.promoTypeIsVideo, promoTypeIsText: !!state.promoTypeIsText, promoIdx: state.promoIdx || 0, promoIgIdx: state.promoIgIdx || 1, promoList: plistArr(), promoFits: state.promoFits || null, promoAuto: state.promoAuto || 0, promoCd: state.promoCd || null, promoBgOpacity: state.promoBgOpacity == null ? null : state.promoBgOpacity, showFullscreenPromo: !!state.showFullscreenPromo };
             Object.assign(f, extra || {});
             for (let i = 1; i <= 10; i++) { try { update(ref(db, 'padel/courts/court_' + i), f); } catch (e) {} }
         };
@@ -4383,9 +4385,9 @@ function __clearTournamentName() {
             const sc = Math.max(1, Math.min(3, 1600 / img.width)), W = Math.round(img.width * sc), H = Math.round(img.height * sc);
             const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const cx = cv.getContext('2d', { willReadFrequently: true });
             cx.fillStyle = '#fff'; cx.fillRect(0, 0, W, H); cx.imageSmoothingQuality = 'high'; cx.drawImage(img, 0, 0, W, H); URL.revokeObjectURL(url);
-            const px = cx.getImageData(0, 0, W, H).data, dark = (x, y) => { const i = (y * W + x) * 4; return Math.min(px[i], px[i + 1], px[i + 2]) < 150; };
+            const px = cx.getImageData(0, 0, W, H).data, dark = (x, y) => { const i = (y * W + x) * 4; return (px[i] * 0.3 + px[i + 1] * 0.59 + px[i + 2] * 0.11) < 105; };   // імена майже чорні; кольорові (жовті/сірі/бронзові) фони рядків не заважають
             // 1) рядки тексту в зоні імен (ліва частина)
-            const x0 = Math.round(W * 0.04), x1 = Math.round(W * 0.42), ink = new Array(H).fill(0);
+            const x0 = Math.round(W * 0.008), x1 = Math.round(W * 0.42), ink = new Array(H).fill(0);
             for (let y = 0; y < H; y++) { let c = 0; for (let x = x0; x < x1; x += 2) if (dark(x, y)) c++; ink[y] = c; }
             let runs = [], st = -1; for (let y = 0; y <= H; y++) { const on = y < H && ink[y] > 1; if (on && st < 0) st = y; if (!on && st >= 0) { runs.push([st, y - 1]); st = -1; } }
             const mh = Math.round(4 * sc); const lines = []; runs.forEach(r => { const l = lines[lines.length - 1]; if (l && r[0] - l[1] <= mh) l[1] = r[1]; else lines.push([r[0], r[1]]); });
@@ -4396,11 +4398,14 @@ function __clearTournamentName() {
             if (gaps.length >= 2 && gmax > gmin * 2.2) { const th = (gmax + gmin) / 2; let cur = [lines2[0]]; for (let i = 1; i < lines2.length; i++) { if (gaps[i - 1] > th) { groups.push(cur); cur = []; } cur.push(lines2[i]); } groups.push(cur); }
             else for (let i = 0; i < lines2.length; i += 2) groups.push(lines2.slice(i, i + 2));
             groups = groups.filter(g => g.length >= 1);
-            // 3) межа між іменами та цифрами — найширша порожня вертикаль
-            const colInk = new Array(W).fill(0); groups.forEach(g => { const ya = g[0][0], yb = g[g.length - 1][1]; for (let x = 0; x < W; x++) for (let y = ya; y <= yb; y += 2) if (dark(x, y)) { colInk[x]++; break; } });
-            let bx = Math.round(W * 0.45), best = 0, rs = -1; for (let x = Math.round(W * 0.3); x <= Math.round(W * 0.66); x++) { if (colInk[x] === 0) { if (rs < 0) rs = x; const len = x - rs + 1; if (len > best) { best = len; bx = Math.round(rs + len / 2); } } else rs = -1; }
+            // 3) межа між іменами та цифрами: правий край чорного тексту імен (+ невеликий відступ), але не далі 38.5% ширини
+            let nameEnd = x0; groups.forEach(g => { const ya = g[0][0], yb = g[g.length - 1][1]; for (let x = Math.round(W * 0.40); x >= x0; x--) { let hit = false; for (let y = ya; y <= yb; y += 2) if (dark(x, y)) { hit = true; break; } if (hit) { if (x > nameEnd) nameEnd = x; break; } } });
+            const bx = Math.min(Math.round(W * 0.385), nameEnd + Math.round(W * 0.012));
             const bin = (sx, sy, sw, sh) => { const c = document.createElement('canvas'), pad = 24; c.width = sw + pad * 2; c.height = sh + pad * 2; const k = c.getContext('2d', { willReadFrequently: true }); k.fillStyle = '#fff'; k.fillRect(0, 0, c.width, c.height); k.drawImage(cv, sx, sy, sw, sh, pad, pad, sw, sh);
-                const id = k.getImageData(0, 0, c.width, c.height), p = id.data; for (let i = 0; i < p.length; i += 4) { const v = Math.min(p[i], p[i + 1], p[i + 2]) < 175 ? 0 : 255; p[i] = p[i + 1] = p[i + 2] = v; } k.putImageData(id, 0, 0); return c; };
+                const id = k.getImageData(pad, pad, sw, sh), p = id.data, bgc = new Uint8Array(sw * 3), col = [];
+                for (let x = 0; x < sw; x++) { for (let ch = 0; ch < 3; ch++) { col.length = 0; for (let y = 0; y < sh; y += 2) col.push(p[(y * sw + x) * 4 + ch]); col.sort((u, v) => u - v); bgc[x * 3 + ch] = col[col.length >> 1]; } }   // фон кожного стовпця = медіана (градієнти зліва направо)
+                for (let y = 0; y < sh; y++) for (let x = 0; x < sw; x++) { const i = (y * sw + x) * 4, dd = Math.abs(p[i] - bgc[x * 3]) + Math.abs(p[i + 1] - bgc[x * 3 + 1]) + Math.abs(p[i + 2] - bgc[x * 3 + 2]), lp = p[i] * 0.3 + p[i + 1] * 0.59 + p[i + 2] * 0.11, lb = bgc[x * 3] * 0.3 + bgc[x * 3 + 1] * 0.59 + bgc[x * 3 + 2] * 0.11, v = (dd > 110 && lp < lb - 25) ? 0 : 255; /* чорнило = темніше за фон (світла плашка «Очки» на жовтому фоні — не чорнило) */ p[i] = p[i + 1] = p[i + 2] = v; p[i + 3] = 255; }
+                k.putImageData(id, pad, pad); return c; };
             const wN = await T.createWorker('ukr+eng', 1), wD = await T.createWorker('eng', 1);
             const out = [], sums = [];
             try {
@@ -5192,7 +5197,7 @@ function __clearTournamentName() {
             const scq = document.createElement('div'); scq.id = 'scq'; scq.style.cssText = 'background:#14301f; border:1px solid #2f7a4a; border-radius:10px; padding:10px; display:flex; flex-direction:column; gap:8px;';
             scq.innerHTML = '<div style="font-size:13px; font-weight:800;">📷 Скрін таблиці PADO → розпізнати → на екран</div>' +
                 '<div style="font-size:11px; color:#bfe;">Зробіть скрін сторінки «Таблиця» в PADO (видно імена та колонки ELO, В-Н-П, ±, Очки) і завантажте. Пульт розпізнає імена та цифри, покаже їх для перевірки, потім занесе в таблицю — на екрані рядки переставляються, а цифри рахуються від старих значень до нових. Кожен новий скрін оновлює таблицю з анімацією.</div>' +
-                '<label class="btn btn-green" style="text-align:center; padding:12px; font-size:14px; font-weight:800; cursor:pointer;">📷 ВИБРАТИ СКРІН ТАБЛИЦІ<input type="file" accept="image/*" id="scq-file" style="display:none;"></label>' +
+                '<label class="btn btn-green" style="text-align:center; padding:12px; font-size:14px; font-weight:800; cursor:pointer;">📷 ВИБРАТИ СКРІН(И) ТАБЛИЦІ — можна кілька частин<input type="file" accept="image/*" multiple id="scq-file" style="display:none;"></label>' +
                 '<div id="scq-zone" tabindex="0" style="border:1px dashed #5aa; border-radius:8px; padding:8px; font-size:11px; color:#9cc; text-align:center; outline:none;">…або клацніть тут і натисніть Ctrl+V зі скріном</div>' +
                 '<div id="scq-st" style="font-size:12px;"></div><div id="scq-rev"></div>' +
                 '<label style="font-size:12px; display:flex; gap:6px; align-items:center;"><input type="checkbox" id="scq-auto"> Без перевірки: одразу заносити й показувати, якщо немає попереджень</label>' +
@@ -5202,9 +5207,9 @@ function __clearTournamentName() {
             let pend = null;
             const NF = [['elo', 'ELO'], ['w', 'В'], ['d', 'Н'], ['l', 'П'], ['diff', '±'], ['pts', 'О']];
             const nmk2 = s => String(s || '').trim().toLowerCase().replace(/\s+/g, ' ');
-            function analyze(txt) {
-                let rows = parseTable(txt), byOrder = false; const warns = [], bad = new Set();
-                if (!rows.length) { const nums = numRows(txt), names = (typeof window.__rkmNames === 'function') ? window.__rkmNames() : []; if (nums.length) { rows = nums.map((r, i) => Object.assign({ n: names[i] || ('Команда ' + (i + 1)) }, r)); byOrder = true; if (!names.length) warns.push('Імена не розпізнано, а в «Результатах матчів» немає списку команд — імена «Команда N», впишіть їх.'); else if (names.length !== nums.length) warns.push('Рядків цифр: ' + nums.length + ', команд у списку: ' + names.length + '. Імена йдуть за порядком списку — перевірте!'); else warns.push('Імена взято з «Результатів матчів» за порядком списку — перевірте, що порядок збігається зі скріном.'); } }
+            function analyze(txt, pre) {
+                let rows = pre ? pre.slice() : parseTable(txt), byOrder = false; const warns = [], bad = new Set();
+                if (!rows.length && !pre) { const nums = numRows(txt), names = (typeof window.__rkmNames === 'function') ? window.__rkmNames() : []; if (nums.length) { rows = nums.map((r, i) => Object.assign({ n: names[i] || ('Команда ' + (i + 1)) }, r)); byOrder = true; if (!names.length) warns.push('Імена не розпізнано, а в «Результатах матчів» немає списку команд — імена «Команда N», впишіть їх.'); else if (names.length !== nums.length) warns.push('Рядків цифр: ' + nums.length + ', команд у списку: ' + names.length + '. Імена йдуть за порядком списку — перевірте!'); else warns.push('Імена взято з «Результатів матчів» за порядком списку — перевірте, що порядок збігається зі скріном.'); } }
                 if (!rows.length) return null;
                 try { if (window.__nameFixTeam && !byOrder) rows.forEach(r => { r.n = window.__nameFixTeam(r.n); }); } catch (e) { console.error(e); }
                 const gp = rows.map(r => r.w + r.d + r.l), cnt = {}; gp.forEach(v => { cnt[v] = (cnt[v] || 0) + 1; }); const mode = +Object.keys(cnt).sort((a, b) => cnt[b] - cnt[a])[0];
@@ -5217,7 +5222,7 @@ function __clearTournamentName() {
             function renderRev() {
                 const box = $('scq-rev'); if (!pend) { box.innerHTML = ''; return; }
                 const ni = 'padding:4px 2px; border-radius:5px; border:1px solid #444; background:#222; color:#fff; text-align:center; box-sizing:border-box; font-size:12px; width:100%;';
-                box.innerHTML = '<div style="background:#1a1a1a; border-radius:8px; padding:8px; display:flex; flex-direction:column; gap:6px;"><div style="font-size:12px; font-weight:800;">Розпізнано ' + pend.rows.length + ' команд — перевірте й виправте за потреби:</div>' +
+                box.innerHTML = '<div style="background:#1a1a1a; border-radius:8px; padding:8px; display:flex; flex-direction:column; gap:6px;"><div style="font-size:12px; font-weight:800;">Розпізнано ' + pend.rows.length + ' команд' + (pend.parts > 1 ? ' (з ' + pend.parts + ' частин)' : '') + ' — перевірте й виправте за потреби:</div>' +
                     (pend.warns.length ? '<div style="font-size:11px; color:#fbbf24;">⚠️ ' + pend.warns.map(esc2).join('<br>⚠️ ') + '</div>' : '<div style="font-size:11px; color:#7c7;">✅ Перевірки пройдено (однакова кількість матчів, сума ± = 0).</div>') +
                     pend.rows.map((r, i) => '<div style="display:flex; flex-direction:column; gap:3px; background:#202020; border-radius:6px; padding:4px; border:1px solid ' + (pend.bad.has(i) ? '#f59e0b' : 'transparent') + ';"><div style="display:flex; gap:4px; align-items:center;"><span style="width:20px; text-align:center; font-size:11px; color:#9ca3af;">' + (i + 1) + '</span><input data-qn="' + i + '" value="' + esc2(r.n) + '" style="flex:1; min-width:0; padding:5px; border-radius:6px; border:1px solid #444; background:#222; color:#fff; font-size:12px;"></div><div style="display:grid; grid-template-columns:repeat(6,1fr); gap:3px;">' + NF.map(f => '<label style="font-size:9px; color:#9ca3af; text-align:center;">' + f[1] + '<input data-qv="' + i + ':' + f[0] + '" type="number" value="' + (r[f[0]] || 0) + '" style="' + ni + '"></label>').join('') + '</div></div>').join('') +
                     '<div style="display:flex; gap:6px;"><button type="button" class="btn btn-green" id="scq-ok" style="flex:2; padding:10px; font-weight:800;">✅ ЗАНЕСТИ Й ПОКАЗАТИ</button><button type="button" class="btn btn-gray" id="scq-no" style="flex:1; padding:10px;">Скасувати</button></div></div>';
@@ -5234,20 +5239,33 @@ function __clearTournamentName() {
                 pend = null; renderRev(); rows(true); refresh(true); save(true);
                 qst('✅ Таблицю оновлено: ' + d.rows.length + ' команд — ' + (wasShown ? 'рядки переставляються, цифри анімуються.' : 'таблиця з’явилась на екрані.') + ($('scq-sync').checked ? ' Синхронізовано з «Результатами матчів».' : ''), '#7c7');
             }
-            async function scan(file) {
-                if (!file) return; pend = null; renderRev(); qst('⏳ Розпізнаю скрін… (перший раз довше — завантажується модуль)');
+            // Таблиця з кількох частин (скрінів): частини додаються одна до одної в порядку вибору; повтори на стику відкидаються.
+            // Якщо вже є розпізнане (ще не занесене) — наступний скрін ДОДАЄТЬСЯ до нього; «Скасувати» — почати спочатку.
+            const rkey = r => nmk2(r.n), rsig = r => [r.elo, r.w, r.d, r.l, r.diff, r.pts].join('/');
+            async function scan(files) {
+                files = Array.isArray(files) ? files.filter(Boolean) : (files ? [files] : []); if (!files.length) return;
+                const base = pend ? pend.rows.slice() : []; let merged = base.slice(), parts = pend ? (pend.parts || 1) : 0, single = null, dup = 0;
+                pend = null; renderRev();
                 try {
-                    const prog = (s, p) => qst('⏳ ' + (s === 'recognizing text' ? 'Читаю текст ' : 'Підготовка ') + Math.round((p || 0) * 100) + '%');
-                    let txt = ''; try { txt = await scSegText(file, prog); } catch (e) { txt = ''; }
-                    let a = txt ? analyze(txt) : null;
-                    if (!a || a.rows.length < 2) { const t2 = await ocrImage(file, prog); const a2 = analyze(t2); if (a2 && (!a || a2.rows.length > a.rows.length)) a = a2; }
-                    if (!a) { qst('⚠️ Не вдалося розпізнати рядки. Потрібен чіткий скрін, де видно імена й колонки ELO, В-Н-П, ±, Очки (без обрізання й відблисків).', '#f66'); return; }
-                    pend = a; renderRev();
-                    if ($('scq-auto').checked && !a.warns.length) applyRows(a.rows, a.byOrder); else qst(a.warns.length ? '⚠️ Є попередження — перевірте й натисніть «Занести й показати».' : '✅ Розпізнано без зауважень — натисніть «Занести й показати».', a.warns.length ? '#fbbf24' : '#7c7');
+                    for (let fi = 0; fi < files.length; fi++) {
+                        const file = files[fi], tag = (files.length > 1 ? 'Скрін ' + (fi + 1) + ' з ' + files.length + ': ' : '');
+                        qst('⏳ ' + tag + 'розпізнаю… (перший раз довше — завантажується модуль)');
+                        const prog = (s, p) => qst('⏳ ' + tag + (s === 'recognizing text' ? 'читаю текст ' : 'підготовка ') + Math.round((p || 0) * 100) + '%');
+                        let txt = ''; try { txt = await scSegText(file, prog); } catch (e) { txt = ''; }
+                        let a = txt ? analyze(txt) : null;
+                        if (!a || a.rows.length < 2) { const t2 = await ocrImage(file, prog); const a2 = analyze(t2); if (a2 && (!a || a2.rows.length > a.rows.length)) a = a2; }
+                        if (!a) { qst('⚠️ ' + tag + 'не вдалося розпізнати рядки. Потрібен чіткий скрін, де видно імена й колонки ELO, В-Н-П, ±, Очки.', '#f66'); if (!merged.length) return; continue; }
+                        parts++; single = a;
+                        a.rows.forEach(r => { if (merged.some(x => (rkey(x) && rkey(x) === rkey(r)) || (rsig(x) === rsig(r) && rkey(x).slice(0, 5) === rkey(r).slice(0, 5)))) dup++; else merged.push(r); });
+                    }
+                    if (!merged.length) { qst('⚠️ Нічого не розпізнано.', '#f66'); return; }
+                    const a = (parts === 1 && single) ? single : analyze(null, merged); a.parts = parts; pend = a; renderRev();
+                    const info = parts > 1 ? ' Частин: ' + parts + ', разом команд: ' + merged.length + (dup ? ' (повторів на стику відкинуто: ' + dup + ')' : '') + '. Є ще частина — киньте наступний скрін, він додасться.' : '';
+                    if ($('scq-auto').checked && !a.warns.length && parts === 1) applyRows(a.rows, a.byOrder); else qst((a.warns.length ? '⚠️ Є попередження — перевірте й натисніть «Занести й показати».' : '✅ Розпізнано без зауважень — натисніть «Занести й показати».') + info, a.warns.length ? '#fbbf24' : '#7c7');
                 } catch (e) { qst('⚠️ ' + ((e && e.message) || 'помилка розпізнавання'), '#f66'); }
             }
             window.__scqScan = scan; window.__scqAnalyze = analyze; window.__scqSet = (rowsIn) => { pend = { rows: rowsIn, byOrder: false, warns: [], bad: new Set() }; renderRev(); };
-            $('scq-file').addEventListener('change', function () { const f = this.files && this.files[0]; this.value = ''; scan(f); });
+            $('scq-file').addEventListener('change', function () { const fs = Array.from(this.files || []); this.value = ''; scan(fs); });
             card.addEventListener('paste', e => { if (e.target && e.target.closest && e.target.closest('#scb-imp')) return; const it = Array.from((e.clipboardData && e.clipboardData.items) || []).find(x => x.type && x.type.indexOf('image') === 0); if (!it) return; e.preventDefault(); scan(it.getAsFile()); });
             $('scq-auto').onchange = e => { d.qAuto = e.target.checked; save(false); };
             $('scq-sync').onchange = e => { if (window.__rkmAutoSet) window.__rkmAutoSet(e.target.checked); if (e.target.checked) pushBase(); };
@@ -7723,6 +7741,40 @@ function dbParseRounds(text) {
             setTimeout(() => { loaded = true; }, 3000);
         })();
 
+
+
+        // ===== ВІДЛІК ДО ПОЧАТКУ на медіа-заставці (фото / відео / посилання / текст) + фон 0–100% для всіх типів =====
+        (function promoCdInit() {
+            const tb = document.getElementById('promo-transparent-bg-checkbox'), anchor = tb && tb.closest('.switch-row'); if (!anchor) return;
+            const bgRow = (document.getElementById('promo-bgop-input') || {}).closest ? document.getElementById('promo-bgop-input').closest('.row') : null;
+            const D = { on: false, target: 0, label: 'До початку', end: 'Починаємо!', size: 100, x: 0, y: 0, color: '#ffffff' };
+            const box = document.createElement('div'); box.id = 'promo-cd-card'; box.style.cssText = 'border:1px solid #b45309; border-radius:8px; padding:8px; display:flex; flex-direction:column; gap:7px; background:rgba(245,158,11,0.08); margin:6px 0;';
+            const inp = 'padding:6px; border-radius:6px; background:#222; color:#fff; border:1px solid #444; box-sizing:border-box;';
+            const rg = (k, l, mn, mx) => '<label style="font-size:11px; color:#ccc; display:flex; flex-direction:column; gap:2px;">' + l + ': <b data-cdv="' + k + '" style="color:#f5c542;"></b><input type="range" data-cd="' + k + '" min="' + mn + '" max="' + mx + '" step="1" style="width:100%;"></label>';
+            box.innerHTML = '<div style="font-size:12px; font-weight:800; color:#f5c542;">⏱ Відлік до початку (поверх заставки: фото / відео / текст)</div>' +
+                '<label style="font-size:12px; color:#ddd; display:flex; gap:8px; align-items:center;"><input type="checkbox" data-cd="on" style="width:20px; height:20px;"> Показувати відлік</label>' +
+                '<div style="display:flex; gap:6px; align-items:center;"><input type="number" id="cd-min" min="0" max="999" value="5" style="' + inp + ' width:70px;"><span style="font-size:12px; color:#ccc;">хв</span><input type="number" id="cd-sec" min="0" max="59" value="0" style="' + inp + ' width:70px;"><span style="font-size:12px; color:#ccc;">с</span><button type="button" class="btn btn-green" id="cd-go" style="flex:1; padding:9px; font-weight:800;">▶ Запустити</button></div>' +
+                '<div style="display:flex; gap:6px; align-items:center;"><span style="font-size:12px; color:#ccc;">або до</span><input type="time" id="cd-at" style="' + inp + ' flex:1;"><button type="button" class="btn" id="cd-goat" style="padding:9px; background:#0e7490; color:#fff; font-weight:800;">⏰ На цей час</button></div>' +
+                '<div style="display:flex; gap:6px;"><button type="button" class="btn btn-gray" id="cd-stop" style="flex:1; padding:8px;">⏹ Зупинити й сховати</button><button type="button" class="btn btn-gray" id="cd-add" style="flex:1; padding:8px;">+1 хв</button></div>' +
+                '<div id="cd-live" style="font-size:18px; font-weight:900; text-align:center; color:#fff; font-variant-numeric:tabular-nums;">—</div>' +
+                '<input type="text" data-cd="label" placeholder="Напис над таймером (напр. До початку)" style="' + inp + ' width:100%;"><input type="text" data-cd="end" placeholder="Напис на нулі (Починаємо!)" style="' + inp + ' width:100%;">' +
+                rg('size', '🔍 Масштаб', 20, 300) + rg('x', '⇄ Позиція по горизонталі', -100, 100) + rg('y', '⇅ Позиція по вертикалі', -100, 100) +
+                '<label style="font-size:11px; color:#ccc; display:flex; gap:8px; align-items:center;">Колір: <input type="color" data-cd="color" style="width:60px; height:30px; padding:2px; background:#222; border:1px solid #444; border-radius:6px;"></label>' +
+                '<div style="font-size:10px; color:#9a8;">Відлік іде за серверним часом — однаково на всіх пристроях. Видно лише коли заставка увімкнена. 0 → «Починаємо!» ще 5 с, потім зникає.</div>';
+            anchor.parentNode.insertBefore(box, anchor);
+            if (bgRow) { const lab = bgRow.querySelector('span'); if (lab) lab.innerHTML = 'Фон заставки (фото / відео / текст): <b id="promo-bgop-val">' + (state && state.promoBgOpacity != null ? state.promoBgOpacity : 100) + '</b>%'; anchor.parentNode.insertBefore(bgRow, anchor); }
+            let t = 0; const cd = () => (state.promoCd = Object.assign({}, D, state.promoCd || {}));
+            const save = (now) => { clearTimeout(t); t = setTimeout(() => { try { set(matchRef, state); if (state.promoAllCourts) promoSyncAll(); } catch (e) { } }, now ? 0 : 250); };
+            const paint = () => box.querySelectorAll('[data-cd]').forEach(e => { if (document.activeElement === e) return; const k = e.dataset.cd, v = (state && state.promoCd && state.promoCd[k] != null) ? state.promoCd[k] : D[k]; if (e.type === 'checkbox') e.checked = !!v; else e.value = v; const b = box.querySelector('[data-cdv="' + k + '"]'); if (b) b.textContent = v; });
+            box.querySelectorAll('[data-cd]').forEach(e => e.addEventListener('input', () => { if (!state) return; const k = e.dataset.cd, o = cd(); o[k] = e.type === 'checkbox' ? e.checked : (e.type === 'range' ? parseInt(e.value) : e.value); const b = box.querySelector('[data-cdv="' + k + '"]'); if (b) b.textContent = o[k]; save(e.type === 'checkbox'); }));
+            const q = id => box.querySelector('#' + id);
+            q('cd-go').onclick = () => { if (!state) return; const o = cd(), s = Math.max(1, (parseInt(q('cd-min').value) || 0) * 60 + (parseInt(q('cd-sec').value) || 0)); o.target = window.__srvNow() + s * 1000; o.on = true; paint(); save(true); };
+            q('cd-goat').onclick = () => { if (!state) return; const v = q('cd-at').value; if (!v) return; const [h, m] = v.split(':').map(Number), d = new Date(); d.setHours(h, m, 0, 0); let tg = d.getTime() - (Date.now() - window.__srvNow()); if (tg < window.__srvNow()) tg += 86400000; const o = cd(); o.target = tg; o.on = true; paint(); save(true); };
+            q('cd-stop').onclick = () => { if (!state) return; const o = cd(); o.on = false; o.target = 0; paint(); save(true); };
+            q('cd-add').onclick = () => { if (!state) return; const o = cd(); if (o.target) { o.target += 60000; o.on = true; save(true); } };
+            setInterval(() => { const o = state && state.promoCd, el = q('cd-live'); if (!el) return; if (!o || !o.target) { el.textContent = '—'; return; } const r = Math.ceil((o.target - window.__srvNow()) / 1000); if (r <= 0) { el.textContent = o.end || 'Починаємо!'; return; } const h = Math.floor(r / 3600), m = Math.floor((r % 3600) / 60), s = r % 60, p = n => (n < 10 ? '0' : '') + n; el.textContent = (h ? h + ':' + p(m) : p(m)) + ':' + p(s) + (o.on ? '' : '  (сховано)'); }, 500);
+            setInterval(paint, 1500); setTimeout(paint, 800);
+        })();
 
         // ===== 3D / ОБ'ЄМНІСТЬ ТАБЛА РАХУНКУ + анімації входу/виходу =====
         (function sb3dInit() {
