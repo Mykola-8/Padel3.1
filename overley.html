@@ -3551,6 +3551,13 @@
             display: block;
         }
         .fullscreen-media-overlay.keyed-mode { background-color: transparent !important; }
+        /* відлік до початку поверх заставки */
+        #promo-cd { position: absolute; z-index: 6; display: none; pointer-events: none; text-align: center; font-weight: 900; color: #fff; line-height: 1.05; white-space: nowrap; text-shadow: 0 .04em .18em rgba(0,0,0,.65), 0 0 .5em rgba(0,0,0,.45); font-family: 'Montserrat', 'Inter', system-ui, sans-serif; transform-origin: 50% 50%; }
+        #promo-cd.on { display: block; }
+        #promo-cd .cd-l { font-size: .3em; letter-spacing: .08em; text-transform: uppercase; opacity: .95; }
+        #promo-cd .cd-t { font-size: 1em; font-variant-numeric: tabular-nums; letter-spacing: .02em; }
+        #promo-cd.end .cd-t { animation: cdPulse .9s ease-in-out infinite alternate; }
+        @keyframes cdPulse { from { transform: scale(1); } to { transform: scale(1.08); } }
         .fullscreen-media-content.keyed-src { position: absolute; left: 0; top: 0; width: 2px; height: 2px; opacity: 0; pointer-events: none; display: block; }
         #promo-key-canvas { object-fit: contain; }
         .fullscreen-media-overlay.transparent-bg-mode .fullscreen-media-content {
@@ -4027,6 +4034,7 @@
         <iframe id="promo-yt" class="fullscreen-media-content" allow="autoplay; encrypted-media; fullscreen" frameborder="0" referrerpolicy="strict-origin-when-cross-origin" style="border:0;"></iframe>
         <canvas id="promo-key-canvas" class="fullscreen-media-content"></canvas>
         <div id="promo-text" class="fullscreen-text-content"></div>
+        <div id="promo-cd"><div class="cd-l"></div><div class="cd-t"></div></div>
     </div>
 
     <div class="scoreboard-wrapper" id="main-scoreboard">
@@ -4398,6 +4406,18 @@
 
         const app = initializeApp(firebaseConfig);
         const db = getDatabase(app);
+        window.__srvOff = 0; try { __fbOn(__fbRef(db, '.info/serverTimeOffset'), s => { window.__srvOff = +s.val() || 0; }); } catch (e) { }   // однаковий «серверний» час для відліку на всіх пристроях
+        window.__srvNow = () => Date.now() + (window.__srvOff || 0);
+        setInterval(() => {   // відлік до початку на заставці
+            const el = document.getElementById('promo-cd'); if (!el) return; const c = window.__promoCd;
+            if (!window.__promoShowing || !c || !c.on || !c.target) { if (el.classList.contains('on')) el.classList.remove('on', 'end'); return; }
+            const rem = Math.ceil((c.target - window.__srvNow()) / 1000); let lab = String(c.label || ''), t = '', end = false;
+            if (rem > 0) { const h = Math.floor(rem / 3600), m = Math.floor((rem % 3600) / 60), s = rem % 60, p2 = n => (n < 10 ? '0' : '') + n; t = (h ? h + ':' + p2(m) : p2(m)) + ':' + p2(s); }
+            else if (rem > -6) { lab = ''; t = String(c.end == null ? 'Починаємо!' : c.end); end = true; }
+            else { el.classList.remove('on', 'end'); return; }
+            const key = lab + '|' + t; if (el.__k !== key) { el.__k = key; el.children[0].textContent = lab; el.children[0].style.display = lab ? '' : 'none'; el.children[1].textContent = t; }
+            el.classList.add('on'); el.classList.toggle('end', end);
+        }, 250);
 
         // ===== «М'ЯКЕ ОЧИЩЕННЯ»: якщо правила Firebase не дозволяють видаляти спільні розділи padel/<назва>, їх позначають у padel/courts/_cleared і всі екрани бачать їх порожніми =====
         const __CL = {}, __clSubs = [], __NOSNAP = { val: () => null, exists: () => false, hasChildren: () => false, forEach: () => false, child: () => __NOSNAP, key: null };
@@ -5426,7 +5446,7 @@
             return {
                 start(frame, vid, sound, onc) {
                     fr = frame; id = vid; snd = !!sound; once = !!onc; st = -1; unm = false; tries = 0; stop();
-                    errs = 0; vi = 0; host = VAR[0][0]; fr.style.background = ''; load();
+                    errs = 0; vi = 0; host = VAR[0][0]; fr.style.background = ''; dbg('start'); load();
                     fr.onload = () => { listen(); setTimeout(listen, 500); };
                     tmr = setInterval(() => { if (!fr.classList.contains('active')) { stop(); return; } listen(); if (st !== 1 && st !== 3 && st !== 0 && ++tries > 2) { tries = 0; unm = false; cmd('mute'); cmd('playVideo'); } }, 1500);
                 }
@@ -9732,7 +9752,10 @@ window.LIVE = LIVE;
                 const promoPv = !!(window.__pvOn && window.__pvOn.promo), promoShow = !!state.showFullscreenPromo || promoPv;
                 const promoYt = document.getElementById('promo-yt');
                 if (!(promoShow && !promoDone && (ytM || igM) && !state.promoTypeIsText) && promoYt && promoYt.getAttribute('data-k')) { promoYt.classList.remove('active'); promoYt.setAttribute('data-k', ''); promoYt.style.background = ''; promoYt.src = 'about:blank'; }
+                window.__promoShowing = false;
                 if (promoShow && !promoDone) {
+                    window.__promoShowing = true; window.__promoCd = state.promoCd || null;
+                    try { const cd = state.promoCd, el = document.getElementById('promo-cd'); if (el && cd) { const nz2 = (v, d) => (v === undefined || v === null || v === '' || isNaN(+v)) ? d : +v; el.style.fontSize = (14 * Math.max(10, Math.min(300, nz2(cd.size, 100))) / 100) + 'vh'; el.style.left = (50 + Math.max(-100, Math.min(100, nz2(cd.x, 0))) / 2) + '%'; el.style.top = (50 + Math.max(-100, Math.min(100, nz2(cd.y, 0))) / 2) + '%'; el.style.transform = 'translate(-50%,-50%)'; el.style.color = cd.color || '#ffffff'; } } catch (e) { }
                     try {   // розмір / позиція / вписування медіа заставки (повзунки на пульті)
                         const nz = (v, d) => (v === undefined || v === null || v === '' || isNaN(+v)) ? d : +v;
                         const _pl = Array.isArray(state.promoList) ? state.promoList : (state.promoList && typeof state.promoList === 'object' ? Object.values(state.promoList) : []), _pi = state.promoIdx || 0, _pf0 = state.promoFits && (state.promoFits[_pi] || state.promoFits[String(_pi)]), pf = (_pf0 && _pf0.on && (!_pl.length || String(_pl[_pi] || '') === String(state.promoUrl || ''))) ? _pf0 : null;   // власні налаштування окремого посилання списку
@@ -9754,7 +9777,7 @@ window.LIVE = LIVE;
                             if (promoImg.__lsig !== pg) { promoImg.__lsig = pg; window.LIVE.attach(promoImg.parentElement, promoImg, { mode: pm, str: pstr, speed: psp, follow: true, src: pLs }); }
                         }
                     } catch (e) {}
-                    promoOverlay.classList.toggle('transparent-bg-mode', !!state.promoTransparentBg); if (!state.promoTypeIsText) promoOverlay.style.backgroundColor = '';
+                    promoOverlay.classList.toggle('transparent-bg-mode', !!state.promoTransparentBg); if (!state.promoTypeIsText) promoOverlay.style.backgroundColor = (state.promoBgOpacity == null) ? '' : 'rgba(0,0,0,' + (Math.max(0, Math.min(100, state.promoBgOpacity)) / 100) + ')';   // фон 0–100% для фото, відео і тексту
                     if (!state.promoTypeIsText && (ytM || igM)) {
                         promoTextEl.classList.remove('active'); promoImg.classList.remove('active'); promoVideo.classList.remove('active', 'keyed-src'); promoVideo.pause(); lastPromoSource = ''; lastPromoIsVideoFlag = null; promoKeyStop(); document.getElementById('promo-key-canvas').classList.remove('active'); promoOverlay.classList.remove('keyed-mode');
                         if (!ytM && igM) {   // Instagram: офіційне вбудовування публікації/рілса (потрібне публічне посилання на /p/, /reel/ або /tv/)
