@@ -3552,11 +3552,11 @@
         }
         .fullscreen-media-overlay.keyed-mode { background-color: transparent !important; }
         /* відлік до початку поверх заставки */
-        #promo-cd { position: absolute; z-index: 6; display: none; pointer-events: none; text-align: center; font-weight: 900; color: #fff; line-height: 1.05; white-space: nowrap; text-shadow: 0 .04em .18em rgba(0,0,0,.65), 0 0 .5em rgba(0,0,0,.45); font-family: 'Montserrat', 'Inter', system-ui, sans-serif; transform-origin: 50% 50%; }
-        #promo-cd.on { display: block; }
-        #promo-cd .cd-l { font-size: .3em; letter-spacing: .08em; text-transform: uppercase; opacity: .95; }
-        #promo-cd .cd-t { font-size: 1em; font-variant-numeric: tabular-nums; letter-spacing: .02em; }
-        #promo-cd.end .cd-t { animation: cdPulse .9s ease-in-out infinite alternate; }
+        #promo-cd, #promo-ny { position: absolute; z-index: 6; display: none; pointer-events: none; text-align: center; font-weight: 900; color: #fff; line-height: 1.05; white-space: nowrap; text-shadow: 0 .04em .18em rgba(0,0,0,.65), 0 0 .5em rgba(0,0,0,.45); font-family: 'Montserrat', 'Inter', system-ui, sans-serif; transform-origin: 50% 50%; }
+        #promo-cd.on, #promo-ny.on { display: block; }
+        #promo-cd .cd-l, #promo-ny .cd-l { font-size: .3em; letter-spacing: .08em; text-transform: uppercase; opacity: .95; }
+        #promo-cd .cd-t, #promo-ny .cd-t { font-size: 1em; font-variant-numeric: tabular-nums; letter-spacing: .02em; }
+        #promo-cd.end .cd-t, #promo-ny.end .cd-t { animation: cdPulse .9s ease-in-out infinite alternate; }
         @keyframes cdPulse { from { transform: scale(1); } to { transform: scale(1.08); } }
         .fullscreen-media-content.keyed-src { position: absolute; left: 0; top: 0; width: 2px; height: 2px; opacity: 0; pointer-events: none; display: block; }
         #promo-key-canvas { object-fit: contain; }
@@ -4035,6 +4035,7 @@
         <canvas id="promo-key-canvas" class="fullscreen-media-content"></canvas>
         <div id="promo-text" class="fullscreen-text-content"></div>
         <div id="promo-cd"><div class="cd-l"></div><div class="cd-t"></div></div>
+        <div id="promo-ny"><div class="cd-l"></div><div class="cd-t"></div></div>
     </div>
 
     <div class="scoreboard-wrapper" id="main-scoreboard">
@@ -4408,6 +4409,16 @@
         const db = getDatabase(app);
         window.__srvOff = 0; try { __fbOn(__fbRef(db, '.info/serverTimeOffset'), s => { window.__srvOff = +s.val() || 0; }); } catch (e) { }   // однаковий «серверний» час для відліку на всіх пристроях
         window.__srvNow = () => Date.now() + (window.__srvOff || 0);
+        setInterval(() => {   // відлік до Нового року (окремо від відліку до початку)
+            const el = document.getElementById('promo-ny'); if (!el) return; const c = window.__promoNy;
+            if (!window.__promoShowing || !c || !c.on) { if (el.classList.contains('on')) el.classList.remove('on', 'end'); return; }
+            const now = new Date(window.__srvNow()), y = now.getFullYear(); let lab = String(c.label == null ? 'До Нового року' : c.label), t = '', end = false;
+            if (now.getMonth() === 0 && now.getDate() === 1) { lab = ''; t = String(c.end == null ? 'З Новим роком! 🎄' : c.end); end = true; }
+            else { const rem = Math.max(0, Math.ceil((new Date(y + 1, 0, 1).getTime() - now.getTime()) / 1000)), d = Math.floor(rem / 86400), h = Math.floor((rem % 86400) / 3600), m = Math.floor((rem % 3600) / 60), s = rem % 60, p2 = n => (n < 10 ? '0' : '') + n;
+                t = (d ? d + (c.compact ? 'д ' : ' д ') : '') + p2(h) + ':' + p2(m) + ':' + p2(s); }
+            const key = lab + '|' + t; if (el.__k !== key) { el.__k = key; el.children[0].textContent = lab; el.children[0].style.display = lab ? '' : 'none'; el.children[1].textContent = t; }
+            el.classList.add('on'); el.classList.toggle('end', end);
+        }, 250);
         setInterval(() => {   // відлік до початку на заставці
             const el = document.getElementById('promo-cd'); if (!el) return; const c = window.__promoCd;
             if (!window.__promoShowing || !c || !c.on || !c.target) { if (el.classList.contains('on')) el.classList.remove('on', 'end'); return; }
@@ -9754,7 +9765,8 @@ window.LIVE = LIVE;
                 if (!(promoShow && !promoDone && (ytM || igM) && !state.promoTypeIsText) && promoYt && promoYt.getAttribute('data-k')) { promoYt.classList.remove('active'); promoYt.setAttribute('data-k', ''); promoYt.style.background = ''; promoYt.src = 'about:blank'; }
                 window.__promoShowing = false;
                 if (promoShow && !promoDone) {
-                    window.__promoShowing = true; window.__promoCd = state.promoCd || null;
+                    window.__promoShowing = true; window.__promoCd = state.promoCd || null; window.__promoNy = state.promoNy || null;
+                    try { const cd = state.promoNy, el = document.getElementById('promo-ny'); if (el && cd) { const nz2 = (v, d) => (v === undefined || v === null || v === '' || isNaN(+v)) ? d : +v; el.style.fontSize = (14 * Math.max(10, Math.min(300, nz2(cd.size, 100))) / 100) + 'vh'; el.style.left = (50 + Math.max(-100, Math.min(100, nz2(cd.x, 0))) / 2) + '%'; el.style.top = (50 + Math.max(-100, Math.min(100, nz2(cd.y, -40))) / 2) + '%'; el.style.transform = 'translate(-50%,-50%)'; el.style.color = cd.color || '#ffffff'; } } catch (e) { }
                     try { const cd = state.promoCd, el = document.getElementById('promo-cd'); if (el && cd) { const nz2 = (v, d) => (v === undefined || v === null || v === '' || isNaN(+v)) ? d : +v; el.style.fontSize = (14 * Math.max(10, Math.min(300, nz2(cd.size, 100))) / 100) + 'vh'; el.style.left = (50 + Math.max(-100, Math.min(100, nz2(cd.x, 0))) / 2) + '%'; el.style.top = (50 + Math.max(-100, Math.min(100, nz2(cd.y, 0))) / 2) + '%'; el.style.transform = 'translate(-50%,-50%)'; el.style.color = cd.color || '#ffffff'; } } catch (e) { }
                     try {   // розмір / позиція / вписування медіа заставки (повзунки на пульті)
                         const nz = (v, d) => (v === undefined || v === null || v === '' || isNaN(+v)) ? d : +v;
