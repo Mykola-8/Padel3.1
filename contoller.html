@@ -7805,8 +7805,8 @@ function dbParseRounds(text) {
         (function airInit() {
             const host = document.getElementById('promo-ny-card') || document.getElementById('promo-cd-card'); if (!host) return;
             const R = [["cherkasy", "Черкаська"], ["chernihiv", "Чернігівська"], ["chernivtsi", "Чернівецька"], ["crimea", "А.Р. Крим"], ["dnipropetrovsk", "Дніпропетровська"], ["donetsk", "Донецька"], ["ivano-frankivsk", "Івано-Франківська"], ["kharkiv", "Харківська"], ["kherson", "Херсонська"], ["khmelnytskyi", "Хмельницька"], ["kirovohrad", "Кіровоградська"], ["kyiv", "Київська"], ["kyiv-city", "м. Київ"], ["luhansk", "Луганська"], ["lviv", "Львівська"], ["mykolaiv", "Миколаївська"], ["odessa", "Одеська"], ["poltava", "Полтавська"], ["rivne", "Рівненська"], ["sumy", "Сумська"], ["ternopil", "Тернопільська"], ["vinnytsia", "Вінницька"], ["volyn", "Волинська"], ["zakarpattia", "Закарпатська"], ["zaporizhia", "Запорізька"], ["zhytomyr", "Житомирська"]];
-            const KEYS = ['airOn', 'airAuto', 'airRegions', 'airMode', 'airSize', 'airX', 'airY', 'airBg', 'airTitle', 'airList'];
-            const D = { airOn: false, airAuto: false, airMode: 'both', airSize: 70, airX: 60, airY: 0, airBg: 85, airTitle: '', airList: true };
+            const KEYS = ['airUrl', 'airOn', 'airAuto', 'airRegions', 'airMode', 'airSize', 'airX', 'airY', 'airBg', 'airTitle', 'airList'];
+            const D = { airOn: false, airAuto: true, airMode: 'both', airSize: 70, airX: 60, airY: 0, airBg: 85, airTitle: '', airList: true };
             const det = document.createElement('details'); det.id = 'air-card'; det.style.cssText = 'border:1px solid #b3261e; border-radius:8px; padding:8px; background:rgba(179,38,30,0.08); margin:6px 0;';
             try { det.open = localStorage.getItem('airOpen') === '1'; } catch (e) { }
             det.addEventListener('toggle', () => { try { localStorage.setItem('airOpen', det.open ? '1' : '0'); } catch (e) { } });
@@ -7814,8 +7814,9 @@ function dbParseRounds(text) {
             const rg = (k, l, mn, mx) => '<label style="font-size:11px; color:#ccc; display:flex; flex-direction:column; gap:2px;">' + l + ': <b data-airv="' + k + '" style="color:#ff8a80;"></b><input type="range" data-air="' + k + '" min="' + mn + '" max="' + mx + '" step="1" style="width:100%;"></label>';
             det.innerHTML = '<summary style="font-size:12px; font-weight:800; color:#ff8a80; cursor:pointer;">🚨 Табло повітряної тривоги (карта областей)</summary><div style="display:flex; flex-direction:column; gap:7px; margin-top:8px;">' +
                 '<label style="font-size:12px; color:#ddd; display:flex; gap:8px; align-items:center;"><input type="checkbox" data-air="airOn" style="width:20px; height:20px;"> Показувати табло тривоги (на всіх кортах)</label>' +
-                '<label style="font-size:12px; color:#ddd; display:flex; gap:8px; align-items:center;"><input type="checkbox" data-air="airAuto" style="width:20px; height:20px;"> 🌐 Авто: брати тривоги з відкритого API (ubilling.net.ua), оновлення кожні 20 с</label>' +
-                '<div style="font-size:10px; color:#9a8;">Якщо авто вимкнено (або API недоступне) — керуйте вручну: натискайте область: сіра → 🔴 тривога → 🟡 загроза → сіра.</div>' +
+                '<label style="font-size:12px; color:#ddd; display:flex; gap:8px; align-items:center;"><input type="checkbox" data-air="airAuto" style="width:20px; height:20px;"> 🌐 Авто: брати тривоги з відкритого API (ubilling.net.ua, без ключа), оновлення кожні 20 с</label>' +
+                '<input type="text" data-air="airUrl" placeholder="Адреса Apps Script (…/exec) — тривоги через нього, без проблем CORS" style="' + inp + '">' +
+                '<div style="font-size:10px; color:#9a8;">Авто увімкнено за замовчуванням. Щоб керувати вручну — зніміть галочку «Авто»; тоді: натискайте область: сіра → 🔴 тривога → 🟡 загроза → сіра.</div>' +
                 '<div id="air-grid" style="display:grid; grid-template-columns:repeat(2,1fr); gap:5px;"></div>' +
                 '<div style="display:flex; gap:6px;"><button type="button" class="btn btn-green" id="air-clear" style="flex:1; padding:8px;">✅ Відбій (скинути всі)</button><button type="button" class="btn" id="air-all" style="flex:1; padding:8px; background:#b3261e; color:#fff;">🔴 Вся Україна</button></div>' +
                 '<label style="font-size:11px; color:#ccc;">Вигляд<select data-air="airMode" style="' + inp + '"><option value="both">Карта + список областей</option><option value="map">Лише карта</option><option value="list">Лише заголовок і список (компактно)</option></select></label>' +
@@ -7829,11 +7830,23 @@ function dbParseRounds(text) {
             let t = 0;
             const sync = () => { const f = {}; KEYS.forEach(k => { f[k] = (state[k] === undefined) ? null : state[k]; }); for (let i = 1; i <= 10; i++) { try { update(ref(db, 'padel/courts/court_' + i), f); } catch (e) { } } };
             const save = now => { clearTimeout(t); t = setTimeout(() => { try { set(matchRef, state); sync(); } catch (e) { } }, now ? 0 : 250); };
-            const paint = () => { det.querySelectorAll('[data-air]').forEach(e => { if (document.activeElement === e) return; const k = e.dataset.air, v = (state && state[k] != null) ? state[k] : D[k]; if (e.type === 'checkbox') e.checked = !!v; else e.value = v; const b = det.querySelector('[data-airv="' + k + '"]'); if (b) b.textContent = v; }); paintBtns(); };
+            let urlTried = false;
+            const paint = () => { if (!urlTried && state && state.airUrl == null) { urlTried = true; try { const v = localStorage.getItem('padoApiUrl') || ''; if (/^https:\/\/script\.google\.com\/macros\/s\/.+\/exec/i.test(v)) { state.airUrl = v; save(true); } } catch (e) { } }
+                det.querySelectorAll('[data-air]').forEach(e => { if (document.activeElement === e) return; const k = e.dataset.air, v = (state && state[k] != null) ? state[k] : D[k]; if (e.type === 'checkbox') e.checked = !!v; else e.value = v; const b = det.querySelector('[data-airv="' + k + '"]'); if (b) b.textContent = v; }); paintBtns(); };
             det.querySelectorAll('[data-air]').forEach(e => e.addEventListener('input', () => { if (!state) return; const k = e.dataset.air; state[k] = e.type === 'checkbox' ? e.checked : (e.type === 'range' ? parseInt(e.value) : e.value); const b = det.querySelector('[data-airv="' + k + '"]'); if (b) b.textContent = state[k]; save(e.type === 'checkbox' || e.tagName === 'SELECT'); }));
             det.querySelector('#air-clear').onclick = () => { if (!state) return; state.airRegions = {}; paintBtns(); save(true); };
             det.querySelector('#air-all').onclick = () => { if (!state) return; const r = {}; R.forEach(x => { r[x[0]] = 1; }); state.airRegions = r; paintBtns(); save(true); };
             setInterval(paint, 1500); setTimeout(paint, 900);
+        })();
+
+
+        // ===== Діагностика: якщо пульт «завис» — червона позначка «⚠» знизу показує останні помилки JS (натисніть, щоб побачити/скопіювати) =====
+        (function errBadge() {
+            const L = []; let el = null;
+            const add = (m) => { m = String(m || '').slice(0, 300); if (!m || /ResizeObserver|^Script error\.?$/i.test(m)) return; L.push(new Date().toTimeString().slice(0, 8) + ' ' + m); if (L.length > 8) L.shift(); try { localStorage.setItem('ctlErrs', JSON.stringify(L)); } catch (e) { }
+                if (!el) { el = document.createElement('div'); el.textContent = '⚠'; el.style.cssText = 'position:fixed; left:50%; bottom:78px; transform:translateX(-50%); z-index:2147483000; background:#b3261e; color:#fff; font:700 14px system-ui; padding:4px 12px; border-radius:14px; opacity:.85;'; el.onclick = () => { const t = L.join('\n'); try { navigator.clipboard && navigator.clipboard.writeText(t); } catch (e) { } alert('Останні помилки пульта (скопійовано):\n\n' + t); L.length = 0; el.remove(); el = null; }; document.body.appendChild(el); } };
+            window.addEventListener('error', e => add((e.message || '') + ' @' + String(e.filename || '').split('/').pop() + ':' + (e.lineno || '')));
+            window.addEventListener('unhandledrejection', e => add('promise: ' + ((e.reason && (e.reason.message || e.reason)) || '')));
         })();
 
         // ===== 3D / ОБ'ЄМНІСТЬ ТАБЛА РАХУНКУ + анімації входу/виходу =====
