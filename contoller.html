@@ -4754,6 +4754,7 @@ function __clearTournamentName() {
                 r.courts = p.courts.map(c => ({ name: c.name, teams: c.teams })); saveRes(true); resUi(true);
                 rrSt('✅ ' + msg + ' Кортів: ' + p.courts.length + ', команд: ' + p.courts.reduce((s, c) => s + c.teams.length, 0) + '. Перевірте імена й цифри та натисніть «ПОКАЗАТИ».', '#7c7');
             }
+            window.__rrApply = applyParsed;
             // текст (PADO) → корти/команди
             function rrText(text) {
                 const flat = padoParse(text), mm = String(text).match(/(?:матч|match)\s*[:.]?\s*(\d+)/i);
@@ -5269,7 +5270,7 @@ function __clearTournamentName() {
                     if ($('scq-auto').checked && !a.warns.length && parts === 1) applyRows(a.rows, a.byOrder); else qst((a.warns.length ? '⚠️ Є попередження — перевірте й натисніть «Занести й показати».' : '✅ Розпізнано без зауважень — натисніть «Занести й показати».') + info, a.warns.length ? '#fbbf24' : '#7c7');
                 } catch (e) { qst('⚠️ ' + ((e && e.message) || 'помилка розпізнавання'), '#f66'); }
             }
-            window.__scqScan = scan; window.__scqAnalyze = analyze; window.__scqSet = (rowsIn) => { pend = { rows: rowsIn, byOrder: false, warns: [], bad: new Set() }; renderRev(); };
+            window.__scqApply = applyRows; window.__scqScan = scan; window.__scqAnalyze = analyze; window.__scqSet = (rowsIn) => { pend = { rows: rowsIn, byOrder: false, warns: [], bad: new Set() }; renderRev(); };
             $('scq-file').addEventListener('change', function () { const fs = Array.from(this.files || []); this.value = ''; scan(fs); });
             card.addEventListener('paste', e => { if (e.target && e.target.closest && e.target.closest('#scb-imp')) return; const it = Array.from((e.clipboardData && e.clipboardData.items) || []).find(x => x.type && x.type.indexOf('image') === 0); if (!it) return; e.preventDefault(); scan(it.getAsFile()); });
             $('scq-auto').onchange = e => { d.qAuto = e.target.checked; save(false); };
@@ -9333,6 +9334,8 @@ rng('radius', 'Скруглення кутів', 0, 60, 1) +
                     '<button type="button" class="btn" id="pdapi-probe" style="margin-top:6px; width:100%; padding:8px; font-size:12px; font-weight:800; background:#b45309; color:#fff;">🧪 Автопідбір адрес API для цього турніру (натисніть, якщо кнопки нижче дають 404)</button>' +
                     '<select id="pdapi-sel" style="' + inpS + ' margin-top:6px; display:none;"></select>' +
                     '<div style="display:flex; gap:6px; margin-top:6px; flex-wrap:wrap;"><button type="button" class="btn btn-gray pdapi-q" data-p="standings" style="flex:1; padding:6px; font-size:11px;">standings</button><button type="button" class="btn btn-gray pdapi-q" data-p="matches" style="flex:1; padding:6px; font-size:11px;">matches</button><button type="button" class="btn btn-gray pdapi-q" data-p="group-standings" style="flex:1; padding:6px; font-size:11px;">group-standings</button></div>' +
+                    '<div style="display:flex; gap:6px; margin-top:8px; flex-wrap:wrap;"><button type="button" class="btn btn-green" id="pdapi-imp-m" style="flex:1; min-width:150px; padding:9px; font-size:12px; font-weight:800;">⚡ Результати матчів ← API</button><button type="button" class="btn btn-green" id="pdapi-imp-t" style="flex:1; min-width:150px; padding:9px; font-size:12px; font-weight:800;">⚡ Таблиця рахунків ← API</button></div>' +
+                    '<label style="display:flex; gap:6px; align-items:center; font-size:11px; margin-top:6px; color:#bdb;"><input type="checkbox" id="pdapi-live"> 🔄 Автооновлення кожні 30 с (результати матчів і таблиця; на екран виводяться кнопками «Показати»)</label>' +
                     '<div id="pdapi-st" style="font-size:11px; margin-top:6px;"></div>' +
                     '<textarea id="pdapi-out" rows="8" readonly placeholder="Тут з’явиться відповідь API (для налаштування полів)" style="' + inpS + ' margin-top:6px; font-family:monospace; font-size:10px;"></textarea>' +
                     '<button type="button" class="btn btn-gray" id="pdapi-copy" style="margin-top:4px; padding:6px; font-size:11px;">📋 Копіювати відповідь</button>';
@@ -9381,6 +9384,30 @@ rng('radius', 'Скруглення кутів', 0, 60, 1) +
                         say(good.length ? '✅ Робочі адреси: ' + good.map(x => x.path).join(', ') + ' — натисніть «Копіювати відповідь» і надішліть розробнику' : '⚠️ Жодна адреса не відповіла 200. Перевірте ключ (PADO_API_KEY) і номер турніру; скопіюйте цей результат і надішліть розробнику', !!good.length);
                     } catch (e) { say('⚠️ ' + ((e && e.message) || 'помилка мережі'), false); }
                 };
+                const pnm = p => p ? [p.firstName, p.lastName].filter(Boolean).join(' ').trim() : '';
+                const curId = () => tid($a('pdapi-id').value) || $a('pdapi-sel').value || (function () { try { return localStorage.getItem('padoEventId') || ''; } catch (e) { return ''; } })();
+                async function impMatches(silent) {
+                    const id = curId(); if (!id) { say('⚠️ Вкажіть номер турніру або натисніть «Знайти турніри»', false); return; }
+                    const d = await q('matches', '&eventId=' + encodeURIComponent(id)); if (!d) return; const l = listOf(d).filter(m => m && m.sideA && m.sideB && m.status !== 'BYE' && m.status !== 'CANCELLED');
+                    if (!l.length) { say('ℹ️ Матчів у цьому турнірі ще немає', false); return; }
+                    const played = l.filter(m => m.status === 'PLAYED' || m.status === 'WALKOVER' || (m.sideA.score != null && m.sideB.score != null));
+                    const rd = Math.max.apply(null, (played.length ? played : l).map(m => +m.round || 0)); const cur = l.filter(m => (+m.round || 0) === rd);
+                    const cs = []; cur.forEach(m => { const num = (String(m.court || '').match(/\d+/) || [''])[0]; let c = cs.find(x => x.k === num && num); if (!c) { c = { k: num, name: num ? 'Court ' + num : 'Court ' + (cs.length + 1), teams: [] }; cs.push(c); }
+                        [m.sideA, m.sideB].forEach(sd => c.teams.push({ n1: pnm(sd.player1), n2: pnm(sd.player2), d: sd.ratingChange == null ? '' : sd.ratingChange, s: sd.score == null ? '' : sd.score })); });
+                    cs.sort((a, b) => (+a.k || 99) - (+b.k || 99));
+                    if (typeof window.__rrApply !== 'function') { say('⚠️ Блок «Результати матчів» ще не завантажився — зачекайте кілька секунд', false); return; }
+                    window.__rrApply({ round: rd, courts: cs }, 'З API: раунд ' + rd + '.', false); say('✅ Раунд ' + rd + ': кортів ' + cs.length + (silent ? ' (авто)' : '') + '. Далі «ПОКАЗАТИ» у «Результати матчів».', true);
+                }
+                async function impTable() {
+                    const id = curId(); if (!id) { say('⚠️ Вкажіть номер турніру або натисніть «Знайти турніри»', false); return; }
+                    const d = await q('standings', '&eventId=' + encodeURIComponent(id)); if (!d) return; const l = listOf(d).filter(r => r && r.player1 !== undefined);
+                    if (!l.length) { say('ℹ️ Таблиці ще немає (для Champions League — «group-standings»)', false); return; }
+                    const rows = l.sort((a, b) => (a.position || 0) - (b.position || 0)).map(r => { const rs = [r.player1, r.player2].filter(Boolean).map(p => +p.rating).filter(Boolean); return { n: [pnm(r.player1), pnm(r.player2)].filter(Boolean).join(' / '), elo: rs.length ? Math.round(rs.reduce((a, b) => a + b, 0) / rs.length) : 0, w: r.wins || 0, d: r.draws || 0, l: r.losses || 0, diff: r.difference || 0, pts: r.points || 0 }; });
+                    if (typeof window.__scqSet !== 'function') { say('⚠️ Блок «Таблиця рахунків» ще не завантажився — зачекайте кілька секунд', false); return; }
+                    window.__scqSet(rows); window.__scqApply(rows, false); say('✅ Таблиця: ' + rows.length + ' рядків записано. Покажіть у «Таблиця рахунків».', true);
+                }
+                $a('pdapi-imp-m').onclick = () => impMatches(false); $a('pdapi-imp-t').onclick = impTable;
+                let liveT = 0; $a('pdapi-live').onchange = e => { clearInterval(liveT); if (e.target.checked) { const tick = async () => { if (document.hidden) return; await impMatches(true); await impTable(); }; tick(); liveT = setInterval(tick, 30000); } };
                 $a('pdapi-copy').onclick = () => { const t = $a('pdapi-out'); t.select(); try { document.execCommand('copy'); say('📋 Скопійовано', true); } catch (e) {} };
             }
             mv('rkm-imp-go', 'pado-s1', '① Результати → Результати матчів', 'Призначення: табло «Результати матчів» (кнопки показу — в блоці «📊 Рух у рейтингу»).');
