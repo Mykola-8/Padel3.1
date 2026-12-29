@@ -144,7 +144,7 @@
         }
         body.helper .nav-tabs { display: none !important; }
         /* звичайний користувач (без ?admin=1 і без ?k=): без вкладок Tournament / Гравці / Профіль, у налаштуваннях лише базові секції */
-        body.user .nav-btn[onclick*="tab-tournament"], body.user .nav-btn[onclick*="tab-players"], body.user .nav-btn[onclick*="tab-profile"] { display: none !important; }
+        body.user .nav-btn[onclick*="tab-tournament"], body.user .nav-btn[onclick*="tab-widgets"], body.user .nav-btn[onclick*="tab-players"], body.user .nav-btn[onclick*="tab-profile"] { display: none !important; }
         body.user #settings-modal > div:not(.modal-header) > :not(.hk) { display: none !important; }
         body.helper #btn-break, body.helper #btn-toggle-stats, body.helper #btn-analytics, body.helper #btn-anbetween, body.helper #mascot-panel, body.helper #modal-court-badge, body.helper #match-actions button[onclick="resetMatch()"], body.helper #admin-unlock-btn { display: none !important; }
         body.helper #settings-modal > div:not(.modal-header) > :not(.hk) { display: none !important; }
@@ -169,6 +169,7 @@
         <button class="nav-btn active" onclick="switchTab('tab-remote')"><span>🎮</span>Пульт</button>
         <button class="nav-btn nav-gear" id="nav-gear" onclick="openModalSettings()"><span>⚙️</span>Налашт.</button>
         <button class="nav-btn" onclick="switchTab('tab-tournament')"><span>🏆</span>Tournament</button>
+        <button class="nav-btn" onclick="switchTab('tab-widgets')"><span>🧩</span>Widgets</button>
         <button class="nav-btn" onclick="switchTab('tab-players')"><span>📊</span>Гравці</button>
         <button class="nav-btn" onclick="switchTab('tab-profile')"><span>👤</span>Профіль</button>
     </nav>
@@ -701,6 +702,10 @@
         <div id="history-container" style="display:flex; flex-direction:column; gap:10px;">
             <div style="text-align:center; color:#aaa; font-size:13px; padding:20px;">Історія матчів завантажується...</div>
         </div>
+    </div>
+
+    <div id="tab-widgets" class="tab-content">
+        <div style="font-size:12px; color:#9a9; padding:2px 4px 8px;">🧩 Віджети й додаткові елементи ефіру: погода, 3D-ефект, тривога, QR, рядки, талісмани, Storage, чат, YouTube, реакції.</div>
     </div>
 
     <div id="tab-players" class="tab-content">
@@ -6564,7 +6569,7 @@ function dbParseRounds(text) {
                         }
                     }
                 } catch (e) { console.error(e); }
-                try { const tab0 = document.getElementById('tab-tournament'); const ah = document.getElementById('ar-head'), ac = document.getElementById('ar-card'), yh = document.getElementById('ys-head'), yc = document.getElementById('ys-card'), anc = (() => { const wp0 = Array.from(tab0.children).find(e => e.classList && e.classList.contains('tcol-head') && /Хто грає/.test(e.textContent)); const mc0 = document.getElementById('mr-card'); const wc0 = wp0 && wp0.nextElementSibling; return (mc0 && mc0.parentNode === tab0 && wc0 && mc0.previousElementSibling && mc0.previousElementSibling.previousElementSibling === wc0) ? mc0 : (wc0 || document.getElementById('grp-rdn') || document.getElementById('db-card')); })(); if (ah && ac && anc && ah.previousElementSibling !== anc) { anc.after(ah); ah.after(ac); } if (yh && yc && ac && yh.previousElementSibling !== ac) { ac.after(yh); yh.after(yc); } const sh0 = document.getElementById('sqs-head'), sc0 = document.getElementById('sqs-card'); if (sh0 && sc0 && yc && sh0.previousElementSibling !== yc) { yc.after(sh0); sh0.after(sc0); } const rc0 = document.getElementById('sr-card'), rh0 = rc0 && rc0.previousElementSibling; if (sc0 && rc0 && rh0 && rh0.classList.contains('tcol-head') && sc0.nextElementSibling !== rh0) { sc0.after(rh0); rh0.after(rc0); } const lc0 = document.getElementById('sl-card'), lh0 = lc0 && lc0.previousElementSibling; if (rc0 && lc0 && lh0 && lh0.classList.contains('tcol-head') && rc0.nextElementSibling !== lh0) { rc0.after(lh0); lh0.after(lc0); } const dc0 = document.getElementById('dj-card'), dh0 = dc0 && dc0.previousElementSibling; if (lc0 && dc0 && dh0 && dh0.classList.contains('tcol-head') && lc0.nextElementSibling !== dh0) { lc0.after(dh0); dh0.after(dc0); } const ic0 = document.getElementById('si-card'), ih0 = ic0 && ic0.previousElementSibling, ia0 = dc0 || lc0; if (ia0 && ic0 && ih0 && ih0.classList.contains('tcol-head') && ia0.nextElementSibling !== ih0) { ia0.after(ih0); ih0.after(ic0); } const mc1 = document.getElementById('mt-card'), mh1 = mc1 && mc1.previousElementSibling; if (ic0 && mc1 && mh1 && mh1.classList.contains('tcol-head') && ic0.nextElementSibling !== mh1) { ic0.after(mh1); mh1.after(mc1); } } catch (e) { }
+                try { const tab0 = document.getElementById('tab-tournament'); const ah = document.getElementById('ar-head'), ac = document.getElementById('ar-card'), yh = document.getElementById('ys-head'), yc = document.getElementById('ys-card'), anc = (() => { const wp0 = Array.from(tab0.children).find(e => e.classList && e.classList.contains('tcol-head') && /Хто грає/.test(e.textContent)); const mc0 = document.getElementById('mr-card'); const wc0 = wp0 && wp0.nextElementSibling; return (mc0 && mc0.parentNode === tab0 && wc0 && mc0.previousElementSibling && mc0.previousElementSibling.previousElementSibling === wc0) ? mc0 : (wc0 || document.getElementById('grp-rdn') || document.getElementById('db-card')); })(); if (ah && ac && anc && ah.previousElementSibling !== anc) { anc.after(ah); ah.after(ac); } if (yh && yc && ac && !yh.closest('#tab-widgets') && yh.previousElementSibling !== ac) { ac.after(yh); yh.after(yc); } const sh0 = document.getElementById('sqs-head'), sc0 = document.getElementById('sqs-card'); if (sh0 && sc0 && yc && sh0.previousElementSibling !== (yc.closest('#tab-widgets') ? ac : yc)) { (yc.closest('#tab-widgets') ? ac : yc).after(sh0); sh0.after(sc0); } const rc0 = document.getElementById('sr-card'), rh0 = rc0 && rc0.previousElementSibling; if (sc0 && rc0 && rh0 && rh0.classList.contains('tcol-head') && sc0.nextElementSibling !== rh0) { sc0.after(rh0); rh0.after(rc0); } const lc0 = document.getElementById('sl-card'), lh0 = lc0 && lc0.previousElementSibling; if (rc0 && lc0 && lh0 && lh0.classList.contains('tcol-head') && rc0.nextElementSibling !== lh0) { rc0.after(lh0); lh0.after(lc0); } const dc0 = document.getElementById('dj-card'), dh0 = dc0 && dc0.previousElementSibling; if (lc0 && dc0 && dh0 && dh0.classList.contains('tcol-head') && lc0.nextElementSibling !== dh0) { lc0.after(dh0); dh0.after(dc0); } const ic0 = document.getElementById('si-card'), ih0 = ic0 && ic0.previousElementSibling, ia0 = dc0 || lc0; if (ia0 && ic0 && ih0 && ih0.classList.contains('tcol-head') && ia0.nextElementSibling !== ih0) { ia0.after(ih0); ih0.after(ic0); } const mc1 = document.getElementById('mt-card'), mh1 = mc1 && mc1.previousElementSibling; if (ic0 && mc1 && mh1 && mh1.classList.contains('tcol-head') && ic0.nextElementSibling !== mh1) { ic0.after(mh1); mh1.after(mc1); } } catch (e) { }
                 if (++n > 120) clearInterval(t);
             }, 250);
         })();
@@ -7847,6 +7852,26 @@ function dbParseRounds(text) {
                 if (!el) { el = document.createElement('div'); el.textContent = '⚠'; el.style.cssText = 'position:fixed; left:50%; bottom:78px; transform:translateX(-50%); z-index:2147483000; background:#b3261e; color:#fff; font:700 14px system-ui; padding:4px 12px; border-radius:14px; opacity:.85;'; el.onclick = () => { const t = L.join('\n'); try { navigator.clipboard && navigator.clipboard.writeText(t); } catch (e) { } alert('Останні помилки пульта (скопійовано):\n\n' + t); L.length = 0; el.remove(); el = null; }; document.body.appendChild(el); } };
             window.addEventListener('error', e => add((e.message || '') + ' @' + String(e.filename || '').split('/').pop() + ':' + (e.lineno || '')));
             window.addEventListener('unhandledrejection', e => add('promise: ' + ((e.reason && (e.reason.message || e.reason)) || '')));
+        })();
+
+
+        // ===== ВКЛАДКА «WIDGETS»: сюди переїжджають віджети з Налаштувань і Tournament (разом із заголовком; id і логіка не змінюються) =====
+        (function widgetsInit() {
+            const tab = document.getElementById('tab-widgets'); if (!tab) return;
+            const PATS = [/^🌤\s*Погода/, /3D-ефект «у повітрі»/, /Оптимізація Firebase/, /^🔳\s*QR-код/, /Авто-вмикання за часом/, /^📰\s*Бігучий рядок/, /^📢\s*Рекламний рядок/, /Талісман/, /Firebase Storage \(фото й логотипи\)/, /Макет чату/, /YouTube.{0,4}Підписатися/, /Реакції як на YouTube/];
+            const move = () => {
+                document.querySelectorAll('.tcol-head').forEach(h => {
+                    try {
+                    if (h.closest('#tab-widgets')) return; const t = h.textContent.replace(/[▸▾]/g, '').replace(/\s+/g, ' ').trim(); if (!PATS.some(p => p.test(t))) return;
+                    const card = h.nextElementSibling; tab.appendChild(h); if (card && !card.classList.contains('tcol-head')) tab.appendChild(card);
+                    } catch (e) { console.warn('widgets move', e); }
+                });
+                const air = document.getElementById('air-card'); if (air && !air.closest('#tab-widgets')) tab.appendChild(air);
+            };
+            setTimeout(() => { let n = 0; move(); const iv = setInterval(() => { move(); if (++n > 90) clearInterval(iv); }, 1000); }, 900);   // не на старті: інші блоки ще вставляють себе поруч із заголовками
+            document.querySelectorAll('.nav-btn[onclick*="tab-widgets"]').forEach(b => b.addEventListener('click', move));
+            let mt = 0; const mo = new MutationObserver(() => { clearTimeout(mt); mt = setTimeout(move, 250); });   // пізно створені заголовки (чат, YouTube…) переїжджають одразу
+            ['tab-tournament', 'settings-modal'].forEach(id => { const el = document.getElementById(id); if (el) mo.observe(el, { childList: true, subtree: true }); });
         })();
 
         // ===== 3D / ОБ'ЄМНІСТЬ ТАБЛА РАХУНКУ + анімації входу/виходу =====
@@ -11412,7 +11437,7 @@ const h2 = tab.querySelector('h2'); if (h2) { const sw = document.createElement(
         }
         function sections() {
             const out = [];
-            document.querySelectorAll('#settings-modal .tcol-head, #tab-tournament .tcol-head').forEach(h => {
+            document.querySelectorAll('#settings-modal .tcol-head, #tab-tournament .tcol-head, #tab-widgets .tcol-head').forEach(h => {
                 const card = h.nextElementSibling; if (!card || card === h) return;
                 const title = h.textContent.replace(/[▸▾]/g, '').replace(/\s+/g, ' ').trim().slice(0, 70);
                 if (EXT.test(title)) return;
@@ -11488,7 +11513,7 @@ const h2 = tab.querySelector('h2'); if (h2) { const sw = document.createElement(
     <script>
     // ===== ПОШУК ПО ПУЛЬТУ (укр / англ) =====
     (function () {
-        const TABS = { 'tab-remote': ['Пульт', 0], 'tab-tournament': ['Tournament', 2], 'tab-players': ['Гравці', 3], 'tab-profile': ['Профіль', 4] };
+        const TABS = { 'tab-remote': ['Пульт', 0], 'tab-tournament': ['Tournament', 2], 'tab-widgets': ['Widgets', 3], 'tab-players': ['Гравці', 4], 'tab-profile': ['Профіль', 5] };
         const SYN = [['score', 'scoreboard', 'рахун', 'табло'], ['timer', 'time', 'clock', 'таймер', 'час', 'годинник'], ['logo', 'логотип', 'лого'], ['sponsor', 'спонсор'], ['ball', 'мяч', 'м’яч'], ['player', 'гравц', 'гравець', 'учасник'], ['team', 'команд'], ['court', 'корт'], ['match', 'матч'], ['set', 'сет'], ['game', 'гейм'], ['tournament', 'турнір'], ['result', 'результат'], ['rating', 'ranking', 'рейтинг'], ['photo', 'image', 'picture', 'фото', 'зображ', 'скрін', 'screenshot'], ['color', 'colour', 'колір', 'кольор'], ['font', 'size', 'шрифт', 'розмір'], ['position', 'позиц'], ['animation', 'anim', 'анімац'], ['theme', 'тема'], ['stats', 'statistics', 'статистик'], ['analytics', 'аналітик'], ['break', 'перерв'], ['weather', 'погод'], ['ticker', 'бігуч'], ['intro', 'вступ', 'хто грає', 'who plays'], ['winner', 'переможц', 'хто виграв'], ['confetti', 'конфеті'], ['volume', 'sound', 'audio', 'звук'], ['replay', 'повтор'], ['server', 'serve', 'service', 'подач', 'подає'], ['undo', 'скасув', 'відміна'], ['reset', 'clear', 'скид', 'очист'], ['save', 'збереж'], ['export', 'експорт'], ['import', 'імпорт'], ['crew', 'organizer', 'referee', 'судд', 'організатор', 'оператор'], ['qr', 'кюар'], ['ad', 'ads', 'advert', 'реклам'], ['mascot', 'маскот'], ['video', 'відео'], ['stream', 'трансляц'], ['settings', 'налашт'], ['profile', 'профіл'], ['playoff', 'bracket', 'draw', 'плей-оф', 'сітка'], ['group', 'груп'], ['opacity', 'transparency', 'прозор'], ['shadow', 'тінь'], ['border', 'рамк'], ['background', 'фон'], ['hide', 'сховат', 'приховат'], ['show', 'показ'], ['language', 'lang', 'мова'], ['golden', 'золот'], ['tiebreak', 'тайбрейк', 'тай-брейк'], ['point', 'очк'], ['coach', 'тренер'], ['next', 'наступн'], ['watch', 'apple', 'годинник'], ['round', 'раунд'], ['text', 'текст', 'напис'], ['name', 'ім’я', 'імена', 'імя', 'назв'], ['flag', 'прапор'], ['country', 'країн'], ['seq', 'sequence', 'послідов'], ['board', 'таблиц', 'табло'], ['final', 'фінал', 'кінець', 'end'], ['start', 'старт', 'почат'], ['stop', 'зупин'], ['pause', 'пауза'], ['delete', 'remove', 'видал'], ['add', 'додат'], ['edit', 'редагув'], ['preview', 'перегляд']];
         const L2U = { q: 'й', w: 'ц', e: 'у', r: 'к', t: 'е', y: 'н', u: 'г', i: 'ш', o: 'щ', p: 'з', '[': 'х', ']': 'ї', a: 'ф', s: 'і', d: 'в', f: 'а', g: 'п', h: 'р', j: 'о', k: 'л', l: 'д', ';': 'ж', "'": 'є', z: 'я', x: 'ч', c: 'с', v: 'м', b: 'и', n: 'т', m: 'ь', ',': 'б', '.': 'ю' };
         const norm = s => String(s || '').toLowerCase().replace(/[’'`ʼ]/g, '').replace(/\s+/g, ' ').trim();
@@ -11580,7 +11605,7 @@ const h2 = tab.querySelector('h2'); if (h2) { const sw = document.createElement(
     <script>
     // свайп вліво/вправо між розділами пульта (як на iPhone): Пульт · Tournament · Гравці · Профіль
     (function () {
-        var ORDER = [['tab-remote', 0], ['settings-modal', 1], ['tab-tournament', 2], ['tab-players', 3], ['tab-profile', 4]];
+        var ORDER = [['tab-remote', 0], ['settings-modal', 1], ['tab-tournament', 2], ['tab-widgets', 3], ['tab-players', 4], ['tab-profile', 5]];
         var sx = 0, sy = 0, st = 0, ok = false, ON = false;
         try { ON = localStorage.getItem('padelSwipe') === '1'; } catch (e) { }   // типово вимкнено
         var tg = document.getElementById('swipe-toggle');
