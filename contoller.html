@@ -9365,7 +9365,8 @@ rng('radius', 'Скруглення кутів', 0, 60, 1) +
                 const listOf = d => Array.isArray(d) ? d : (d && typeof d === 'object' ? (Object.values(d).find(Array.isArray) || []) : []);
                 const pick = (o, ks) => { for (const k of ks) if (o && o[k] !== undefined && o[k] !== null) return o[k]; return ''; };
                 $a('pdapi-ev').onclick = async () => {
-                    const d = await q('events'); if (!d) return; const l = listOf(d), sel = $a('pdapi-sel');
+                    let d = await q('events'); if (!d) return; if (!listOf(d).length) { const iso = n => new Date(Date.now() + n * 864e5).toISOString().slice(0, 10); say('⏳ На сьогодні пусто, шукаю за ±60 днів…'); d = await q('events', '&dateFrom=' + iso(-60) + '&dateTo=' + iso(60)); if (!d) return; if (!listOf(d).length) { say('ℹ️ У спільноті 35 немає турнірів навіть за ±60 днів. Перевірте PADO_COMMUNITY, або просто введіть номер турніру в «Крок 2» і натисніть «Результати матчів ← API» (воно працює без цього списку).', false); return; } }
+                    const l = listOf(d), sel = $a('pdapi-sel');
                     const rows = l.map(o => ({ id: pick(o, ['id', 'eventId', 'event_id']), n: pick(o, ['name', 'title', 'eventName']), s: pick(o, ['status', 'state']) })).filter(x => x.id !== '');
                     rows.sort((a, b) => (String(b.s).toUpperCase() === 'IN_PROGRESS') - (String(a.s).toUpperCase() === 'IN_PROGRESS'));
                     sel.innerHTML = rows.map(x => '<option value="' + x.id + '">' + (String(x.s).toUpperCase() === 'IN_PROGRESS' ? '🟢 ' : '') + x.n + ' [' + x.s + '] #' + x.id + '</option>').join(''); sel.style.display = rows.length ? '' : 'none';
