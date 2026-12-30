@@ -5882,6 +5882,7 @@ function dbParseRounds(text) {
                 '<div style="display:flex; gap:8px;"><button class="btn btn-green" style="flex:1; padding:12px; font-weight:800;" id="dbc-on">▶ ПОКАЗАТИ</button><button class="btn btn-red" style="flex:1; padding:12px; font-weight:800;" id="dbc-off">■ СХОВАТИ</button></div>' +
                 '<div style="display:flex; gap:6px;"><button class="btn" style="flex:1; padding:8px;" id="dbc-v-table">📊 Таблиця</button><button class="btn" style="flex:1; padding:8px;" id="dbc-v-players">👥 Учасники</button><button class="btn" style="flex:1; padding:8px;" id="dbc-v-rounds">🏟 Раунди</button></div>' +
                 '<button class="btn btn-blue" style="padding:8px;" id="dbc-replay">🔁 Розкрити рядки знову</button>' +
+                '<details style="border:1px dashed #456; border-radius:8px; padding:6px;"><summary style="font-size:11px; cursor:pointer; color:#9cf;">🔗 Посилання на турнір DropBall (діагностика читання)</summary><input id="dbc-url" type="url" placeholder="https://dropball.app/tournament/…" style="width:100%; box-sizing:border-box; margin-top:6px; padding:8px; border-radius:8px; border:1px solid #456; background:#111; color:#eee; font-size:12px;"><div style="display:flex; gap:6px; margin-top:6px;"><button type="button" class="btn btn-green" id="dbc-url-go" style="flex:1; padding:8px; font-weight:800;">📥 Прочитати сторінку</button><button type="button" class="btn" id="dbc-url-cp" style="padding:8px;">📋</button></div><textarea id="dbc-url-out" wrap="off" readonly style="width:100%; box-sizing:border-box; height:110px; margin-top:6px; background:#111; color:#9f9; font:10px monospace; border:1px solid #345; border-radius:6px;"></textarea></details>' +
                 '<div id="dbc-st" style="font-size:11px;"></div>' +
                 imp('rows', '📊 Підсумкова таблиця', 'Скрін таблиці + скріни розкритих рядків (можна кілька файлів). Формат рядка: Ім’я | Ігри | Очки | В-Н-П | +/- | PTS | Бали | Пропущено | Середні | Перемоги% | Рейтинг | Зміна') +
                 imp('players', '👥 Учасники', 'Формат: Ім’я | Матчів | Перемог% | Рейтинг | org (якщо організатор)') +
@@ -5894,6 +5895,12 @@ function dbParseRounds(text) {
                 num('autoHide', 'Сховати через (с, 0 = вручну)', 0, 600) + num('x', 'Позиція X %', 0, 100, 0.5) + num('y', 'Позиція Y %', 0, 100, 0.5) + num('scale', 'Масштаб %', 30, 250) + num('width', 'Ширина %', 50, 150) + num('textSize', 'Розмір тексту %', 50, 200) +
                 '</div></details>';
             const $ = id => document.getElementById(id);
+            (function () { const go = $('dbc-url-go'); if (!go) return; try { $('dbc-url').value = localStorage.getItem('dbUrl') || ''; } catch (e) { }
+                go.onclick = async () => { const u = $('dbc-url').value.trim(), o = $('dbc-url-out'), api = (function () { try { return localStorage.getItem('padoApiUrl') || ''; } catch (e) { return ''; } })();
+                    if (!/^https:\/\/script\.google\.com\/macros\/s\/.+\/exec/i.test(api)) { o.value = 'Спершу вкажіть адресу Apps Script у блоці «Пряме підключення до PADO».'; return; }
+                    try { localStorage.setItem('dbUrl', u); } catch (e) { } o.value = '⏳…';
+                    try { const r = await fetch(api + (api.indexOf('?') >= 0 ? '&' : '?') + 'action=dbpage&url=' + encodeURIComponent(u), { cache: 'no-store' }); const j = await r.json(); o.value = j.ok ? ('OK html=' + j.htmlLen + ' nextData=' + j.hasNext + '\n\n' + (j.hasNext ? j.nextData.substring(0, 6000) + '\n\n' : '') + j.text.substring(0, 6000)) : ('Помилка: ' + (j.error || j.status)); } catch (e) { o.value = 'Помилка: ' + e.message; } };
+                $('dbc-url-cp').onclick = () => { const o = $('dbc-url-out'); o.select(); try { document.execCommand('copy'); } catch (e) { } }; })();
             function stt(ok, m) { const e = $('dbc-st'); if (e) { e.innerText = ok ? '☁️ Збережено ✅' + (m ? ' — ' + m : '') : '⚠️ ' + m; e.style.color = ok ? '#7c7' : '#f66'; } }
             const A = x => Array.isArray(x) ? x : (x && typeof x === 'object' ? Object.values(x) : []);
             function save(now) {
