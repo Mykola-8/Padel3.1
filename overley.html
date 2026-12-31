@@ -1377,7 +1377,7 @@
         .pr-team .pls { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
         .pr-team .pl { display: flex; align-items: center; gap: 12px; min-width: 0; } .pr-team { min-width: 0; } .pr-team .pl .pr-n { font-size: 1em; }
         .pr-avg { flex: 0 0 auto; align-self: center; width: 3.2em; text-align: center; overflow: hidden; }
-        .pr-avg b { display: inline-block; font-size: 1.15em; font-weight: 900; color: var(--pr-ac2); font-variant-numeric: tabular-nums; }
+        .pr-avg b { display: inline-block; font-size: 1.15em; font-weight: 900; color: var(--pr-avg, var(--pr-ac2)); font-variant-numeric: tabular-nums; }
         .pr-avg b.in, .pr-colh span.in { animation: prAvgIn .7s cubic-bezier(.2,.8,.2,1) both; animation-delay: var(--pr-d, 0s); }
         @keyframes prAvgIn { from { opacity: 0; transform: translateX(120px); } to { opacity: 1; transform: none; } }
         .pr-grid.pr-ghead { margin-bottom: -8px; } .pr-colh { display: flex; justify-content: flex-end; padding-right: 16px; }
@@ -1388,6 +1388,7 @@
         .pr-mv { flex: 0 0 auto; width: 2.6em; text-align: center; font-size: .6em; font-weight: 900; } .pr-mv.up { color: #16a34a; } .pr-mv.dn { color: #dc2626; }
         .pr-r .pr-v { min-width: 2.4em; text-align: right; font-variant-numeric: tabular-nums; }
         .pr-colh.p span, .pr-colh.t span.dl, .pr-colh.t span.rt { font-size: .5em; font-weight: 800; letter-spacing: .06em; color: var(--pr-ac2); text-align: center; line-height: 1.15; }
+        .pr-colh.t > span:not(.dl):not(.rt) { color: var(--pr-avgl, var(--pr-ac2)); }
         .pr-colh.p { padding-right: 16px; gap: 0; } .pr-colh.p .rt { width: 6.8em; margin-right: .8em; } .pr-colh.p .dl { width: 5.3em; }
         .pr-colh.t .rt { width: 6.8em; margin-right: .8em; } .pr-colh.t .dl { width: 5.3em; margin-right: 5em; }
         .pr-pg { text-align: center; font-size: .55em; opacity: .6; font-weight: 700; letter-spacing: .1em; }
@@ -7850,7 +7851,7 @@ window.LIVE = LIVE;
             function rows() { return arr(cfg.rows).map((r, i) => { const a = num(r && r.r, 0), dd = cfg.showDelta ? num(r && r.d, 0) : 0; return { n: String(r && r.n || ''), r: a, d: dd, f: a + dd, t: Math.floor(i / 2), i }; }).filter(r => r.n); }
             function vars() {
                 const s = board.style, t = (cfg.theme === 'tt' && cfg._tt) || TH[g(cfg.theme, 'pado')] || TH.pado, op = Math.max(0, Math.min(100, num(cfg.bgOp, 96))) / 100;
-                s.setProperty('--pr-bg', t.bg + (op < 1 ? Math.round(op * 255).toString(16).padStart(2, '0') : '')); s.setProperty('--pr-tx', t.tx); s.setProperty('--pr-ac', t.ac); s.setProperty('--pr-acx', t.acx); s.setProperty('--pr-ac2', t.ac2 || t.ac); s.setProperty('--pr-row', t.row);
+                s.setProperty('--pr-bg', t.bg + (op < 1 ? Math.round(op * 255).toString(16).padStart(2, '0') : '')); s.setProperty('--pr-tx', t.tx); s.setProperty('--pr-ac', t.ac); s.setProperty('--pr-acx', t.acx); s.setProperty('--pr-ac2', t.ac2 || t.ac); s.setProperty('--pr-avg', g(cfg.avgColor, '#2ee66b')); s.setProperty('--pr-avgl', g(cfg.avgLabelColor, '#0b6b2f')); s.setProperty('--pr-row', t.row);
                 s.setProperty('--pr-x', num(cfg.x, 50)); s.setProperty('--pr-y', num(cfg.y, 50)); s.setProperty('--pr-sc', Math.max(20, num(cfg.scale, 100)) / 100); s.setProperty('--pr-w', (dlOn() && !teamsMode() && arr(cfg.rows).length > 8 ? Math.max(num(cfg.width, 1300), 1750) : num(cfg.width, 1300)) + 'px'); s.setProperty('--pr-k', Math.max(0.4, num(cfg.textSize, 100) / 100));
             }
             let phase = 2, seqT1 = null, seqT2 = null, tweenId = 0, eff = 'players', modeT = null, pairAnim = null, anT = [];
@@ -7899,7 +7900,7 @@ window.LIVE = LIVE;
             // середній рейтинг: кожна команда по черзі — число з’являється великим по центру табла, потім «вставляється» на рядок команди
             function avgFly() {
                 const bs = Array.from(board.querySelectorAll('.pr-avg b')); if (!bs.length) return;
-                const sec = Math.max(0.3, num(cfg.avgFlySec, 0.8)), gap = Math.max(0, num(cfg.avgFlyGap, 0.35)), kk = board.getBoundingClientRect().width / (board.offsetWidth || 1) || 1;
+                const sec = Math.max(0.3, num(cfg.avgFlySec, 0.8)), gap = cfg.avgSimul === false ? Math.max(0, num(cfg.avgFlyGap, 0.35)) : 0, kk = board.getBoundingClientRect().width / (board.offsetWidth || 1) || 1;
                 const bR = board.getBoundingClientRect(), cx = bR.left + bR.width / 2, cy = bR.top + bR.height / 2;
                 bs.forEach((b, i) => {
                     b.classList.remove('in'); b.style.visibility = 'hidden';
@@ -7944,7 +7945,7 @@ window.LIVE = LIVE;
             const visibleNow = () => { const ct = g(cfg.court, 'all'); return !!cfg.show && __ctOk(ct, courtNum); };
             function run(quiet) {
                 clearTimeout(seqT1); clearTimeout(seqT2); clearInterval(pgT); tweenId++; page = 0; phase = seqOn() ? 0 : 2; vars(); content(!!quiet);
-                if (seqOn()) { seqT1 = setTimeout(() => { phase = 1; content(true); if (dlOn()) tween(Math.max(0.4, num(cfg.tweenSec, 1.4))); if (sortOn()) { let flyMs = 0; try { if (teamsMode() && cfg.showAvg !== false && cfg.avgFly !== false && !dlOn()) { const nT = (pages().pg[0] || []).length; flyMs = (Math.max(0, nT - 1) * Math.max(0, num(cfg.avgFlyGap, 0.35)) + Math.max(0.3, num(cfg.avgFlySec, 0.8))) * 1000; } } catch (e) { } seqT2 = setTimeout(reorder, Math.max(0.3, num(cfg.sortDelay, 1.5)) * 1000 + flyMs + (dlOn() ? num(cfg.tweenSec, 1.4) * 1000 : 0)); } else seqT2 = setTimeout(() => { phase = 2; }, 100); }, Math.max(0.5, quiet ? num(cfg.pairHold, 5) : num(cfg.avgDelay, 2)) * 1000); }
+                if (seqOn()) { seqT1 = setTimeout(() => { phase = 1; content(true); if (dlOn()) tween(Math.max(0.4, num(cfg.tweenSec, 1.4))); if (sortOn()) { let flyMs = 0; try { if (teamsMode() && cfg.showAvg !== false && cfg.avgFly !== false && !dlOn()) { const nT = (pages().pg[0] || []).length; flyMs = (Math.max(0, nT - 1) * (cfg.avgSimul === false ? Math.max(0, num(cfg.avgFlyGap, 0.35)) : 0) + Math.max(0.3, num(cfg.avgFlySec, 0.8))) * 1000; } } catch (e) { } seqT2 = setTimeout(reorder, Math.max(0.3, num(cfg.sortDelay, 1.5)) * 1000 + flyMs + (dlOn() ? num(cfg.tweenSec, 1.4) * 1000 : 0)); } else seqT2 = setTimeout(() => { phase = 2; }, 100); }, Math.max(0.5, quiet ? num(cfg.pairHold, 5) : num(cfg.avgDelay, 2)) * 1000); }
                 const P = pages(); if (P.pg.length > 1) pgT = setInterval(() => { page = (page + 1) % pages().pg.length; if (page > 0 || phase >= 1) phase = 2; content(false); }, Math.max(2, num(cfg.pageSec, 7)) * 1000);
             }
             // послідовний показ: спочатку кожен гравець окремо → через N с → пари як у PADO (→ за бажанням по колу)
