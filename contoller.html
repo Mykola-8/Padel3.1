@@ -7867,7 +7867,7 @@ function dbParseRounds(text) {
             const L = []; let el = null;
             const add = (m) => { m = String(m || '').slice(0, 300); if (!m || /ResizeObserver|^Script error\.?$/i.test(m)) return; L.push(new Date().toTimeString().slice(0, 8) + ' ' + m); if (L.length > 8) L.shift(); try { localStorage.setItem('ctlErrs', JSON.stringify(L)); } catch (e) { }
                 if (!el) { el = document.createElement('div'); el.textContent = '⚠'; el.style.cssText = 'position:fixed; left:50%; bottom:78px; transform:translateX(-50%); z-index:2147483000; background:#b3261e; color:#fff; font:700 14px system-ui; padding:4px 12px; border-radius:14px; opacity:.85;'; el.onclick = () => { const t = L.join('\n'); try { navigator.clipboard && navigator.clipboard.writeText(t); } catch (e) { } alert('Останні помилки пульта (скопійовано):\n\n' + t); L.length = 0; el.remove(); el = null; }; document.body.appendChild(el); } };
-            window.addEventListener('error', e => add((e.message || '') + ' @' + String(e.filename || '').split('/').pop() + ':' + (e.lineno || '')));
+            window.addEventListener('error', e => { if (/^Script error\.?$/i.test(e.message || '') && !e.filename) return; add((e.message || '') + ' @' + String(e.filename || '').split('/').pop() + ':' + (e.lineno || '')); });
             window.addEventListener('unhandledrejection', e => add('promise: ' + ((e.reason && (e.reason.message || e.reason)) || '')));
         })();
 
