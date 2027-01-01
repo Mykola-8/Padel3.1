@@ -7874,6 +7874,18 @@ function dbParseRounds(text) {
 
 
         // ===== ВКЛАДКА «WIDGETS»: сюди переїжджають віджети з Налаштувань і Tournament (разом із заголовком; id і логіка не змінюються) =====
+        (function sizeDiag() {   // діагностика: що займає місце в даних поточного корту
+            setTimeout(() => {
+                const tab = document.getElementById('tab-widgets'); if (!tab || document.getElementById('size-diag')) return;
+                const box = document.createElement('div'); box.id = 'size-diag'; box.style.cssText = 'background:#1b1b1b; border:1px solid #445; border-radius:10px; padding:10px; margin:10px 0;';
+                box.innerHTML = '<div style="font-size:13px; font-weight:800; color:#f5c542;">📦 Розмір даних корту (чому гальмує годинник/пульт)</div><div style="font-size:10px; color:#aaa; margin:4px 0 8px;">Годинник через Apps Script щоразу читає й пише ВЕСЬ стан корту. Якщо він роздувся (фото, таблиці, списки) — починаються збої. Тут видно, що найбільше.</div><button type="button" class="btn btn-green" id="size-go" style="width:100%; padding:9px; font-weight:800;">🔍 Перевірити поточний корт</button><pre id="size-out" style="white-space:pre-wrap; font-size:11px; color:#9f9; margin:8px 0 0;"></pre>';
+                tab.appendChild(box);
+                box.querySelector('#size-go').onclick = () => { const o = box.querySelector('#size-out'); try {
+                    const st = (typeof state !== 'undefined' && state) || {}, rows = Object.keys(st).map(k => { let n = 0; try { n = JSON.stringify(st[k]).length; } catch (e) { } return [k, n]; }).sort((a, b) => b[1] - a[1]), tot = rows.reduce((s, r) => s + r[1], 0);
+                    o.textContent = 'Усього: ' + (tot / 1024).toFixed(1) + ' КБ' + (tot > 250000 ? '  ⚠️ забагато! (норма < 100 КБ)' : tot > 100000 ? '  ⚠️ великий' : '  ✅ нормально') + '\n' + rows.slice(0, 12).map(r => (r[1] / 1024).toFixed(1).padStart(7) + ' КБ  ' + r[0]).join('\n');
+                } catch (e) { o.textContent = 'Помилка: ' + e.message; } };
+            }, 1500);
+        })();
         (function widgetsInit() {
             const tab = document.getElementById('tab-widgets'); if (!tab) return;
             const PATS = [/^🌤\s*Погода/, /3D-ефект «у повітрі»/, /Оптимізація Firebase/, /^🔳\s*QR-код/, /Авто-вмикання за часом/, /^📰\s*Бігучий рядок/, /^📢\s*Рекламний рядок/, /Талісман/, /Firebase Storage \(фото й логотипи\)/, /Макет чату/, /YouTube.{0,4}Підписатися/, /Реакції як на YouTube/];
