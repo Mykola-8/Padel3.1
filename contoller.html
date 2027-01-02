@@ -705,6 +705,7 @@
     </div>
 
     <div id="tab-widgets" class="tab-content">
+        <div class="tcol-sticky" id="wd-sticky"><h2>🧩 WIDGETS</h2><div class="tcol-tools"><select id="wd-court" style="flex:0 0 auto; width:auto; min-width:96px; font-weight:800; font-size:12px; color:#fff; background:#15803d; border:1px solid #166534; border-radius:6px; padding:6px 4px; text-align:center; text-align-last:center;"></select><button type="button" data-w="open">▾ Розгорнути всі</button><button type="button" data-w="close">▴ Згорнути всі</button></div></div>
         <div style="font-size:12px; color:#9a9; padding:2px 4px 8px;">🧩 Віджети й додаткові елементи ефіру: погода, 3D-ефект, тривога, QR, рядки, талісмани, Storage, чат, YouTube, реакції.</div>
     </div>
 
@@ -7885,6 +7886,13 @@ function dbParseRounds(text) {
                     o.textContent = 'Усього: ' + (tot / 1024).toFixed(1) + ' КБ' + (tot > 250000 ? '  ⚠️ забагато! (норма < 100 КБ)' : tot > 100000 ? '  ⚠️ великий' : '  ✅ нормально') + '\n' + rows.slice(0, 12).map(r => (r[1] / 1024).toFixed(1).padStart(7) + ' КБ  ' + r[0]).join('\n');
                 } catch (e) { o.textContent = 'Помилка: ' + e.message; } };
             }, 1500);
+        })();
+        (function wdSticky() {   // закріплена шапка Widgets: вибір корту + розгорнути/згорнути всі
+            const box = document.getElementById('wd-sticky'); if (!box) return; const cs = box.querySelector('#wd-court'), main = () => document.getElementById('court-selector');
+            cs.innerHTML = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(n => '<option value="' + n + '">Корт №' + n + '</option>').join('');
+            cs.addEventListener('change', () => { if (typeof window.switchCourt === 'function') { const m = main(); if (m) m.value = cs.value; window.switchCourt(cs.value); } });
+            const syn = () => { const m = main(); if (m && document.activeElement !== cs && cs.value !== m.value) cs.value = m.value; }; syn(); setInterval(syn, 1000);
+            box.querySelector('.tcol-tools').addEventListener('click', e => { const a = e.target.getAttribute && e.target.getAttribute('data-w'); if (!a) return; document.querySelectorAll('#tab-widgets .tcol-head').forEach(h => { const o = h.classList.contains('open'); if ((a === 'open') !== o) h.click(); }); });
         })();
         (function widgetsInit() {
             const tab = document.getElementById('tab-widgets'); if (!tab) return;
