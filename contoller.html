@@ -1440,7 +1440,7 @@
         const __IMGMIN = 12000, __storOff0 = 0, __IMGMAP = new Map(); let __stor = null; try { __stor = getStorage(app); } catch (e) { }
         const __IMGLS = 'imgUpMap'; let __imgLs = {}; try { __imgLs = JSON.parse(localStorage.getItem(__IMGLS) || '{}') || {}; } catch (e) { }
         const __h53 = (s) => { let h1 = 0xdeadbeef, h2 = 0x41c6ce57; for (let i = 0; i < s.length; i++) { const ch = s.charCodeAt(i); h1 = Math.imul(h1 ^ ch, 2654435761); h2 = Math.imul(h2 ^ ch, 1597334677); } h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909); h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909); return s.length.toString(36) + '_' + (4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(36); };
-        const __isBig = s => typeof s === 'string' && s.length > __IMGMIN && s.startsWith('data:image/');
+        const __isBig = s => typeof s === 'string' && s.length > __IMGMIN && (s.startsWith('data:image/') || s.startsWith('data:video/'));
         const __scan = (v, out, d) => { if (__isBig(v)) { out.push(v); return; } if (v && typeof v === 'object' && (d || 0) < 14) for (const k in v) __scan(v[k], out, (d || 0) + 1); };
         const __rep = (v, d) => { if (__isBig(v)) return __IMGMAP.get(v) || v; if (v && typeof v === 'object' && (d || 0) < 14) { if (Array.isArray(v)) return v.map(x => __rep(x, (d || 0) + 1)); const o = {}; for (const k in v) o[k] = __rep(v[k], (d || 0) + 1); return o; } return v; };
         const __blobToUrl = b => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = rej; r.readAsDataURL(b); });
@@ -1458,7 +1458,7 @@
             const type = (du.slice(5, du.indexOf(';')) || 'image/png').toLowerCase();
             let blob = null;
             try {
-                if (/svg|gif/.test(type)) blob = await (await fetch(du)).blob();
+                if (/svg|gif|^video\//.test(type)) blob = await (await fetch(du)).blob();
                 else {
                     const img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = du; });
                     const k = Math.min(1, 720 / Math.max(img.naturalWidth || 1, img.naturalHeight || 1)), cv = document.createElement('canvas');
